@@ -1,0 +1,58 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Building2,
+  ClipboardList,
+  BookOpen,
+  GraduationCap,
+  CalendarDays,
+  FileCheck2,
+  Award,
+  ShieldCheck,
+  MessageSquareText,
+  BarChart4,
+  BarChart3,
+  UserPlus2,
+  GitBranch,
+  Calendar,
+  CheckSquare,
+  Wallet,
+  Handshake,
+  Megaphone,
+  Lock,
+  Armchair,
+  Settings,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+export const primaryNav: NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Employees", href: "/employees", icon: Users },
+  { label: "Departments", href: "/departments", icon: Building2 },
+  { label: "Learning Plans", href: "/learning-plans", icon: ClipboardList },
+  { label: "Courses", href: "/courses", icon: BookOpen },
+  { label: "Trainers", href: "/trainers", icon: GraduationCap },
+  { label: "Sessions", href: "/sessions", icon: CalendarDays },
+  { label: "Assessments", href: "/assessments", icon: FileCheck2 },
+  { label: "Certificates", href: "/certificates", icon: Award },
+  { label: "Compliance", href: "/compliance", icon: ShieldCheck },
+  { label: "Feedback", href: "/feedback", icon: MessageSquareText },
+  { label: "Skills & Competencies", href: "/skills", icon: BarChart4 },
+  { label: "Career Development", href: "/career-development", icon: GitBranch },
+  { label: "Enrollments", href: "/enrollments", icon: UserPlus2 },
+  { label: "Calendar", href: "/calendar", icon: Calendar },
+  { label: "Budget & Spend", href: "/budget", icon: Wallet },
+  { label: "Vendors", href: "/vendors", icon: Handshake },
+  { label: "Approvals", href: "/approvals", icon: CheckSquare },
+  { label: "Reports", href: "/reports", icon: BarChart3 },
+  { label: "Seats", href: "/seats", icon: Armchair },
+  { label: "Announcements", href: "/announcements", icon: Megaphone },
+  { label: "Roles & Access", href: "/roles-access", icon: Lock },
+  { label: "Settings", href: "/settings", icon: Settings },
+];
