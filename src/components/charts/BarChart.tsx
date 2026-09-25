@@ -14,10 +14,22 @@ interface BarChartProps {
   formatValue?: (value: number) => string;
   /** Compact sparkline mode: no gridlines or value labels, e.g. a snapshot card. */
   compact?: boolean;
+  /** Hides the value label above each bar, e.g. for a dense daily chart with many bars. */
+  hideValueLabels?: boolean;
+  /** Only renders an x-axis label every Nth bar, e.g. for a 30-bar daily chart. */
+  labelStride?: number;
 }
 
 /** Vertical bar chart with gridlines and value labels, e.g. training hours by month. */
-export function BarChart({ data, max, color = "#3b82f6", formatValue = (v) => `${v}`, compact = false }: BarChartProps) {
+export function BarChart({
+  data,
+  max,
+  color = "#3b82f6",
+  formatValue = (v) => `${v}`,
+  compact = false,
+  hideValueLabels = false,
+  labelStride = 1,
+}: BarChartProps) {
   const width = 480;
   const height = compact ? 90 : 200;
   const padding = compact ? 12 : 32;
@@ -47,16 +59,18 @@ export function BarChart({ data, max, color = "#3b82f6", formatValue = (v) => `$
           const x = padding + i * barSlot + (barSlot - barWidth) / 2;
           const y = yFor(d.value);
           return (
-            <g key={d.label}>
-              {!compact && (
+            <g key={`${d.label}-${i}`}>
+              {!compact && !hideValueLabels && (
                 <text x={x + barWidth / 2} y={y - 8} fontSize={11} fontWeight={600} fill="#0f1b3d" textAnchor="middle">
                   {formatValue(d.value)}
                 </text>
               )}
               <rect x={x} y={y} width={barWidth} height={height - padding - y} rx={3} fill={color} />
-              <text x={x + barWidth / 2} y={height + 14} fontSize={10} fill="#94a3b8" textAnchor="middle">
-                {d.label}
-              </text>
+              {i % labelStride === 0 && (
+                <text x={x + barWidth / 2} y={height + 14} fontSize={10} fill="#94a3b8" textAnchor="middle">
+                  {d.label}
+                </text>
+              )}
             </g>
           );
         })}

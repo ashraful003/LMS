@@ -16,6 +16,8 @@ export interface OrganizationInfoField {
   label: string;
   value: string;
   href?: string;
+  /** Renders `value` as a colored status dot + text instead of the default plain box, e.g. "Active". */
+  dotTone?: StatusTone;
 }
 
 export const organizationInfoFields: OrganizationInfoField[] = [

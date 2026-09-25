@@ -7,6 +7,8 @@ interface DonutChartProps {
   size?: number;
   strokeWidth?: number;
   showLegend?: boolean;
+  /** Hides the raw count in the legend, showing only the percentage, e.g. for the Audit Logs event distribution. */
+  showValues?: boolean;
 }
 
 /** Simple dependency-free SVG donut chart with a centered value and an optional legend list. */
@@ -17,6 +19,7 @@ export function DonutChart({
   size = 176,
   strokeWidth = 22,
   showLegend = true,
+  showValues = true,
 }: DonutChartProps) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -76,8 +79,8 @@ export function DonutChart({
                   <span className="truncate">{slice.label}</span>
                 </span>
                 <span className="flex-none font-medium text-ink-900">
-                  {slice.value.toLocaleString()}
-                  <span className="ml-1 text-slate-400">{slice.percent}%</span>
+                  {showValues && <>{slice.value.toLocaleString()} </>}
+                  <span className={showValues ? "ml-1 text-slate-400" : undefined}>{slice.percent}%</span>
                 </span>
               </li>
             ))}

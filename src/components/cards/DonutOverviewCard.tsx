@@ -15,13 +15,15 @@ interface DonutOverviewCardProps {
   };
   /** Overrides the default "View all" link, e.g. a "···" overflow menu. */
   headerAction?: ReactNode;
+  /** Hides raw counts in the legend, showing only percentages. */
+  showValues?: boolean;
 }
 
-export function DonutOverviewCard({ title, centerLabel, centerValue, data, callout, headerAction }: DonutOverviewCardProps) {
+export function DonutOverviewCard({ title, centerLabel, centerValue, data, callout, headerAction, showValues }: DonutOverviewCardProps) {
   return (
     <Card>
       <CardHeader title={title} action={headerAction ?? <ViewAllLink />} />
-      <DonutChart data={data} centerLabel={centerLabel} centerValue={centerValue} />
+      <DonutChart data={data} centerLabel={centerLabel} centerValue={centerValue} showValues={showValues} />
       {callout && (
         <div className="mt-4 flex items-center gap-3 rounded-lg bg-brand-50/70 p-3">
           <Info className="h-4 w-4 flex-none text-brand-500" />

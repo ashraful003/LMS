@@ -11,6 +11,8 @@ export interface QuickAction {
   tone: StatusTone;
   /** Only rendered in the "list" layout, e.g. a pending-count badge. */
   badgeCount?: number;
+  /** Grid layout only: renders this tile filled with the brand color instead of the default white/bordered tile. */
+  primary?: boolean;
 }
 
 const toneStyles: Record<StatusTone, string> = {
@@ -23,6 +25,8 @@ const toneStyles: Record<StatusTone, string> = {
 
 interface QuickActionsCardProps {
   title?: string;
+  /** Optional caption rendered under the title, e.g. "Common administrative actions." */
+  subtitle?: string;
   actions: QuickAction[];
   /** "grid" (2x2 icon tiles, default) or "list" (vertical rows with a chevron). */
   layout?: "grid" | "list";
@@ -30,10 +34,17 @@ interface QuickActionsCardProps {
   columns?: 2 | 4;
 }
 
-export function QuickActionsCard({ title = "Quick Actions", actions, layout = "grid", columns = 2 }: QuickActionsCardProps) {
+export function QuickActionsCard({ title = "Quick Actions", subtitle, actions, layout = "grid", columns = 2 }: QuickActionsCardProps) {
   return (
     <Card>
-      <CardHeader title={title} />
+      {subtitle ? (
+        <div className="mb-4">
+          <h3 className="text-base font-semibold text-ink-900">{title}</h3>
+          <p className="text-sm text-slate-500">{subtitle}</p>
+        </div>
+      ) : (
+        <CardHeader title={title} />
+      )}
       {layout === "grid" ? (
         <div className={cn("grid grid-cols-2 gap-3", columns === 4 && "sm:grid-cols-4")}>
           {actions.map((action) => {
@@ -42,14 +53,24 @@ export function QuickActionsCard({ title = "Quick Actions", actions, layout = "g
               <button
                 key={action.id}
                 type="button"
-                className="flex flex-col items-start gap-2.5 rounded-lg border border-slate-100 p-3.5 text-left transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                className={cn(
+                  "flex flex-col items-start gap-2.5 rounded-lg border p-3.5 text-left transition-colors",
+                  action.primary
+                    ? "border-brand-600 bg-brand-600 hover:bg-brand-700"
+                    : "border-slate-100 hover:border-brand-200 hover:bg-brand-50/40",
+                )}
               >
-                <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg", toneStyles[action.tone])}>
+                <span
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-lg",
+                    action.primary ? "bg-white/15 text-white" : toneStyles[action.tone],
+                  )}
+                >
                   <Icon className="h-4.5 w-4.5" />
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold text-ink-900">{action.title}</span>
-                  <span className="block text-xs text-slate-500">{action.subtitle}</span>
+                  <span className={cn("block text-sm font-semibold", action.primary ? "text-white" : "text-ink-900")}>{action.title}</span>
+                  <span className={cn("block text-xs", action.primary ? "text-brand-100" : "text-slate-500")}>{action.subtitle}</span>
                 </span>
               </button>
             );

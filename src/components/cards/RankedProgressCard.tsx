@@ -16,16 +16,22 @@ interface RankedProgressCardProps {
   items: RankedProgressItem[];
   rowLabel?: string;
   columnLabel?: string;
+  /** Plain description line under the title, instead of the rowLabel/columnLabel column headers. */
+  description?: string;
 }
 
-export function RankedProgressCard({ title, items, rowLabel = "Department", columnLabel = "Completion Rate" }: RankedProgressCardProps) {
+export function RankedProgressCard({ title, items, rowLabel = "Department", columnLabel = "Completion Rate", description }: RankedProgressCardProps) {
   return (
     <Card>
       <CardHeader title={title} action={<ViewAllLink />} />
-      <div className="mb-2 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-slate-400">
-        <span>{rowLabel}</span>
-        <span>{columnLabel}</span>
-      </div>
+      {description ? (
+        <p className="-mt-3 mb-4 text-sm text-slate-500">{description}</p>
+      ) : (
+        <div className="mb-2 flex items-center justify-between text-xs font-medium uppercase tracking-wide text-slate-400">
+          <span>{rowLabel}</span>
+          <span>{columnLabel}</span>
+        </div>
+      )}
       <ul className="space-y-3">
         {items.map((item) => (
           <li key={item.rank} className="flex items-center gap-3">

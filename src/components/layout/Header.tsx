@@ -11,14 +11,21 @@ interface HeaderProps {
   /** Some reference screens (e.g. Trainers) drop the title/badge and just show search. */
   showTitle?: boolean;
   searchPlaceholder?: string;
+  /** Overrides the default "Organization Dashboard" title, e.g. "Platform Dashboard". */
+  title?: string;
+  /** Overrides the default "Organization Admin / HR-L&D — {screenLabel}" badge text. */
+  badgeText?: string;
+  /** Overrides the default signed-in user shown at the top right. */
+  user?: { name: string; org: string };
 }
 
-const currentUser = {
+const defaultUser = {
   name: "HR-L&D Manager",
   org: "Acme Corp",
 };
 
-export function Header({ screenLabel, onMenuClick, showTitle = true, searchPlaceholder }: HeaderProps) {
+export function Header({ screenLabel, onMenuClick, showTitle = true, searchPlaceholder, title, badgeText, user }: HeaderProps) {
+  const currentUser = user ?? defaultUser;
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -34,9 +41,9 @@ export function Header({ screenLabel, onMenuClick, showTitle = true, searchPlace
 
       {showTitle && (
         <div className="hidden flex-none items-center gap-3 md:flex">
-          <h1 className="text-base font-semibold text-ink-900">Organization Dashboard</h1>
+          <h1 className="text-base font-semibold text-ink-900">{title ?? "Organization Dashboard"}</h1>
           <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-            Organization Admin / HR-L&amp;D — {screenLabel}
+            {badgeText ?? `Organization Admin / HR-L&D — ${screenLabel}`}
           </span>
         </div>
       )}

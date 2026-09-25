@@ -1,10 +1,12 @@
 interface LineChartProps {
   data: { label: string; value: number }[];
   max?: number;
+  /** Formats gridline and axis values. Defaults to percentage (existing behavior). */
+  formatValue?: (value: number) => string;
 }
 
 /** Dependency-free SVG line + area chart for simple trend cards. */
-export function LineChart({ data, max = 100 }: LineChartProps) {
+export function LineChart({ data, max = 100, formatValue = (v) => `${v}%` }: LineChartProps) {
   const width = 560;
   const height = 200;
   const padding = 24;
@@ -18,7 +20,7 @@ export function LineChart({ data, max = 100 }: LineChartProps) {
   const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
   const areaPath = `${linePath} L${points[points.length - 1].x},${height - padding} L${points[0].x},${height - padding} Z`;
 
-  const gridLines = [0, 25, 50, 75, 100];
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * max));
 
   return (
     <div className="w-full overflow-x-auto">
@@ -29,7 +31,7 @@ export function LineChart({ data, max = 100 }: LineChartProps) {
             <g key={g}>
               <line x1={padding} y1={y} x2={width - padding} y2={y} stroke="#f1f5f9" strokeWidth={1} />
               <text x={0} y={y + 4} fontSize={11} fill="#94a3b8">
-                {g}%
+                {formatValue(g)}
               </text>
             </g>
           );
