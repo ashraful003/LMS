@@ -8,7 +8,6 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../domain/entities/learning_summary.dart';
 import '../../../providers/learning_providers.dart';
 
-/// My Courses · Assessments · Certificates · Downloads · More.
 class QuickActions extends ConsumerWidget {
   const QuickActions({super.key});
 
@@ -87,7 +86,6 @@ class QuickActions extends ConsumerWidget {
     );
   }
 
-  /// Pending final knowledge checks, one per unfinished course.
   void _showAssessments(BuildContext context, WidgetRef ref) {
     final summary = ref.read(learningSummaryProvider).value;
     final pending =
@@ -132,7 +130,6 @@ class QuickActions extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
                     Navigator.pop(sheet);
-                    // Every course ends with its knowledge check.
                     context.push(
                       AppRoutes.lesson(e.course.id, e.course.lessonIds.last),
                     );

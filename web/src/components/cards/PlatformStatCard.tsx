@@ -24,11 +24,8 @@ interface PlatformStatCardProps {
   iconTone?: StatusTone;
   label: string;
   value: string;
-  /** Small green helper line under the value, e.g. "+3 this month". */
   helperText?: string;
-  /** Renders a progress bar instead of the helper text, e.g. seat utilization. */
   progress?: number;
-  /** Overrides helperText with a tone-colored icon+label line, e.g. "Renewal required" in red. */
   note?: { icon: LucideIcon; label: string; tone: StatusTone };
 }
 

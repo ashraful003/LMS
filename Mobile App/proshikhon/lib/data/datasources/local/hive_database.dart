@@ -15,9 +15,6 @@ import '../../models/offline_download_model.dart';
 import '../../models/organization_model.dart';
 import '../../models/user_model.dart';
 
-/// Owns Hive initialisation, adapter registration and every opened box.
-///
-/// Only data sources talk to this class — never the UI.
 class HiveDatabase {
   HiveDatabase._();
 
@@ -98,7 +95,6 @@ class HiveDatabase {
   Box<int> get activity => Hive.box<int>(HiveBoxes.activity);
   Box<dynamic> get meta => Hive.box<dynamic>(HiveBoxes.meta);
 
-  /// Empties every box (used by "Clear local data").
   Future<void> clearAll() async {
     try {
       await Future.wait([

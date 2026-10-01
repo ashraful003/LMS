@@ -13,7 +13,6 @@ interface RankedTableCardProps {
   valueLabel?: string;
 }
 
-/** Plain numbered table (no progress bars) for simple ranked lists like top-performing items. */
 export function RankedTableCard({ title, rows, rowLabel = "Title", valueLabel = "Value" }: RankedTableCardProps) {
   return (
     <Card>

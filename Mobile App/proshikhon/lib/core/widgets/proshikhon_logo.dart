@@ -4,8 +4,6 @@ import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_palette.dart';
 
-/// Vector brand mark: an open book with a learner rising from it.
-/// Drawn in code so no image assets are required.
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 40});
 
@@ -83,7 +81,6 @@ class _LogoPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Learner: arms raised in a "V" with a head above.
     final arms = Path()
       ..moveTo(p(0.16, 0.14).dx, p(0.16, 0.14).dy)
       ..quadraticBezierTo(
@@ -118,7 +115,6 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Logo mark with the "Proshikhon · Learn · Grow · Perform" wordmark.
 class ProshikhonLogo extends StatelessWidget {
   const ProshikhonLogo({
     super.key,
@@ -130,7 +126,6 @@ class ProshikhonLogo extends StatelessWidget {
 
   final double markSize;
 
-  /// Overrides the theme-based wordmark colour (e.g. on light paper).
   final Color? nameColor;
   final bool showTagline;
   final bool vertical;

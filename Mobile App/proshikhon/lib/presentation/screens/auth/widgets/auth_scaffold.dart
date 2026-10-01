@@ -8,8 +8,6 @@ import '../../../../core/widgets/proshikhon_logo.dart';
 import '../../../widgets/app_header.dart';
 import '../../../widgets/illustration.dart';
 
-/// Shared layout for login / register / forgot-password: brand header,
-/// title block and a form card, centred and width-limited on tablets.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
@@ -112,7 +110,6 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-/// "New to Proshikhon? Create account" style footer link.
 class AuthFooterLink extends StatelessWidget {
   const AuthFooterLink({
     super.key,

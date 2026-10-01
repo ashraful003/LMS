@@ -14,9 +14,7 @@ interface PaginationProps {
   rowsPerPage?: number;
   onRowsPerPageChange?: (rows: number) => void;
   rowsPerPageOptions?: number[];
-  /** Text before the select, e.g. "Rows per page" (default) or "Show". */
   rowsPerPagePreLabel?: string;
-  /** Optional text after the select, e.g. "per page" for a "Show 10 per page" phrasing. */
   rowsPerPagePostLabel?: string;
 }
 

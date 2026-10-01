@@ -17,8 +17,6 @@ import '../../../services/certificate_pdf.dart';
 import '../../../widgets/certificate_widgets.dart';
 import '../../../widgets/course_visuals.dart';
 
-/// My Certificates row: mini certificate, details, verification QR and
-/// View / Download PDF / Share actions.
 class CertificateListCard extends ConsumerStatefulWidget {
   const CertificateListCard({super.key, required this.certificate});
 
@@ -96,7 +94,6 @@ class _CertificateListCardState extends ConsumerState<CertificateListCard> {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    // Scales down on narrow phones rather than wrapping.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -246,7 +243,6 @@ class _VerifiedBadge extends StatelessWidget {
   }
 }
 
-/// Real, scannable QR with the certificate's verification details.
 class _VerifyQr extends StatelessWidget {
   const _VerifyQr({required this.certificate});
 
@@ -290,7 +286,6 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  /// "View Certificate" is outlined on a soft blue fill.
   final bool outlined;
 
   @override
@@ -333,8 +328,6 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// Tiny portrait certificate: coloured corners, course icon, title lines
-/// and a gold seal. Drawn at 72 × 86 and scaled to [width].
 class MiniCertificate extends StatelessWidget {
   const MiniCertificate({
     super.key,

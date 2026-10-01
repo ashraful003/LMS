@@ -8,7 +8,6 @@ interface BarChartCardProps {
   data: { label: string; value: number }[];
   max?: number;
   formatValue?: (value: number) => string;
-  /** Overrides the default "View Details" link, e.g. a period-select dropdown. */
   headerAction?: ReactNode;
 }
 

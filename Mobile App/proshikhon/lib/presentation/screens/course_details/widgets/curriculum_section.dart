@@ -13,7 +13,6 @@ import '../../../../domain/entities/learning_summary.dart';
 import '../../../../domain/entities/lesson.dart';
 import '../../../widgets/lesson_tile.dart';
 
-/// Curriculum grouped by module ([Lesson.section]).
 class CurriculumSection extends StatelessWidget {
   const CurriculumSection({
     super.key,
@@ -61,7 +60,6 @@ class CurriculumSection extends StatelessWidget {
           AppCard(
             padding: const EdgeInsets.all(AppSpacing.xs),
             child: Theme(
-              // Remove ExpansionTile dividers.
               data: Theme.of(context)
                   .copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(

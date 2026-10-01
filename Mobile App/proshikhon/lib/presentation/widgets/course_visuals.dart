@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dimensions.dart';
 
-/// Artwork used for a course thumbnail: gradient + symbol.
 class CourseArt {
   const CourseArt(this.colors, this.icon, this.label);
   final List<Color> colors;
@@ -10,9 +9,6 @@ class CourseArt {
   final String label;
 }
 
-/// Maps artwork / icon keys stored in Hive to const Flutter icons and
-/// palettes. Keeping keys (not code points) in the database keeps icon
-/// tree-shaking working in release builds.
 class CourseVisuals {
   CourseVisuals._();
 
@@ -114,8 +110,6 @@ class CourseVisuals {
       _categoryIcons[key] ?? Icons.category_rounded;
 }
 
-/// Course banner/thumbnail. Uses an asset image when [image] is an
-/// `assets/` path, otherwise the generated artwork.
 class CourseThumbnail extends StatelessWidget {
   const CourseThumbnail({
     super.key,
@@ -157,7 +151,6 @@ class CourseThumbnail extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Soft decorative circles.
                 Positioned(
                   right: -shortest * 0.25,
                   top: -shortest * 0.3,

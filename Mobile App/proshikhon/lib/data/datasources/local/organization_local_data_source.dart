@@ -2,7 +2,6 @@ import '../../../core/errors/exceptions.dart';
 import '../../models/organization_model.dart';
 import 'hive_database.dart';
 
-/// Organizations available to join (`organizationBox`).
 class OrganizationLocalDataSource {
   OrganizationLocalDataSource(this._db);
 

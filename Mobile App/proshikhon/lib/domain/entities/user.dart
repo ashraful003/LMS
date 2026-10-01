@@ -12,7 +12,6 @@ extension UserRoleX on UserRole {
   };
 }
 
-/// A locally registered Proshikhon user.
 class AppUser extends Equatable {
   const AppUser({
     required this.id,
@@ -38,7 +37,6 @@ class AppUser extends Equatable {
   final String email;
   final String phone;
 
-  /// Salted hash, see `PasswordHasher`. Never exposed in the UI.
   final String passwordHash;
   final DateTime createdAt;
   final UserRole role;
@@ -49,15 +47,10 @@ class AppUser extends Equatable {
   final String bio;
   final int avatarColorIndex;
 
-  /// Organization chosen during first-time setup. `null` means the user has
-  /// not completed setup yet and is sent to "Select Your Organization".
   final String? organizationId;
 
-  /// Staff / employee number shown on Edit Profile (optional).
   final String employeeId;
 
-  /// Profile photo (a small JPEG kept on the device); `null` shows the
-  /// initials avatar.
   final Uint8List? photo;
 
   bool get hasOrganization => organizationId != null;

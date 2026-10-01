@@ -13,7 +13,6 @@ import '../../../providers/learning_providers.dart';
 import '../../../widgets/illustration.dart';
 import '../../../widgets/stat_tile.dart';
 
-/// Landing card for a quiz lesson: rules, best score and a start button.
 class QuizIntroCard extends ConsumerWidget {
   const QuizIntroCard({
     super.key,

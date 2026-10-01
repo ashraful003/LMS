@@ -14,7 +14,6 @@ extension CourseSortX on CourseSort {
   };
 }
 
-/// Search, filter and sort criteria for the course catalogue.
 class CourseQuery extends Equatable {
   const CourseQuery({
     this.search = '',

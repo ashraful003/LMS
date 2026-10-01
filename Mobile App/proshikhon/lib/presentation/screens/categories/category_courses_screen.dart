@@ -11,7 +11,6 @@ import '../../widgets/app_header.dart';
 import '../../widgets/course_visuals.dart';
 import '../courses/widgets/course_results.dart';
 
-/// All courses within one category.
 class CategoryCoursesScreen extends ConsumerWidget {
   const CategoryCoursesScreen({super.key, required this.categoryId});
 

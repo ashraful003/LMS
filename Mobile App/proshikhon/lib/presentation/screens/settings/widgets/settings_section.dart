@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 
-/// White card with a filled blue icon, bold title and grey subtitle,
-/// followed by compact rows (the Settings tab design).
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,
@@ -73,7 +71,6 @@ class SettingsSection extends StatelessWidget {
   }
 }
 
-/// Outlined icon, label, optional value and a chevron.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -120,7 +117,6 @@ class SettingsRow extends StatelessWidget {
   }
 }
 
-/// Outlined icon, label and a switch.
 class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,

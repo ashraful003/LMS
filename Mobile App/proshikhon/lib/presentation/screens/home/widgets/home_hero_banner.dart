@@ -5,13 +5,6 @@ import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 
-/// "A Brighter You · Keep Learning, Keep Growing" banner with the student
-/// artwork on the right.
-///
-/// Everything is laid out on a 371 × 175 design canvas and scaled with the
-/// available width, so the banner keeps the mockup's proportions on every
-/// phone. The card stays light in dark mode because the artwork has a light
-/// background baked in.
 class HomeHeroBanner extends StatelessWidget {
   const HomeHeroBanner({super.key});
 
@@ -20,7 +13,6 @@ class HomeHeroBanner extends StatelessWidget {
   static const _designHeight = 175.0;
   static const _artWidth = 192.0;
 
-  /// On tablets the banner stops growing taller; extra width becomes gradient.
   static const _maxScale = 1.35;
 
   @override
@@ -44,7 +36,6 @@ class HomeHeroBanner extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 width: _artWidth * s,
-                // Soften the left edge so the artwork melts into the card.
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (rect) => const LinearGradient(

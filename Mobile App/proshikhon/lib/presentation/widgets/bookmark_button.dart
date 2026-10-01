@@ -6,7 +6,6 @@ import '../../core/theme/app_palette.dart';
 import '../../core/utils/snackbar_utils.dart';
 import '../controllers/bookmark_controller.dart';
 
-/// Bookmark toggle bound to [bookmarkControllerProvider].
 class BookmarkButton extends ConsumerWidget {
   const BookmarkButton({
     super.key,
@@ -17,7 +16,6 @@ class BookmarkButton extends ConsumerWidget {
 
   final String courseId;
 
-  /// Draws a white circular background (for use on images).
   final bool filled;
   final double size;
 

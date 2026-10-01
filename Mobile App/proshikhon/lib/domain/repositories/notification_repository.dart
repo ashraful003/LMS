@@ -7,6 +7,5 @@ abstract class NotificationRepository {
   Future<void> markAllAsRead(String userId);
   Future<void> deleteNotification(String id);
 
-  /// Seeds the welcome/demo notifications for a user the first time.
   Future<void> ensureSeeded(String userId);
 }

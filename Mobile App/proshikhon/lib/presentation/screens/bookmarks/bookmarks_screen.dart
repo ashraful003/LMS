@@ -10,7 +10,6 @@ import '../../controllers/bookmark_controller.dart';
 import '../../widgets/app_header.dart';
 import '../courses/widgets/course_results.dart';
 
-/// Saved courses. Persisted in the Hive `bookmarkBox`.
 class BookmarksScreen extends ConsumerWidget {
   const BookmarksScreen({super.key});
 
@@ -18,7 +17,6 @@ class BookmarksScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final courses = ref.watch(bookmarkedCoursesProvider);
     return Scaffold(
-      // Opened as a full page (not a tab), so it has a back button.
       appBar: const SimpleAppBar(),
       body: SafeArea(
         bottom: false,

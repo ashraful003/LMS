@@ -1,10 +1,5 @@
 import 'package:hive/hive.dart';
 
-/// Helpers for hand-written adapters using the same field-indexed binary
-/// layout as `hive_generator`: `[count][index,value]...`.
-///
-/// Reading into a map keyed by field index lets new fields be added later
-/// without breaking data already on the device.
 extension HiveFieldWriter on BinaryWriter {
   void writeFields(Map<int, Object?> fields) {
     writeByte(fields.length);
@@ -22,7 +17,6 @@ extension HiveFieldReader on BinaryReader {
   }
 }
 
-/// Safe casts for values read back from Hive.
 extension HiveFieldMap on Map<int, dynamic> {
   String str(int i, [String fallback = '']) => this[i] as String? ?? fallback;
   String? strOrNull(int i) => this[i] as String?;

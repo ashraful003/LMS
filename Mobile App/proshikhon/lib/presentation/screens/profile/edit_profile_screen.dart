@@ -20,10 +20,6 @@ import '../../controllers/settings_controller.dart';
 import '../../widgets/user_avatar.dart';
 import '../home/widgets/home_header.dart';
 
-/// Edit Profile: photo, personal & professional details and learning
-/// preferences. A new or removed photo is saved at once; everything else
-/// waits for "Save Changes".
-/// Opened from Settings → Edit Profile and from the Profile screen.
 class EditProfileScreen extends ConsumerWidget {
   const EditProfileScreen({super.key});
 
@@ -113,7 +109,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
     );
     if (source == null) return;
     try {
-      // Gallery opens the phone's photo picker; camera opens the camera app.
       final file = await ImagePicker().pickImage(
         source: source,
         maxWidth: 512,
@@ -121,7 +116,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
         imageQuality: 85,
         preferredCameraDevice: CameraDevice.front,
       );
-      if (file == null) return; // cancelled
+      if (file == null) return;
       await _savePhoto(await file.readAsBytes());
     } on PlatformException catch (e) {
       debugPrint('Change Photo failed: ${e.code} ${e.message}');
@@ -153,8 +148,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
     }
   }
 
-  /// Saves [bytes] (or removes the photo when null) as the profile photo
-  /// right away, so it shows everywhere without tapping Save Changes.
   Future<void> _savePhoto(Uint8List? bytes) async {
     final previous = _photo;
     setState(() => _photo = bytes);
@@ -177,15 +170,12 @@ class _EditFormState extends ConsumerState<_EditForm> {
     }
   }
 
-  /// Android may close the app while the camera is open (low memory); the
-  /// photo taken is then handed back here on return.
   Future<void> _recoverLostPhoto() async {
     try {
       final lost = await ImagePicker().retrieveLostData();
       final file = lost.file ?? lost.files?.firstOrNull;
       if (file != null && mounted) await _savePhoto(await file.readAsBytes());
     } catch (_) {
-      // Nothing to recover.
     }
   }
 
@@ -372,7 +362,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
   }
 }
 
-/// "← Edit Profile" with the subtitle under the title.
 class _TitleRow extends StatelessWidget {
   const _TitleRow({required this.onBack});
 
@@ -420,7 +409,6 @@ class _TitleRow extends StatelessWidget {
   }
 }
 
-/// Large avatar, "Profile Photo", Change Photo / Remove and the size hint.
 class _PhotoCard extends StatelessWidget {
   const _PhotoCard({
     required this.name,
@@ -562,8 +550,6 @@ class _PhotoCard extends StatelessWidget {
   }
 }
 
-/// Section header: blue icon (optionally on a soft circle), bold title and
-/// grey subtitle.
 class _CardHeader extends StatelessWidget {
   const _CardHeader({
     required this.icon,
@@ -621,8 +607,6 @@ class _CardHeader extends StatelessWidget {
   }
 }
 
-/// Compact labelled field: label (with red * when required) above a
-/// rounded input with an optional leading icon.
 class _Field extends StatelessWidget {
   const _Field({
     required this.label,
@@ -714,7 +698,6 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// Preferred Language dropdown and four communication switches.
 class _PreferencesCard extends StatelessWidget {
   const _PreferencesCard({
     required this.language,
@@ -888,7 +871,6 @@ class _PreferencesCard extends StatelessWidget {
   }
 }
 
-/// Cancel (outlined) and Save Changes (filled, save icon).
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.saving,
@@ -953,7 +935,6 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// White rounded card with a soft border.
 class _Card extends StatelessWidget {
   const _Card({required this.child});
 

@@ -1,13 +1,10 @@
 import '../constants/app_constants.dart';
 
-/// Pure form validators. Each returns `null` when valid, otherwise an
-/// error message — the signature expected by `TextFormField.validator`.
 class Validators {
   Validators._();
 
   static final RegExp _email = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
 
-  /// Bangladeshi mobile numbers: 01XXXXXXXXX, optionally prefixed by +88/88.
   static final RegExp _bdPhone = RegExp(r'^(?:\+?88)?01[3-9]\d{8}$');
 
   static String? required(String? value, [String field = 'This field']) {
@@ -60,8 +57,6 @@ class Validators {
     return null;
   }
 
-  /// Rules for a new password on Change Password: length, an uppercase
-  /// letter, a number and a special character.
   static String? newPassword(String? value) {
     final v = value ?? '';
     if (v.isEmpty) return 'New password is required';
@@ -83,7 +78,6 @@ class Validators {
       value.replaceAll(RegExp(r'[\s-]'), '').trim();
 }
 
-/// Password strength rules shown live in registration / change-password.
 class PasswordRules {
   PasswordRules._();
 
@@ -98,11 +92,9 @@ class PasswordRules {
   static bool isStrong(String v) =>
       hasMinLength(v) && hasUpper(v) && hasLower(v) && hasDigit(v);
 
-  /// The four requirements listed on Change Password.
   static bool meetsChangeRules(String v) =>
       hasMinLength(v) && hasUpper(v) && hasDigit(v) && hasSpecial(v);
 
-  /// 0..4 strength score used by the strength meter.
   static int score(String v) {
     if (v.isEmpty) return 0;
     var s = 0;

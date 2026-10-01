@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/formatters.dart';
 
-/// Initials avatar with a gradient chosen by the user's colour index, or a
-/// picture when [imageAsset] is given.
 class UserAvatar extends StatelessWidget {
   const UserAvatar({
     super.key,
@@ -19,10 +17,8 @@ class UserAvatar extends StatelessWidget {
 
   final String name;
 
-  /// Portrait shown instead of the initials (asset path).
   final String? imageAsset;
 
-  /// The user's own photo (takes priority over [imageAsset]).
   final Uint8List? photo;
   final int colorIndex;
   final double size;
@@ -66,7 +62,6 @@ class UserAvatar extends StatelessWidget {
             )
           : imageAsset != null
           ? ClipOval(
-              // Slight zoom trims the portrait's own soft edge.
               child: Transform.scale(
                 scale: 1.12,
                 child: Image.asset(

@@ -8,8 +8,6 @@ import '../../../../core/theme/app_palette.dart';
 
 enum SocialProvider { google, microsoft }
 
-/// Outlined "Continue with Google / Microsoft" button with the provider
-/// mark drawn in code.
 class SocialLoginButton extends StatelessWidget {
   const SocialLoginButton({
     super.key,
@@ -100,7 +98,6 @@ class GoogleMark extends CustomPainter {
       )
       ..drawArc(rect, 130 * deg, -100 * deg, false, arc(AppColors.googleGreen))
       ..drawArc(rect, 30 * deg, -30 * deg, false, arc(AppColors.googleBlue))
-      // Horizontal bar of the "G"
       ..drawRect(
         Rect.fromLTWH(s / 2, s / 2 - stroke / 2, s / 2 - stroke / 4, stroke),
         Paint()..color = AppColors.googleBlue,

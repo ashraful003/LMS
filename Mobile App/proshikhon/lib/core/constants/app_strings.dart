@@ -1,8 +1,3 @@
-/// Lightweight UI strings for English and Bangla.
-///
-/// Covers navigation and the main headings; everything else is English in
-/// this design phase. Swap for `flutter_localizations` + ARB files when
-/// full translation is needed.
 class AppStrings {
   const AppStrings._(this._v);
 
@@ -13,7 +8,6 @@ class AppStrings {
 
   String _t(String key) => _v[key] ?? _en[key] ?? key;
 
-  /// Looks up any key (used for keyed content such as onboarding pages).
   String get(String key) => _t(key);
 
   String get home => _t('home');

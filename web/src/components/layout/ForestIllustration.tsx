@@ -1,4 +1,3 @@
-/** Decorative snow-capped mountains + pine forest backdrop for the light PageHero variant. */
 export function ForestIllustration({ className }: { className?: string }) {
   return (
     <svg

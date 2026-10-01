@@ -4,7 +4,6 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/widgets/app_card.dart';
 
-/// Card grouping related settings under a heading.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({
     super.key,
@@ -63,7 +62,6 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
-/// Navigation row with optional trailing value.
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     super.key,
@@ -100,7 +98,6 @@ class SettingsTile extends StatelessWidget {
   }
 }
 
-/// Toggle row.
 class SettingsSwitchTile extends StatelessWidget {
   const SettingsSwitchTile({
     super.key,

@@ -29,6 +29,8 @@ export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  badge?: number;
+  exact?: boolean;
 }
 
 export const primaryNav: NavItem[] = [

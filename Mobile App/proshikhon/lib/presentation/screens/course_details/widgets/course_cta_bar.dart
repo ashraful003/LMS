@@ -12,7 +12,6 @@ import '../../../../domain/entities/learning_summary.dart';
 import '../../../controllers/learning_controller.dart';
 import '../../../providers/learning_providers.dart';
 
-/// Sticky bottom action: Enroll / Continue / View Certificate.
 class CourseCtaBar extends ConsumerStatefulWidget {
   const CourseCtaBar({super.key, required this.course});
 
@@ -67,7 +66,6 @@ class _CourseCtaBarState extends ConsumerState<CourseCtaBar> {
   @override
   Widget build(BuildContext context) {
     final progress = ref.watch(courseProgressProvider(widget.course.id)).value;
-    // Not enrolled yet: tapping enrolls and opens the first lesson.
     final label = switch (progress) {
       null => 'Start Learning',
       final p when p.isCompleted => 'View Certificate',

@@ -8,7 +8,6 @@ export const orgBannerStats: BannerStat[] = [
   { icon: Globe, label: "Growing skills together" },
 ];
 
-/** Same org stats with a screen-specific closing tagline in place of the default one. */
 export function orgBannerStatsWithTagline(tagline: string): BannerStat[] {
   return [orgBannerStats[0], orgBannerStats[1], orgBannerStats[2], { icon: Globe, label: tagline }];
 }

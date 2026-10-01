@@ -10,8 +10,6 @@ import '../../../../domain/entities/course.dart';
 import '../../../widgets/bookmark_button.dart';
 import '../../../widgets/course_visuals.dart';
 
-/// Compact recommended course: square thumbnail, two-line title, module
-/// count, and a bookmark pinned to the top-right corner.
 class RecommendedCourseCard extends StatelessWidget {
   const RecommendedCourseCard({
     super.key,
@@ -22,10 +20,8 @@ class RecommendedCourseCard extends StatelessWidget {
   final Course course;
   final double width;
 
-  /// Height of the card's content row; the thumbnail is square at this size.
   static const thumbSize = 56.0;
 
-  /// Inner padding of the card.
   static const padding = 10.0;
 
   @override
@@ -58,7 +54,6 @@ class RecommendedCourseCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Right padding leaves room for the bookmark.
                         Padding(
                           padding: const EdgeInsets.only(right: 16),
                           child: Text(

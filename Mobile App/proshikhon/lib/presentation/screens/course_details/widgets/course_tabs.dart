@@ -16,8 +16,6 @@ import '../../../providers/learning_providers.dart';
 import 'course_overview.dart';
 import 'curriculum_section.dart';
 
-/// Overview · Modules · Assessments · Resources. The selected tab's content
-/// is laid out inline so the whole page scrolls as one.
 class CourseTabs extends StatefulWidget {
   const CourseTabs({
     super.key,
@@ -139,7 +137,6 @@ class _TabLabel extends StatelessWidget {
   }
 }
 
-/// Quiz lessons with question count and the learner's score, if taken.
 class _AssessmentsTab extends StatelessWidget {
   const _AssessmentsTab({
     required this.course,
@@ -188,7 +185,6 @@ class _AssessmentsTab extends StatelessWidget {
   }
 }
 
-/// Reading materials plus the course certificate.
 class _ResourcesTab extends ConsumerWidget {
   const _ResourcesTab({
     required this.course,

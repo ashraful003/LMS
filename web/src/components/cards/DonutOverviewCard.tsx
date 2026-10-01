@@ -13,9 +13,7 @@ interface DonutOverviewCardProps {
     text: string;
     trendLabel: string;
   };
-  /** Overrides the default "View all" link, e.g. a "···" overflow menu. */
   headerAction?: ReactNode;
-  /** Hides raw counts in the legend, showing only percentages. */
   showValues?: boolean;
 }
 

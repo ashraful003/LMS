@@ -22,8 +22,6 @@ import 'widgets/progress_overview.dart';
 import 'widgets/quick_actions.dart';
 import 'widgets/recommended_course_card.dart';
 
-/// Home dashboard: header, hero banner, quick actions, continue learning,
-/// progress overview and recommendations.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -109,8 +107,6 @@ class _HomeContent extends StatelessWidget {
               section(
                 'My Progress',
                 'View Details',
-                // Progress of the course being learned now; My Learning when
-                // nothing is in progress yet.
                 () => data.continueLearning.isEmpty
                     ? context.go(AppRoutes.learning)
                     : context.push(
@@ -149,12 +145,9 @@ class _RecommendedRow extends StatelessWidget {
     final r = context.responsive;
     return LayoutBuilder(
       builder: (context, c) {
-        // Just under two cards per screen on phones, so the next one peeks
-        // in (as in the design) and titles get room for whole words.
         final perView = r.value(phone: 1.7, tablet: 3.0, largeTablet: 4.0);
         final width = (c.maxWidth - AppSpacing.sm * (perView - 1)) / perView;
         return SizedBox(
-          // Thumbnail + card padding + border.
           height:
               RecommendedCourseCard.thumbSize +
               RecommendedCourseCard.padding * 2 +
@@ -175,7 +168,6 @@ class _RecommendedRow extends StatelessWidget {
   }
 }
 
-/// Shown under "Continue Learning" before the learner has enrolled.
 class _StartLearningCard extends StatelessWidget {
   const _StartLearningCard();
 

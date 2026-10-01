@@ -15,7 +15,6 @@ import '../home/widgets/home_header.dart';
 import 'widgets/keep_going_banner.dart';
 import 'widgets/learning_course_card.dart';
 
-/// "My Learning": enrolled courses by status with a pinned tab bar.
 class MyLearningScreen extends ConsumerWidget {
   const MyLearningScreen({super.key});
 
@@ -128,7 +127,6 @@ class _CourseList extends StatelessWidget {
   }
 }
 
-/// Pinned, evenly spaced tabs with a blue underline and a hairline divider.
 class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   _TabBarDelegate({required this.padding});
 

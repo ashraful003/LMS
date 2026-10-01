@@ -13,14 +13,11 @@ import '../../../../domain/entities/lesson.dart';
 import '../../../providers/course_providers.dart';
 import '../../../widgets/course_visuals.dart';
 
-/// The course to resume: video thumbnail, course name, next lesson,
-/// progress and a "Continue" button.
 class ContinueLearningCard extends ConsumerWidget {
   const ContinueLearningCard({super.key, required this.item});
 
   final EnrolledCourse item;
 
-  /// "Module 1 · Basics" + lesson → "Module 1: Lesson title".
   static String lessonHeadline(Lesson lesson) {
     final section = lesson.section.split('·').first.trim();
     return section.startsWith('Module')

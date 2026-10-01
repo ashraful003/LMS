@@ -11,9 +11,6 @@ import 'auth_controller.dart';
 import 'bookmark_controller.dart';
 import 'notifications_controller.dart';
 
-/// View-model for user preferences. Reads synchronously at start-up
-/// (SharedPreferences + an already-open Hive box) so the first frame uses
-/// the right theme.
 class SettingsController extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.read(getSettingsProvider)();
@@ -45,8 +42,6 @@ class SettingsController extends Notifier<AppSettings> {
     await _update.learning(prefs);
   }
 
-  /// Wipes Hive + preferences, re-seeds the catalogue, signs the user out
-  /// and drops every cached provider value.
   Future<void> clearAllLocalData() async {
     await ref.read(clearLocalDataProvider)();
     await ref.read(authControllerProvider.notifier).logout();
@@ -73,7 +68,6 @@ final themeModeProvider = Provider<ThemeMode>((ref) {
   };
 });
 
-/// Localised UI strings for the selected language.
 final stringsProvider = Provider<AppStrings>((ref) {
   final lang = ref.watch(settingsControllerProvider.select((s) => s.language));
   return AppStrings.of(lang.code);

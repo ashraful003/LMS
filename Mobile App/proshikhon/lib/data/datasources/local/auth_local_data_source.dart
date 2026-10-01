@@ -2,13 +2,11 @@ import '../../../core/errors/exceptions.dart';
 import '../../models/user_model.dart';
 import 'hive_database.dart';
 
-/// CRUD for registered users in the Hive `userBox`.
 class AuthLocalDataSource {
   AuthLocalDataSource(this._db);
 
   final HiveDatabase _db;
 
-  /// Pending demo password-reset codes: email -> (code, expiry).
   final Map<String, (String, DateTime)> _resetCodes = {};
 
   UserModel? getUserById(String id) => _db.users.get(id);
@@ -38,7 +36,6 @@ class AuthLocalDataSource {
     );
   }
 
-  /// Returns true (and consumes the code) when [code] is valid.
   bool consumeResetCode(String email, String code) {
     final entry = _resetCodes[email];
     if (entry == null) return false;

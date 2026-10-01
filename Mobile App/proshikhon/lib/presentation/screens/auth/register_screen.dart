@@ -61,7 +61,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             confirmPassword: _confirm.text,
           );
       if (!mounted) return;
-      // No auto-login: send the user to sign in with their new account.
       context.showSnack(
         'Account created! Please sign in to continue.',
         type: SnackType.success,

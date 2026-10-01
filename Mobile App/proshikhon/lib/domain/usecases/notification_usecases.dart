@@ -5,7 +5,6 @@ class GetNotifications {
   const GetNotifications(this._repo);
   final NotificationRepository _repo;
 
-  /// Newest first.
   Future<List<AppNotification>> call(String userId) async {
     final list = await _repo.getNotifications(userId);
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));

@@ -15,7 +15,6 @@ import '../../widgets/course_visuals.dart';
 import '../../widgets/app_header.dart';
 import 'widgets/completion_view.dart';
 
-/// Celebration shown when the last lesson of a course is completed.
 class CourseCompletedScreen extends ConsumerWidget {
   const CourseCompletedScreen({super.key, required this.courseId});
 
@@ -53,7 +52,6 @@ class _CourseCompletedView extends ConsumerWidget {
         ? Formatters.clock(seconds)
         : '${seconds ~/ 3600}h ${(seconds % 3600) ~/ 60}m';
 
-    // Up next: the first course the learner hasn't started yet.
     final started = ref.watch(progressMapProvider).keys.toSet();
     final nextCourse = (ref.watch(coursesProvider).value ?? const <Course>[])
         .where((c) => c.id != course.id && !started.contains(c.id))

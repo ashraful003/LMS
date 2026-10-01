@@ -21,7 +21,6 @@ class GetCourseProgress {
       _repo.getProgress(userId, courseId);
 }
 
-/// Creates the progress record for a course (idempotent).
 class EnrollInCourse {
   const EnrollInCourse(this._progress, this._courses);
   final ProgressRepository _progress;
@@ -48,7 +47,6 @@ class EnrollInCourse {
   }
 }
 
-/// Records that the learner opened a lesson (resume point).
 class TrackLessonVisit {
   const TrackLessonVisit(this._progress, this._enroll);
   final ProgressRepository _progress;
@@ -62,8 +60,6 @@ class TrackLessonVisit {
   }
 }
 
-/// Marks a lesson as complete, then handles module/course completion,
-/// certificate issuing and notifications.
 class CompleteLesson {
   const CompleteLesson({
     required this._progress,
@@ -193,7 +189,6 @@ class CompleteLesson {
     );
   }
 
-  /// e.g. "PR-FA-2026-4821" for "Flutter App Development".
   static String credentialIdFor(String title, DateTime date) {
     final letters = title
         .split(RegExp(r'[\s&]+'))
@@ -209,8 +204,6 @@ class CompleteLesson {
   }
 }
 
-/// Scores a quiz, stores the best score and completes the lesson when the
-/// learner passes.
 class SubmitQuiz {
   const SubmitQuiz(this._progress, this._enroll, this._completeLesson);
   final ProgressRepository _progress;
@@ -272,7 +265,6 @@ class SubmitQuiz {
   }
 }
 
-/// Enrolled courses joined with their catalogue data.
 class GetLearningSummary {
   const GetLearningSummary(this._progress, this._courses, this._certificates);
   final ProgressRepository _progress;

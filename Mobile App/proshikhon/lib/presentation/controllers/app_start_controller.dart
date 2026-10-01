@@ -5,8 +5,6 @@ import '../../core/routes/app_routes.dart';
 import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 
-/// Runs behind the splash screen: restores the session, checks the
-/// onboarding flag (SharedPreferences) and resolves the first route.
 final appStartProvider = FutureProvider.autoDispose<String>((ref) async {
   final minimumSplash = Future<void>.delayed(AppConstants.splashDelay);
 

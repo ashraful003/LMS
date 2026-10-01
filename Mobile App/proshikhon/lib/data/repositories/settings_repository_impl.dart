@@ -76,7 +76,6 @@ class SettingsRepositoryImpl implements SettingsRepository {
   Future<void> clearLocalData() => guardStorage(() async {
     await _db.clearAll();
     await _prefs.clear();
-    // Onboarding has already been seen on this device.
     await _prefs.setOnboardingCompleted(true);
     await _prefs.setFirstLaunchDone();
     await _seeder.seedIfNeeded();

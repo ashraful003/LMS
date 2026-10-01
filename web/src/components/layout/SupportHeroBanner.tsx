@@ -7,15 +7,9 @@ interface SupportHeroBannerProps {
   description: string;
   bannerLines: string[];
   bannerCaption: string;
-  /** "brand" (default) is the white-on-gradient card used by Support Sessions; "light" is a pale slate card with dark text, e.g. Audit Logs. */
   tone?: "brand" | "light";
 }
 
-/**
- * Distinct hero used by Support Sessions and Audit Logs: a plain (no gradient) left text
- * block alongside a separate, self-contained rounded banner card —
- * unlike PageHero's single full-width gradient background.
- */
 export function SupportHeroBanner({ breadcrumb, heading, description, bannerLines, bannerCaption, tone = "brand" }: SupportHeroBannerProps) {
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch lg:justify-between">

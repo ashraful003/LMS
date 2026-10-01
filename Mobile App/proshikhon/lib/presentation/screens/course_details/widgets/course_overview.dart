@@ -4,13 +4,11 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../domain/entities/course.dart';
 
-/// Overview tab: "What You'll Learn" and "Who Is This For?".
 class CourseOverview extends StatelessWidget {
   const CourseOverview({super.key, required this.course});
 
   final Course course;
 
-  /// Icons cycle through the audience chips, as in the design.
   static const _audienceIcons = [
     Icons.groups_rounded,
     Icons.work_rounded,

@@ -2,7 +2,6 @@ import '../../../core/errors/exceptions.dart';
 import '../../models/offline_download_model.dart';
 import 'hive_database.dart';
 
-/// Offline course downloads (`offlineBox`).
 class OfflineLocalDataSource {
   OfflineLocalDataSource(this._db);
 

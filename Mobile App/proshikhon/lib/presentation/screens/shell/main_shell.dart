@@ -7,19 +7,14 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/proshikhon_logo.dart';
 import '../../controllers/settings_controller.dart';
 
-/// A bottom-navigation destination: outlined icon when idle, filled when
-/// selected.
 typedef _NavItem = ({IconData icon, IconData selectedIcon, String label});
 
-/// Hosts the five main tabs: Home · My Learning · Progress · Community ·
-/// Settings. Custom bottom bar on phones, navigation rail on tablets.
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   void _onTap(int index) {
-    // Tapping the active tab returns it to its first page.
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
   }
 
@@ -93,8 +88,6 @@ class MainShell extends ConsumerWidget {
   }
 }
 
-/// White bar, no indicator pill: the selected item has a filled blue icon and
-/// a blue label, the rest are grey outlines.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.items,

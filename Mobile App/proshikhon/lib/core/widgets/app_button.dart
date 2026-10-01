@@ -5,10 +5,6 @@ import '../theme/app_palette.dart';
 
 enum AppButtonVariant { primary, outline, soft, danger, text }
 
-/// The app's single button component.
-///
-/// On full-width buttons a [trailingIcon] sits at the far right edge while
-/// the label stays centred (e.g. "Sign In        →"), as in the designs.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -23,7 +19,6 @@ class AppButton extends StatelessWidget {
     this.height,
   });
 
-  /// Primary button with a trailing arrow, as used for main CTAs.
   const AppButton.cta({
     super.key,
     required this.label,
@@ -45,7 +40,6 @@ class AppButton extends StatelessWidget {
   final bool expand;
   final bool compact;
 
-  /// Overrides the default height (54, or 42 when [compact]).
   final double? height;
 
   @override
@@ -110,7 +104,6 @@ class AppButton extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2.4, color: fg),
       );
     } else if (trailingAtEnd) {
-      // Full-width stack: label centred, arrow pinned to the right edge.
       child = SizedBox(
         width: double.infinity,
         child: Stack(

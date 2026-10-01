@@ -4,7 +4,6 @@ import '../entities/discussion_post.dart';
 import '../entities/user.dart';
 import '../repositories/community_repository.dart';
 
-/// Newest-first discussions, optionally filtered and searched.
 class GetDiscussions {
   const GetDiscussions(this._repo);
   final CommunityRepository _repo;
@@ -15,7 +14,6 @@ class GetDiscussions {
     return posts;
   }
 
-  /// Pure filtering, exposed for reuse and testing.
   static List<DiscussionPost> apply(
     List<DiscussionPost> posts, {
     required DiscussionFilter filter,
@@ -85,7 +83,6 @@ class AskQuestion {
   }
 }
 
-/// Likes or un-likes a post for [userId]; returns the updated post.
 class TogglePostLike {
   const TogglePostLike(this._repo);
   final CommunityRepository _repo;

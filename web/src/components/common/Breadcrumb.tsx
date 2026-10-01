@@ -2,7 +2,6 @@ import { ChevronRight } from "lucide-react";
 
 interface BreadcrumbProps {
   items: string[];
-  /** Rendered as a highlighted pill, matching the reference's active screen indicator. */
   activeLabel: string;
 }
 

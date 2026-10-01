@@ -24,8 +24,6 @@ export interface Course {
   status: string;
   statusTone: StatusTone;
   lastUpdated: string;
-  /** Icon name looked up dynamically client-side (see CourseTable) — a component
-   *  reference can't cross the server/client boundary as row data. */
   icon: string;
   iconTone: StatusTone;
 }

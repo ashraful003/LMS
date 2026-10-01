@@ -20,8 +20,6 @@ final learningSummaryProvider = FutureProvider<LearningSummary>((ref) async {
   return ref.watch(getLearningSummaryProvider)(userId);
 });
 
-/// courseId -> progress, derived from the summary so course cards can show
-/// progress without one Hive read per card.
 final progressMapProvider = Provider<Map<String, CourseProgress>>((ref) {
   final summary = ref.watch(learningSummaryProvider).value;
   return {
@@ -59,7 +57,6 @@ final certificateForCourseProvider =
       ),
     );
 
-/// Seconds learned per day, for the weekly chart and the streak.
 final learningActivityProvider = FutureProvider<LearningActivity>((ref) async {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return const LearningActivity.empty();

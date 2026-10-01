@@ -4,7 +4,6 @@ import 'certificate.dart';
 import 'learning_activity.dart';
 import 'learning_summary.dart';
 
-/// Reporting window for the Progress screen.
 enum StatsPeriod { week, month, all }
 
 extension StatsPeriodX on StatsPeriod {
@@ -14,7 +13,6 @@ extension StatsPeriodX on StatsPeriod {
     StatsPeriod.all => 'All Time',
   };
 
-  /// First moment of the period, or null for all time.
   DateTime? startFrom(DateTime now) => switch (this) {
     StatsPeriod.week => LearningActivity.weekStart(now),
     StatsPeriod.month => DateTime(now.year, now.month),
@@ -22,7 +20,6 @@ extension StatsPeriodX on StatsPeriod {
   };
 }
 
-/// Overall progress figures for one [StatsPeriod].
 class PeriodStats extends Equatable {
   const PeriodStats({
     required this.fraction,
@@ -32,7 +29,6 @@ class PeriodStats extends Equatable {
     required this.learningSeconds,
   });
 
-  /// Lesson-weighted progress of the courses studied in the period.
   final double fraction;
   final int completedCourses;
   final int inProgressCourses;
@@ -41,15 +37,6 @@ class PeriodStats extends Equatable {
 
   double get hours => learningSeconds / 3600;
 
-  /// Business rules:
-  /// * a course counts as completed in the period it was finished (its
-  ///   completion date, or its last activity if that date is missing);
-  /// * an unfinished course counts as in progress when it was opened or
-  ///   enrolled in during the period;
-  /// * the ring covers the courses studied in the period (all of them for
-  ///   All Time);
-  /// * learning time comes from the daily activity log; All Time also
-  ///   includes time recorded on courses before the log existed.
   static PeriodStats compute({
     required StatsPeriod period,
     required LearningSummary summary,

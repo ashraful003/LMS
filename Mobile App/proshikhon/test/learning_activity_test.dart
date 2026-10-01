@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proshikhon/domain/entities/learning_activity.dart';
 
 void main() {
-  final today = DateTime(2026, 9, 24, 15); // Thursday
+  final today = DateTime(2026, 9, 24, 15);
   DateTime d(int day) => DateTime(2026, 9, day);
 
   test('streak counts back from today', () {

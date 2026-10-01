@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// Certificate of completion issued locally when a course is finished.
 class Certificate extends Equatable {
   const Certificate({
     required this.id,
@@ -26,15 +25,12 @@ class Certificate extends Equatable {
   final String recipientName;
   final String instructor;
 
-  /// Human readable id, e.g. PR-FL-2026-0184.
   final String credentialId;
   final DateTime issuedAt;
   final int durationMinutes;
 
-  /// Average quiz score (0-100) at the time of issue, if any.
   final int? score;
 
-  /// Last time the PDF was downloaded / shared (drives the list filters).
   final DateTime? downloadedAt;
   final DateTime? sharedAt;
 

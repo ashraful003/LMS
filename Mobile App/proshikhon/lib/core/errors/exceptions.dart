@@ -1,5 +1,3 @@
-/// Low-level exceptions thrown by data sources. Repositories translate
-/// these into domain [Failure]s.
 class LocalStorageException implements Exception {
   const LocalStorageException(this.message, [this.cause]);
 

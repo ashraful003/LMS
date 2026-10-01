@@ -7,7 +7,6 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/proshikhon_logo.dart';
 
-/// One of the three stat cards under the medal.
 typedef CompletionStat = ({
   IconData icon,
   Color color,
@@ -15,7 +14,6 @@ typedef CompletionStat = ({
   String label,
 });
 
-/// The "Up Next" card: what to learn after this.
 typedef CompletionNext = ({
   String title,
   String description,
@@ -24,9 +22,6 @@ typedef CompletionNext = ({
   VoidCallback onTap,
 });
 
-/// Shared celebration layout for finishing a module or a whole course:
-/// header, "Congratulations!", medal, stats, two actions, up next and a
-/// "Keep Going!" banner.
 class CompletionView extends StatelessWidget {
   const CompletionView({
     super.key,
@@ -43,7 +38,6 @@ class CompletionView extends StatelessWidget {
     this.next,
   });
 
-  /// Blue line above the title, e.g. "Module Completed!".
   final String eyebrow;
   final String message;
   final List<CompletionStat> stats;
@@ -73,7 +67,6 @@ class CompletionView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ← · logo · share
                   Row(
                     children: [
                       IconButton(
@@ -129,7 +122,6 @@ class CompletionView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  // Medal pops in and its square edges fade into the page.
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.5, end: 1),
                     duration: const Duration(milliseconds: 900),
@@ -248,7 +240,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// Full-width button with the label centred and an arrow at the right edge.
 class _WideButton extends StatelessWidget {
   const _WideButton({
     required this.label,
@@ -376,7 +367,6 @@ class _UpNextCard extends StatelessWidget {
   }
 }
 
-/// Bar-chart icon, message and a small mountain with a flag.
 class _KeepGoingBanner extends StatelessWidget {
   const _KeepGoingBanner({required this.message});
   final String message;
@@ -454,7 +444,6 @@ class _KeepGoingBanner extends StatelessWidget {
   }
 }
 
-/// Soft mountain range with a flag on the highest peak.
 class _SummitPainter extends CustomPainter {
   const _SummitPainter(this.color);
   final Color color;
@@ -483,7 +472,6 @@ class _SummitPainter extends CustomPainter {
           ..close(),
         Paint()..color = color.withValues(alpha: 0.2),
       );
-    // Flag pole and flag on the peak.
     final base = Offset(w * 0.68, h * 0.28);
     final top = base.translate(0, -h * 0.3);
     canvas

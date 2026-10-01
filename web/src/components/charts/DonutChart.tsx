@@ -7,11 +7,9 @@ interface DonutChartProps {
   size?: number;
   strokeWidth?: number;
   showLegend?: boolean;
-  /** Hides the raw count in the legend, showing only the percentage, e.g. for the Audit Logs event distribution. */
   showValues?: boolean;
 }
 
-/** Simple dependency-free SVG donut chart with a centered value and an optional legend list. */
 export function DonutChart({
   data,
   centerLabel,
@@ -65,9 +63,6 @@ export function DonutChart({
 
       {showLegend && (
         <div className="w-full min-w-0 flex-1">
-          {/* auto-fit responds to the card's actual width, not the viewport, so
-              it never crushes long labels the way a `sm:` breakpoint would in a
-              narrow sidebar card. */}
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-x-4 gap-y-2 text-sm">
             {data.map((slice) => (
               <li key={slice.id} className="flex items-center justify-between gap-2">

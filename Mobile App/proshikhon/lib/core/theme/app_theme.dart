@@ -6,7 +6,6 @@ import 'app_dimensions.dart';
 import 'app_palette.dart';
 import 'app_text_styles.dart';
 
-/// Centralised Material 3 themes for Proshikhon.
 class AppTheme {
   AppTheme._();
 

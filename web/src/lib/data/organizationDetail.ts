@@ -46,8 +46,9 @@ export interface TeamMember {
   email: string;
   role: string;
   department: string;
-  status: "Active";
+  status: "Active" | "Pending" | "Suspended";
   lastActive: string;
+  avatarUrl?: string;
 }
 
 export type TicketStatus = "Pending" | "In Progress" | "Resolved";
@@ -177,11 +178,11 @@ const acmeCorp: OrganizationDetail = {
     { id: "5", title: "SSO configuration updated", subtitle: "by Platform Admin", icon: ShieldCheck, iconTone: "info", meta: "3d ago" },
   ],
   teamMembers: [
-    { id: "1", name: "Sarah Khan", email: "sarah.khan@acme.com", role: "Org Admin", department: "L&D", status: "Active", lastActive: "2h ago" },
-    { id: "2", name: "Rahul Mehta", email: "rahul.mehta@acme.com", role: "Manager", department: "Engineering", status: "Active", lastActive: "5h ago" },
-    { id: "3", name: "Amina Rahman", email: "amina.rahman@acme.com", role: "Manager", department: "HR", status: "Active", lastActive: "1d ago" },
-    { id: "4", name: "Daniel Kim", email: "daniel.kim@acme.com", role: "Learner", department: "Product", status: "Active", lastActive: "1d ago" },
-    { id: "5", name: "Lisa Chen", email: "lisa.chen@acme.com", role: "Learner", department: "Marketing", status: "Active", lastActive: "2d ago" },
+    { id: "1", name: "Sarah Khan", email: "sarah.khan@acme.com", role: "Org Admin", department: "L&D", status: "Active", lastActive: "2h ago", avatarUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=128&auto=format&fit=crop" },
+    { id: "2", name: "Rahul Mehta", email: "rahul.mehta@acme.com", role: "Manager", department: "Engineering", status: "Active", lastActive: "5h ago", avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=128&auto=format&fit=crop" },
+    { id: "3", name: "Amina Rahman", email: "amina.rahman@acme.com", role: "Manager", department: "HR", status: "Active", lastActive: "1d ago", avatarUrl: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=128&auto=format&fit=crop" },
+    { id: "4", name: "Daniel Kim", email: "daniel.kim@acme.com", role: "Learner", department: "Product", status: "Active", lastActive: "1d ago", avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=128&auto=format&fit=crop" },
+    { id: "5", name: "Lisa Chen", email: "lisa.chen@acme.com", role: "Learner", department: "Marketing", status: "Active", lastActive: "2d ago", avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=128&auto=format&fit=crop" },
   ],
   supportTickets: [
     { id: "#SUP-1042", subject: "Increase seat allocation", category: "Seats", status: "Pending", created: "2h ago" },

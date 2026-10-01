@@ -5,7 +5,6 @@ import '../../models/certificate_model.dart';
 import '../../models/course_progress_model.dart';
 import 'hive_database.dart';
 
-/// Per-user progress records (`progressBox`), keyed `userId__courseId`.
 class ProgressLocalDataSource {
   ProgressLocalDataSource(this._db);
 
@@ -29,7 +28,6 @@ class ProgressLocalDataSource {
       _db.progress.delete(IdGenerator.composite(userId, courseId));
 }
 
-/// Per-user bookmarks (`bookmarkBox`), keyed `userId__courseId`.
 class BookmarkLocalDataSource {
   BookmarkLocalDataSource(this._db);
 
@@ -62,7 +60,6 @@ class BookmarkLocalDataSource {
       _db.bookmarks.delete(IdGenerator.composite(userId, courseId));
 }
 
-/// Issued certificates (`certificateBox`).
 class CertificateLocalDataSource {
   CertificateLocalDataSource(this._db);
 

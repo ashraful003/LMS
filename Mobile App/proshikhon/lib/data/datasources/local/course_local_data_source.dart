@@ -4,8 +4,6 @@ import '../../models/course_model.dart';
 import '../../models/lesson_model.dart';
 import 'hive_database.dart';
 
-/// Course, lesson and category storage (`courseBox`, `lessonBox`,
-/// `categoryBox`).
 class CourseLocalDataSource {
   CourseLocalDataSource(this._db);
 
@@ -33,7 +31,6 @@ class CourseLocalDataSource {
     await _db.courses.delete(id);
   }
 
-  /// Uses the course's ordered lesson id list for O(n) keyed lookups.
   List<LessonModel> getLessons(String courseId) {
     final course = _db.courses.get(courseId);
     if (course == null) return const [];
@@ -51,7 +48,6 @@ class CourseLocalDataSource {
 
   bool get isEmpty => _db.courses.isEmpty;
 
-  /// Bulk insert used by the seeder.
   Future<void> putAll({
     required List<CategoryModel> categories,
     required List<CourseModel> courses,

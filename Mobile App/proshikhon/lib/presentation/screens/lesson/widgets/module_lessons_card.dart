@@ -7,8 +7,6 @@ import '../../../../domain/entities/lesson.dart';
 
 enum ModuleLessonState { playing, completed, available, locked }
 
-/// "Lessons in this Module": one rounded card per lesson with small gaps.
-/// The playing lesson is tinted blue; locked ones show a grey lock.
 class ModuleLessonsCard extends StatelessWidget {
   const ModuleLessonsCard({
     super.key,

@@ -11,8 +11,6 @@ import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 import 'notifications_controller.dart';
 
-/// Commands that change learning progress. After each mutation the
-/// affected read-providers are invalidated so every screen stays in sync.
 class LearningController extends Notifier<void> {
   @override
   void build() {}
@@ -44,7 +42,6 @@ class LearningController extends Notifier<void> {
       courseId: courseId,
       lessonId: lessonId,
     );
-    // Log today's learning time only the first time a lesson is finished.
     if (!(before?.isLessonCompleted(lessonId) ?? false)) {
       final lesson = await ref.read(lessonByIdProvider(lessonId).future);
       await _logTime(lesson.durationSeconds);
@@ -57,7 +54,6 @@ class LearningController extends Notifier<void> {
     try {
       await ref.read(recordLearningTimeProvider)(_user.id, seconds);
     } catch (_) {
-      // The daily log is a nice-to-have; never block learning on it.
     }
   }
 

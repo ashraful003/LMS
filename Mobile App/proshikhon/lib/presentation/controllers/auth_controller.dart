@@ -4,10 +4,6 @@ import '../../core/errors/failures.dart';
 import '../../domain/entities/user.dart';
 import '../providers/usecase_providers.dart';
 
-/// View-model for authentication. State is the signed-in user (or null).
-///
-/// Methods throw a `Failure` on error so forms can show the message; the
-/// global auth state is only replaced on success.
 class AuthController extends AsyncNotifier<AppUser?> {
   @override
   Future<AppUser?> build() => ref.read(restoreSessionProvider)();
@@ -40,8 +36,6 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = AsyncData(user);
   }
 
-  /// Creates the account without signing in; the user logs in manually
-  /// afterwards (the login form is pre-filled with their email).
   Future<void> register({
     required String fullName,
     required String email,
@@ -59,7 +53,6 @@ class AuthController extends AsyncNotifier<AppUser?> {
     ref.invalidate(lastLoginIdentifierProvider);
   }
 
-  /// First-time setup: link the signed-in user to an organization.
   Future<void> joinOrganization(String organizationId) async {
     final user = state.value;
     if (user == null) throw const AuthFailure('Please sign in again.');
@@ -95,7 +88,6 @@ class AuthController extends AsyncNotifier<AppUser?> {
     );
   }
 
-  /// Local forgot-password flow: returns the demo verification code.
   Future<String> requestPasswordReset(String email) =>
       ref.read(requestPasswordResetProvider)(email);
 
@@ -116,7 +108,6 @@ final authControllerProvider = AsyncNotifierProvider<AuthController, AppUser?>(
   AuthController.new,
 );
 
-/// Convenience accessors used across the UI.
 final currentUserProvider = Provider<AppUser?>(
   (ref) => ref.watch(authControllerProvider).value,
 );

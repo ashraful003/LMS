@@ -9,8 +9,6 @@ import '../../domain/entities/certificate.dart';
 import '../providers/course_providers.dart';
 import 'course_visuals.dart';
 
-/// Accent colour of a certificate, taken from its course artwork.
-/// Watches the course, so call it from a build method.
 Color certificateAccent(WidgetRef ref, String courseId) {
   final image = ref.watch(
     courseByIdProvider(courseId).select((c) => c.value?.image),
@@ -20,8 +18,6 @@ Color certificateAccent(WidgetRef ref, String courseId) {
       : CourseVisuals.artFor(image).colors.first;
 }
 
-/// The certificate document itself. Laid out at a fixed design size and
-/// scaled with [FittedBox] so it looks identical on phones and tablets.
 class CertificateView extends ConsumerWidget {
   const CertificateView({super.key, required this.certificate});
 
@@ -30,7 +26,6 @@ class CertificateView extends ConsumerWidget {
   static const double _w = 640;
   static const double _h = 420;
 
-  /// "R. Ahmed" from "Raihan Ahmed" — the handwritten signature line.
   static String _signature(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length < 2) return name;
@@ -56,7 +51,6 @@ class CertificateView extends ConsumerWidget {
             ),
             child: Stack(
               children: [
-                // Corner ribbons
                 Positioned(
                   top: 0,
                   right: 0,
@@ -67,7 +61,6 @@ class CertificateView extends ConsumerWidget {
                   left: 0,
                   child: _Corner(color: accent, flip: true),
                 ),
-                // Thin inner frame in a soft tint of the accent.
                 Positioned.fill(
                   child: Container(
                     margin: const EdgeInsets.all(14),
@@ -88,7 +81,6 @@ class CertificateView extends ConsumerWidget {
                     nameColor: AppColors.navy,
                   ),
                 ),
-                // Seal with a motto on the right.
                 const Positioned(
                   right: 44,
                   top: 72,
@@ -318,7 +310,6 @@ class _TriangleClipper extends CustomClipper<Path> {
   bool shouldReclip(_TriangleClipper old) => old.flip != flip;
 }
 
-/// Gold award seal.
 class CertificateSeal extends StatelessWidget {
   const CertificateSeal({super.key, this.size = 84});
 

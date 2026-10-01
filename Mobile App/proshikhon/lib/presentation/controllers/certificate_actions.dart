@@ -8,15 +8,11 @@ import '../providers/learning_providers.dart';
 import '../providers/usecase_providers.dart';
 import '../services/certificate_pdf.dart';
 
-/// Download / share a certificate as PDF, then remember it so the
-/// "Downloaded" and "Shared" filters pick it up.
 class CertificateActions {
   CertificateActions(this._ref);
 
   final Ref _ref;
 
-  /// Opens the system print dialog, where "Save as PDF" stores the file.
-  /// Returns true when the learner completed it.
   Future<bool> download(Certificate c, {required Color accent}) async {
     final bytes = await CertificatePdf.build(c, accent: accent);
     final done = await Printing.layoutPdf(
@@ -27,7 +23,6 @@ class CertificateActions {
     return done;
   }
 
-  /// Opens the share sheet with the PDF attached.
   Future<bool> share(Certificate c, {required Color accent}) async {
     final bytes = await CertificatePdf.build(c, accent: accent);
     final done = await Printing.sharePdf(

@@ -24,10 +24,8 @@ import '../../widgets/course_visuals.dart';
 import '../../widgets/handwritten.dart';
 import '../../widgets/user_avatar.dart';
 
-/// Where a module stands for the learner.
 enum _ModuleState { completed, current, locked }
 
-/// Order of the "All Modules" list.
 enum _ModuleOrder { inOrder, remainingFirst, completedFirst }
 
 extension on _ModuleOrder {
@@ -38,11 +36,6 @@ extension on _ModuleOrder {
   };
 }
 
-/// "All Modules" for one course: title and artwork, overall ring with module
-/// segments and stats, every module with its state, and a motto banner.
-///
-/// Opened from the Progress tab (tap a course) and from Home's
-/// "My Progress" → View Details.
 class CourseProgressScreen extends ConsumerWidget {
   const CourseProgressScreen({super.key, required this.courseId});
 
@@ -151,7 +144,6 @@ class _BodyState extends ConsumerState<_Body> {
   }
 }
 
-/// Logo · search · initials avatar.
 class _Header extends ConsumerWidget {
   const _Header();
 
@@ -206,7 +198,6 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Course title and summary with the hard-hat learner on the right.
 class _Hero extends StatelessWidget {
   const _Hero({required this.course});
 
@@ -214,7 +205,6 @@ class _Hero extends StatelessWidget {
 
   static const _asset = 'assets/images/course_modules_worker.png';
 
-  /// Short two-line tagline; safety courses get the workplace line.
   String get _tagline => course.title.toLowerCase().contains('safety')
       ? 'Build knowledge. Stay prepared.\nMake a safer workplace.'
       : 'Build knowledge. Stay prepared.\nGrow your skills every day.';
@@ -259,7 +249,6 @@ class _Hero extends StatelessWidget {
             SizedBox(
               width: artWidth,
               height: artWidth * 118 / 164,
-              // Soft edges so the artwork melts into the page.
               child: ShaderMask(
                 blendMode: BlendMode.dstIn,
                 shaderCallback: (rect) => const LinearGradient(
@@ -280,7 +269,6 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Compact ring with the module count and bar, then four equal stats.
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({
     required this.total,
@@ -348,7 +336,6 @@ class _ProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Compact ring beside the module count and bar.
           Row(
             children: [
               ProgressRing(
@@ -391,7 +378,6 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Divider(height: 1, color: palette.border),
           const SizedBox(height: AppSpacing.sm),
-          // Four equal stats across the full card width.
           IntrinsicHeight(
             child: Row(
               children: [
@@ -433,7 +419,6 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
-/// One rounded segment per module; completed ones are blue.
 class _SegmentedBar extends StatelessWidget {
   const _SegmentedBar({required this.total, required this.done});
 
@@ -442,7 +427,6 @@ class _SegmentedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Very long courses fall back to a smooth bar.
     if (total == 0 || total > 12) {
       return AppProgressBar(value: total == 0 ? 0 : done / total, height: 8);
     }
@@ -467,7 +451,6 @@ class _SegmentedBar extends StatelessWidget {
   }
 }
 
-/// "In Order ⌄" dropdown for the module list.
 class _OrderMenu extends StatelessWidget {
   const _OrderMenu({required this.value, required this.onChanged});
 
@@ -515,8 +498,6 @@ class _OrderMenu extends StatelessWidget {
   }
 }
 
-/// Every module (lesson) with its state. Modules unlock in order, like the
-/// lesson screen: finished ones and the next one are open, the rest locked.
 class _ModuleList extends StatelessWidget {
   const _ModuleList({
     required this.course,
@@ -632,8 +613,6 @@ class _ModuleTile extends StatelessWidget {
         palette.textPrimary,
       ),
     };
-    // Progress within a module isn't tracked, so the current one shows a
-    // small started bar.
     final (double barValue, Color barColor, String barLabel) = switch (state) {
       _ModuleState.completed => (1.0, palette.success, '100% Completed'),
       _ModuleState.current => (0.1, primary, 'In Progress'),
@@ -745,7 +724,6 @@ class _ModuleTile extends StatelessWidget {
   }
 }
 
-/// "Review" (soft) or "Continue →" (filled).
 class _SmallButton extends StatelessWidget {
   const _SmallButton({
     required this.label,
@@ -796,14 +774,11 @@ class _SmallButton extends StatelessWidget {
   }
 }
 
-/// Course motto (from its tagline) with the course icon and a handwritten
-/// note on a soft wave.
 class _MottoBanner extends StatelessWidget {
   const _MottoBanner({required this.course});
 
   final Course course;
 
-  /// "Be Aware · Be Prepared · Be Safe" → "Be Aware. Be Prepared. Be Safe."
   String get _motto {
     final parts = course.subtitle
         .split('·')

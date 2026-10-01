@@ -21,8 +21,6 @@ class SocialAccountInfo {
   final Color? avatarColor;
 }
 
-/// A bottom sheet that closely mirrors the native Android Google Play Services
-/// and Microsoft account selector sheets.
 class SocialAccountPickerSheet extends ConsumerStatefulWidget {
   const SocialAccountPickerSheet({
     super.key,
@@ -164,7 +162,6 @@ class _SocialAccountPickerSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top drag handle
               Center(
                 child: Container(
                   margin: const EdgeInsets.only(top: AppSpacing.sm, bottom: 4),
@@ -177,7 +174,6 @@ class _SocialAccountPickerSheetState
                 ),
               ),
 
-              // Header
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -220,7 +216,6 @@ class _SocialAccountPickerSheetState
               ),
               const Divider(height: 1),
 
-              // Account list or custom input
               if (!_isAddingCustom) ...[
                 ListView.separated(
                   shrinkWrap: true,
@@ -282,7 +277,6 @@ class _SocialAccountPickerSheetState
                 ),
                 const Divider(height: 1, indent: 68),
 
-                // "Use another account" button
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.lg,
@@ -323,7 +317,6 @@ class _SocialAccountPickerSheetState
                         },
                 ),
               ] else ...[
-                // Custom account input form
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Form(
@@ -391,7 +384,6 @@ class _SocialAccountPickerSheetState
 
               const Divider(height: 1),
 
-              // Bottom disclosure / terms notice
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,

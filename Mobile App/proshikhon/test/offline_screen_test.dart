@@ -18,7 +18,6 @@ final _courses = _catalog.courses.take(5).toList();
 class _FakeOffline extends OfflineController {
   @override
   Future<List<OfflineDownload>> build() async => [
-    // Two active downloads (one paused) — no ticker in this fake.
     for (final (i, c) in _courses.skip(3).indexed)
       OfflineDownload(
         id: 'u_${c.id}',

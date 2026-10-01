@@ -14,7 +14,6 @@ import '../../widgets/app_header.dart';
 import 'widgets/course_filters.dart';
 import 'widgets/course_results.dart';
 
-/// Course catalogue with search, category/difficulty filters and sorting.
 class CoursesScreen extends ConsumerStatefulWidget {
   const CoursesScreen({super.key});
 
@@ -40,7 +39,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
   }
 
   void _onSearchChanged(String value) {
-    setState(() {}); // toggles the clear button
+    setState(() {});
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 250), () {
       ref.read(courseQueryProvider.notifier).setSearch(value);
@@ -58,7 +57,6 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
     final query = ref.watch(courseQueryProvider);
 
     return Scaffold(
-      // Opened as a full page (not a tab), so it has a back button.
       appBar: const SimpleAppBar(),
       body: SafeArea(
         bottom: false,

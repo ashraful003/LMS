@@ -21,7 +21,6 @@ class _Orgs implements OrganizationRepository {
       .firstOrNull;
 }
 
-/// Only [updateProfile] is exercised by [JoinOrganization].
 class _Auth implements AuthRepository {
   AppUser? saved;
 

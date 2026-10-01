@@ -4,7 +4,6 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_palette.dart';
 import '../utils/responsive.dart';
 
-/// Title row with an optional "View All" action.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -61,7 +60,6 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Small rounded label, e.g. "Completed", "Beginner".
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -98,7 +96,6 @@ class StatusPill extends StatelessWidget {
   }
 }
 
-/// Soft coloured square holding an icon.
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
@@ -130,7 +127,6 @@ class IconBadge extends StatelessWidget {
   }
 }
 
-/// Constrains content width on tablets and adds responsive side padding.
 class ResponsiveCenter extends StatelessWidget {
   const ResponsiveCenter({
     super.key,
@@ -144,7 +140,6 @@ class ResponsiveCenter extends StatelessWidget {
   final double maxWidth;
   final bool padded;
 
-  /// Overrides the responsive page gap on the left and right.
   final double? horizontalPadding;
 
   @override
@@ -162,7 +157,6 @@ class ResponsiveCenter extends StatelessWidget {
   }
 }
 
-/// Sliver version of [ResponsiveCenter] for CustomScrollView bodies.
 class SliverResponsivePadding extends StatelessWidget {
   const SliverResponsivePadding({
     super.key,
@@ -189,7 +183,6 @@ class SliverResponsivePadding extends StatelessWidget {
   }
 }
 
-/// Label + value row used in detail cards.
 class InfoRow extends StatelessWidget {
   const InfoRow({
     super.key,
@@ -228,7 +221,6 @@ class InfoRow extends StatelessWidget {
   }
 }
 
-/// Decorative quote / tip banner used at the bottom of many screens.
 class TipBanner extends StatelessWidget {
   const TipBanner({
     super.key,

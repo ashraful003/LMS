@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 
-/// "← Previous" (outlined) and the primary action ("Next Lesson →",
-/// "Finish Course" or "Completed"). Icon and label sit together, centred.
 class LessonBottomBar extends StatelessWidget {
   const LessonBottomBar({
     super.key,
@@ -20,14 +18,11 @@ class LessonBottomBar extends StatelessWidget {
   final String primaryLabel;
   final bool busy;
 
-  /// Null disables the button (e.g. the course is already finished).
   final VoidCallback? onPrimary;
   final VoidCallback? onPrevious;
 
-  /// Forces the "→" on the primary button; defaults to [nextLabel] only.
   final bool? primaryArrow;
 
-  /// Left button; e.g. "Retake" on the quiz result screen.
   final String previousLabel;
   final IconData previousIcon;
 
@@ -97,7 +92,6 @@ class LessonBottomBar extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           backgroundColor: primary,
                           foregroundColor: Colors.white,
-                          // Stay blue behind the spinner while saving.
                           disabledBackgroundColor: busy ? primary : null,
                           shape: shape,
                           textStyle: textStyle,
@@ -133,7 +127,6 @@ class LessonBottomBar extends StatelessWidget {
   }
 }
 
-/// Icon + text centred together; shrinks rather than overflowing.
 class _Label extends StatelessWidget {
   const _Label({required this.text, this.leading, this.trailing});
 

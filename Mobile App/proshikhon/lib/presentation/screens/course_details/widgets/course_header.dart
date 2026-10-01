@@ -12,8 +12,6 @@ import '../../../../domain/entities/course_progress.dart';
 import '../../../../domain/entities/lesson.dart';
 import '../../../widgets/course_visuals.dart';
 
-/// Video-style banner, title, tagline, description, key stats and (if
-/// enrolled) progress.
 class CourseHeader extends StatelessWidget {
   const CourseHeader({
     super.key,
@@ -24,7 +22,6 @@ class CourseHeader extends StatelessWidget {
 
   final Course course;
 
-  /// Null while loading; used for the preview length and assessment count.
   final List<Lesson>? lessons;
   final CourseProgress? progress;
 
@@ -70,8 +67,6 @@ class CourseHeader extends StatelessWidget {
   }
 }
 
-/// Course art with a play button that opens the first lesson, and the
-/// first lesson's length in the corner.
 class _PreviewBanner extends StatelessWidget {
   const _PreviewBanner({required this.course, this.lessons});
 
@@ -102,7 +97,6 @@ class _PreviewBanner extends StatelessWidget {
                 showLabel: false,
                 iconScale: 0.22,
               ),
-              // Soft shade so the play button reads on any artwork.
               const DecoratedBox(
                 decoration: BoxDecoration(color: Color(0x1F000000)),
               ),
@@ -153,14 +147,12 @@ class _PreviewBanner extends StatelessWidget {
   }
 }
 
-/// Modules · Assessments · Level · Duration in four equal columns.
 class _StatsRow extends StatelessWidget {
   const _StatsRow({required this.course, this.lessons});
 
   final Course course;
   final List<Lesson>? lessons;
 
-  /// "~ 2 Hours" for long courses, "45 min" otherwise.
   static String _duration(int minutes) {
     if (minutes < 60) return '$minutes min';
     final hours = (minutes / 60).round();
@@ -192,8 +184,6 @@ class _StatsRow extends StatelessWidget {
         'Duration',
       ),
     ];
-    // Four equal columns: tinted icon, bold value, label — same sizes for
-    // every item so nothing shrinks unevenly.
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(

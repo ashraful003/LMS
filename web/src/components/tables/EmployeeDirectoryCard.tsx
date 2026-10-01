@@ -19,7 +19,6 @@ export function EmployeeDirectoryCard({ employees }: { employees: Employee[] }) 
   const from = (page - 1) * ROWS_PER_PAGE + 1;
   const to = Math.min(page * ROWS_PER_PAGE, TOTAL_EMPLOYEES);
 
-  // Demo data only has one page's worth of rows; real data would be paginated server-side.
   const rows = useMemo(() => employees, [employees]);
 
   return (

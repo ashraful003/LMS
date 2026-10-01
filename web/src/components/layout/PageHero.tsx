@@ -3,40 +3,22 @@ import { ForestIllustration } from "./ForestIllustration";
 import type { BannerStat } from "./PageBanner";
 
 interface PageHeroProps {
-  /** Small text above the heading, e.g. "Organization Admin / HR-L&D — Screen 3". Omit when using `badge` instead. */
   breadcrumb?: string;
   heading: string;
-  /** Optional emoji rendered inline after the heading text. */
   emoji?: string;
-  /** Optional pill rendered inline next to the heading (alternative to `breadcrumb` above it), e.g. "Platform Admin — Screen 1". */
   badge?: string;
-  /** Renders `badge` as its own pill line above the heading instead of inline next to it. */
   badgeAbove?: boolean;
   description: string;
-  /** Optional org-context row (icon + label items) beneath the description, matching PageBanner's stats row. */
   stats?: BannerStat[];
-  /** Italic quoted callout (e.g. Trainers, Sessions). Mutually exclusive with `sideText`. */
   quote?: string;
-  /** Plain, non-italic callout without quotation marks (e.g. Assessments). */
   sideText?: string;
-  /** Adds the small decorative underline beneath `sideText` (e.g. Settings). */
   sideTextUnderline?: boolean;
-  /** Stacked bold lines (e.g. Feedback: "Listen" / "Learn" / "Improve"). Mutually exclusive with `quote`/`sideText`. */
   sideLines?: string[];
-  /** Index from which `sideLines` switch from dark to the brand-accent color. Defaults to 3 (matches existing 5-line callouts). */
   sideLinesAccentFrom?: number;
-  /** Optional small caption rendered below `sideLines`/`sideText`, e.g. "Transforming organizations through continuous learning." */
   sideDescription?: string;
-  /** Optional action buttons rendered between the text block and the side callout, e.g. Export/Add Organization. */
   actions?: ReactNode;
 }
 
-/**
- * Full-bleed light hero used by screens like Trainers, distinct from the
- * rounded gradient PageBanner used elsewhere — matches that reference exactly.
- * The negative margins cancel AppShell's content gutter so the background
- * reaches the viewport edge while its own padding keeps content aligned.
- */
 export function PageHero({
   breadcrumb,
   heading,
@@ -54,10 +36,22 @@ export function PageHero({
   actions,
 }: PageHeroProps) {
   return (
-    <div className="relative -mx-4 overflow-hidden bg-gradient-to-r from-blue-50 via-brand-50 to-blue-50 px-4 py-8 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <ForestIllustration className="pointer-events-none absolute inset-y-0 right-0 h-full w-full max-w-2xl opacity-80" />
+    <div className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8 sm:py-6">
+      <div
+        className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
+          maskImage:
+            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
+        }}
+        aria-hidden="true"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/platform-hero-bg.jpg" alt="" className="block h-full w-full max-w-none" />
+      </div>
 
-      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           {breadcrumb && <p className="text-sm font-medium text-slate-500">{breadcrumb}</p>}
           {badge && badgeAbove && (

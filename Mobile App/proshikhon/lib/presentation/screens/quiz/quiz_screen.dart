@@ -37,7 +37,6 @@ class QuizScreen extends ConsumerWidget {
     if (loaded != null && loaded.questions.isNotEmpty) {
       return _QuizView(lesson: loaded);
     }
-    // Loading, error, or a quiz without questions.
     return Scaffold(
       appBar: AppBar(),
       body: AsyncValueView(
@@ -80,7 +79,6 @@ class _QuizViewState extends ConsumerState<_QuizView> {
     super.dispose();
   }
 
-  /// Ticks once a second; submits automatically when time runs out.
   void _startClock() {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -247,8 +245,6 @@ class _QuizViewState extends ConsumerState<_QuizView> {
         primaryLabel: state.isLast ? 'Submit Quiz' : 'Next Question',
         primaryArrow: true,
         busy: state.submitting,
-        // An answer is needed to move on; the last question may be
-        // submitted with gaps after a confirmation.
         onPrimary: state.selected < 0 && !state.isLast ? null : _onPrimary,
         onPrevious: state.isFirst ? null : controller.previous,
       ),
@@ -256,7 +252,6 @@ class _QuizViewState extends ConsumerState<_QuizView> {
   }
 }
 
-/// Course title + "Module n · Assessment" and the question progress.
 class _QuizHeader extends StatelessWidget {
   const _QuizHeader({
     required this.title,
@@ -331,7 +326,6 @@ class _QuizHeader extends StatelessWidget {
   }
 }
 
-/// Light-blue "Quiz" card with the countdown on the right.
 class _QuizInfoCard extends StatelessWidget {
   const _QuizInfoCard({required this.title, required this.remaining});
 
@@ -342,7 +336,6 @@ class _QuizInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final primary = context.colors.primary;
-    // Last minute turns the clock red.
     final low = remaining.inSeconds <= 60;
     final clockColor = low ? palette.error : primary;
     return Container(
@@ -422,7 +415,6 @@ class _QuizInfoCard extends StatelessWidget {
   }
 }
 
-/// White card: question, "Select the best answer.", options and a tip.
 class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     super.key,
@@ -497,8 +489,6 @@ class _QuestionCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  // A general tip; explanations are revealed on the result
-                  // screen so they don't give answers away.
                   child: Text.rich(
                     const TextSpan(
                       children: [
@@ -529,7 +519,6 @@ class _QuestionCard extends StatelessWidget {
   }
 }
 
-/// Soft light-blue waves behind the lower part of the page.
 class _WaveBackdrop extends StatelessWidget {
   const _WaveBackdrop();
 

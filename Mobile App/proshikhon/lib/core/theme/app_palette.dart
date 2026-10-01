@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Extra semantic colours not covered by [ColorScheme]. Exposed through
-/// `context.palette` so every widget adapts to light and dark mode.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({

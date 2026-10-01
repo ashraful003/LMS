@@ -11,9 +11,6 @@ import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 import 'settings_controller.dart';
 
-/// The learner's offline downloads. A one-second ticker advances running
-/// downloads and saves them, so progress survives restarts. The provider
-/// lives app-wide, so downloads keep going while the learner browses.
 class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
   Timer? _ticker;
 
@@ -30,8 +27,6 @@ class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
     if (userId == null) return const [];
     final list = await ref.read(getDownloadsProvider)(userId);
     _syncTicker(list);
-    // Auto-delete watched content: re-check whenever a course is completed
-    // or the setting is switched on.
     ref.listen(learningSummaryProvider, (_, _) => pruneWatched());
     ref.listen(
       settingsControllerProvider.select(
@@ -41,12 +36,10 @@ class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
         if (on) pruneWatched();
       },
     );
-    Future(pruneWatched); // after this build has set the state
+    Future(pruneWatched);
     return list;
   }
 
-  /// Removes finished downloads of completed courses when "Auto-delete
-  /// watched offline content" is on.
   Future<void> pruneWatched() async {
     final on = ref
         .read(settingsControllerProvider)
@@ -64,7 +57,6 @@ class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
         await remove(d.id);
       }
     } catch (_) {
-      // Best effort: the downloads stay and are retried next time.
     }
   }
 
@@ -92,11 +84,9 @@ class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
     try {
       await ref.read(saveDownloadsProvider)(changed);
     } catch (_) {
-      // Progress stays in memory; the next tick retries the save.
     }
   }
 
-  /// Starts (or resumes) downloading [course]. Returns the record.
   Future<OfflineDownload> download(Course course) async {
     final current = state.value ?? const <OfflineDownload>[];
     final result = await ref.read(startDownloadProvider)(
@@ -117,7 +107,6 @@ class OfflineController extends AsyncNotifier<List<OfflineDownload>> {
   Future<void> setPaused(String id, bool paused) =>
       _update([id], (d) => d.copyWith(paused: paused));
 
-  /// Pauses every running download, or resumes them all if none is running.
   Future<void> toggleAll() {
     final active = (state.value ?? const []).where((d) => d.isActive);
     final anyRunning = active.any((d) => !d.paused);
@@ -176,11 +165,9 @@ final offlineControllerProvider =
       OfflineController.new,
     );
 
-/// Total megabytes used by offline content.
 final offlineUsedMbProvider = Provider<int>((ref) {
   final list = ref.watch(offlineControllerProvider).value ?? const [];
   return list.fold(0, (sum, d) => sum + d.downloadedMb);
 });
 
-/// Quota for the storage card.
 const offlineQuotaMb = OfflineLimits.quotaMb;

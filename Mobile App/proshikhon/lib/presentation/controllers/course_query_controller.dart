@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/course.dart';
 import '../../domain/entities/course_query.dart';
 
-/// Holds the search/filter/sort state of the Courses tab.
 class CourseQueryController extends Notifier<CourseQuery> {
   @override
   CourseQuery build() => const CourseQuery();

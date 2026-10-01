@@ -22,7 +22,6 @@ class CourseDetailsScreen extends ConsumerWidget {
 
   final String courseId;
 
-  /// Offline app: "share" copies the course title and its in-app link.
   Future<void> _share(BuildContext context, Course? course) async {
     if (course == null) return;
     await Clipboard.setData(

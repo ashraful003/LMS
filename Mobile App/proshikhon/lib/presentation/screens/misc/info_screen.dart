@@ -9,7 +9,6 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/proshikhon_logo.dart';
 import '../../widgets/app_header.dart';
 
-/// About / Privacy / Terms / Help static content.
 class InfoScreen extends StatelessWidget {
   const InfoScreen({super.key, required this.page});
 

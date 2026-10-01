@@ -14,13 +14,11 @@ import '../providers/learning_providers.dart';
 import 'bookmark_button.dart';
 import 'course_visuals.dart';
 
-/// Vertical course card for carousels and grids.
 class CourseCard extends ConsumerWidget {
   const CourseCard({super.key, required this.course, this.width});
 
   final Course course;
 
-  /// Fixed width for horizontal lists; null to fill the parent.
   final double? width;
 
   @override
@@ -102,7 +100,6 @@ class CourseCard extends ConsumerWidget {
   }
 }
 
-/// Horizontal list card (thumbnail left) used on list/grid screens.
 class CourseListCard extends ConsumerWidget {
   const CourseListCard({super.key, required this.course, this.trailing});
 
@@ -115,8 +112,6 @@ class CourseListCard extends ConsumerWidget {
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.sm),
       onTap: () => context.push(AppRoutes.course(course.id)),
-      // Fixed-size thumbnail: CourseThumbnail uses a LayoutBuilder, which
-      // can't sit inside IntrinsicHeight.
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -184,7 +179,6 @@ class CourseListCard extends ConsumerWidget {
   }
 }
 
-/// "★ 4.8 · 1h 20m · 7 lessons" row.
 class CourseMetaRow extends StatelessWidget {
   const CourseMetaRow({
     super.key,
@@ -256,7 +250,6 @@ class _DifficultyChip extends StatelessWidget {
   }
 }
 
-/// Status colours for difficulty / progress badges.
 extension DifficultyColors on Difficulty {
   Color color(BuildContext context) => switch (this) {
     Difficulty.beginner => context.palette.success,

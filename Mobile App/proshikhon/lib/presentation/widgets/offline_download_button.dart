@@ -12,8 +12,6 @@ import '../../domain/entities/offline_download.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/offline_controller.dart';
 
-/// Starts (or resumes) the offline download of [course] and tells the
-/// learner where to find it.
 Future<void> startOfflineDownload(
   BuildContext context,
   WidgetRef ref,
@@ -37,7 +35,6 @@ Future<void> startOfflineDownload(
   }
 }
 
-/// The learner's download of [courseId], if any.
 final offlineDownloadForProvider = Provider.family<OfflineDownload?, String>((
   ref,
   courseId,
@@ -49,9 +46,6 @@ final offlineDownloadForProvider = Provider.family<OfflineDownload?, String>((
   return list.where((d) => d.id == id).firstOrNull;
 });
 
-/// App-bar button that downloads a course for offline learning. Shows a
-/// progress ring while downloading and a green tick once saved; tapping
-/// either opens Offline Learning.
 class OfflineDownloadButton extends ConsumerWidget {
   const OfflineDownloadButton({super.key, required this.course});
 

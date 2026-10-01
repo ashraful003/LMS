@@ -1,11 +1,9 @@
 interface LineChartProps {
   data: { label: string; value: number }[];
   max?: number;
-  /** Formats gridline and axis values. Defaults to percentage (existing behavior). */
   formatValue?: (value: number) => string;
 }
 
-/** Dependency-free SVG line + area chart for simple trend cards. */
 export function LineChart({ data, max = 100, formatValue = (v) => `${v}%` }: LineChartProps) {
   const width = 560;
   const height = 200;

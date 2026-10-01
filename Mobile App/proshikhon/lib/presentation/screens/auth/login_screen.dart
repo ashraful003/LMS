@@ -59,7 +59,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .login(
             identifier: _identifier.text,
             password: _password.text,
-            // "Remember login" is a preference (Settings), default on.
             rememberMe: ref.read(settingsControllerProvider).rememberLogin,
           );
       if (mounted) context.go(AppRoutes.home);
@@ -114,8 +113,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  /// "Contact your Organization Admin": explains access and, since this
-  /// build is offline, offers a local account or the demo account.
   void _contactAdmin() {
     showModalBottomSheet<void>(
       context: context,
@@ -171,8 +168,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final small = r.isSmallPhone;
     const gap = SizedBox(height: AppSpacing.md);
 
-    // As in the design, the form card is wider than the rest of the
-    // content: it bleeds [bleed] px past the text and buttons on each side.
     const bleed = AppSpacing.sm;
     final outer = (r.pagePadding + bleed * 0.5 - bleed).clamp(4.0, 40.0);
     Widget inset(Widget child) => Padding(
@@ -180,7 +175,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: child,
     );
 
-    // Centers content at form width with the page's side padding.
     Widget padded(Widget child) => Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: AppSizes.maxFormWidth),
@@ -197,8 +191,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: AutofillGroup(
           child: Form(
             key: _formKey,
-            // Fills the screen; scrolls only when the keyboard or a small
-            // phone needs it. The footer is pushed to the bottom.
             child: LayoutBuilder(
               builder: (context, viewport) => SingleChildScrollView(
                 child: ConstrainedBox(
@@ -247,7 +239,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [AutofillHints.username],
-                                  // Also accepts a registered mobile number.
                                   validator: Validators.emailOrPhone,
                                 ),
                                 gap,
@@ -321,8 +312,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Logo across the top; "Welcome Back!" on the left with the illustration
-/// beside it on the right (rising up next to the logo, as in the design).
 class _Header extends StatelessWidget {
   const _Header({required this.small});
   final bool small;
@@ -335,7 +324,6 @@ class _Header extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // Art first so the headline is painted on top of it.
             Positioned(
               right: 0,
               bottom: 0,
@@ -350,7 +338,6 @@ class _Header extends StatelessWidget {
                 ),
                 SizedBox(height: small ? 32 : 46),
                 Padding(
-                  // Keep the text clear of the illustration.
                   padding: EdgeInsets.only(right: art * 0.92),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,8 +455,6 @@ class _SecureBanner extends StatelessWidget {
   }
 }
 
-/// Light-blue wave at the bottom with "New to Proshikhon? / Contact your
-/// Organization Admin".
 class _WaveFooter extends StatelessWidget {
   const _WaveFooter({required this.onContactAdmin});
 

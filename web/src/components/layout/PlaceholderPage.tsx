@@ -8,10 +8,6 @@ interface PlaceholderPageProps {
   icon?: LucideIcon;
 }
 
-/**
- * Used for sidebar destinations that fall outside the 4 reference screens,
- * so navigation stays functional across the whole nav without 404s.
- */
 export function PlaceholderPage({ title, description, icon }: PlaceholderPageProps) {
   return (
     <AppShell screenLabel="Preview">

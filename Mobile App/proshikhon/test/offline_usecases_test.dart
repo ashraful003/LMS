@@ -46,7 +46,6 @@ void main() {
     final next = SaveDownloads.advance([
       download(),
     ], const Duration(seconds: 10));
-    // 1.5 MB/s × 10 s of 150 MB = 10 %.
     expect(next.single.progress, closeTo(0.1, 1e-9));
     expect(next.single.isComplete, isFalse);
   });

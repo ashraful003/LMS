@@ -1,8 +1,5 @@
 import '../../../models/organization_model.dart';
 
-/// Organizations seeded on first launch. The first five match the
-/// "Recent Organizations" list in the design; the rest are found by search
-/// or by join code.
 class OrganizationSeed {
   OrganizationSeed._();
 

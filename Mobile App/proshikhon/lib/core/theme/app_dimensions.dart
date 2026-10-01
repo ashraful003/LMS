@@ -1,4 +1,3 @@
-/// Spacing, radius and sizing tokens shared across the app.
 class AppSpacing {
   AppSpacing._();
 
@@ -11,7 +10,6 @@ class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 48;
 
-  /// Left and right gap of every screen.
   static const double page = 10;
 }
 
@@ -44,7 +42,6 @@ class AppSizes {
   static const double courseCardWidth = 260;
   static const double bottomBarHeight = 72;
 
-  /// Content never stretches wider than this on tablets.
   static const double maxContentWidth = 1100;
   static const double maxFormWidth = 520;
 }

@@ -1,8 +1,6 @@
 import '../../../../domain/entities/course.dart';
 import '../../../../domain/entities/lesson.dart';
 
-/// Raw, human-editable description of the seeded course catalogue.
-/// `DummyData` turns these into Hive models.
 class CourseSeed {
   const CourseSeed({
     required this.id,

@@ -5,7 +5,6 @@ interface UptimeTrendCardProps {
   labels: string[];
   values: number[];
   lastDate: string;
-  /** Only renders an x-axis label every Nth point, e.g. for a 31-day chart. */
   labelStride?: number;
 }
 

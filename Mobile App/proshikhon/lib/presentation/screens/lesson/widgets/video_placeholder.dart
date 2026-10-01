@@ -6,9 +6,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../domain/entities/lesson.dart';
 import '../../../widgets/course_visuals.dart';
 
-/// Offline video-player design. No media is streamed; pressing play runs a
-/// simulated timeline so the controls (seek, captions, speed, fullscreen)
-/// all behave like a real player.
 class VideoPlaceholder extends StatefulWidget {
   const VideoPlaceholder({
     super.key,
@@ -25,30 +22,23 @@ class VideoPlaceholder extends StatefulWidget {
   final Lesson lesson;
   final String? image;
 
-  /// Still frame shown as the video (asset path); the course colour and
-  /// icon are drawn when there is none.
   final String? poster;
 
-  /// Player shape: a poster keeps its frame's proportions, the drawn
-  /// background uses 16:9.
   static double aspectFor(String? poster) =>
       poster == null ? 16 / 9 : 393 / 203;
 
-  /// Top-left label, e.g. "Lesson 1 of 5".
   final String? badge;
 
   final double initialValue;
   final double initialSpeed;
   final bool autoPlay;
 
-  /// True inside the fullscreen route: no rounded frame, "exit" icon.
   final bool fullscreen;
 
   @override
   State<VideoPlaceholder> createState() => _VideoPlaceholderState();
 }
 
-/// What the fullscreen route hands back so the inline player resumes.
 typedef _PlayerState = ({double value, double speed, bool playing});
 
 class _VideoPlaceholderState extends State<VideoPlaceholder>
@@ -63,7 +53,6 @@ class _VideoPlaceholderState extends State<VideoPlaceholder>
   );
   bool _captions = false;
 
-  // Simulation runs 20× faster than the real lesson length.
   Duration _durationFor(double speed) => Duration(
     milliseconds: (widget.lesson.durationSeconds * 1000 / 20 / speed).round(),
   );
@@ -142,7 +131,6 @@ class _VideoPlaceholderState extends State<VideoPlaceholder>
       fit: StackFit.expand,
       children: [
         if (widget.poster != null) ...[
-          // Frame on top; the dark strip below holds the controls.
           const ColoredBox(color: Color(0xFF16181B)),
           Align(
             alignment: Alignment.topCenter,
@@ -175,7 +163,6 @@ class _VideoPlaceholderState extends State<VideoPlaceholder>
             ),
           ),
         ],
-        // Bottom shade behind the controls.
         const Positioned(
           left: 0,
           right: 0,
@@ -216,7 +203,6 @@ class _VideoPlaceholderState extends State<VideoPlaceholder>
             ),
           )
         else ...[
-          // Captions: cycles through the lesson's key points as it plays.
           if (_captions && keyPoints.isNotEmpty)
             Positioned(
               left: AppSpacing.lg,
@@ -313,8 +299,6 @@ class _VideoPlaceholderState extends State<VideoPlaceholder>
   }
 }
 
-/// Landscape, immersive route hosting a second player that resumes from the
-/// inline player's position.
 class _FullscreenPlayer extends StatefulWidget {
   const _FullscreenPlayer({
     required this.lesson,
@@ -347,7 +331,6 @@ class _FullscreenPlayerState extends State<_FullscreenPlayer> {
 
   @override
   void dispose() {
-    // Back to the platform default (the app doesn't lock orientation).
     SystemChrome.setPreferredOrientations(const []);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -408,7 +391,6 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Play/pause · time · seek bar · CC · speed · fullscreen.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.playing,

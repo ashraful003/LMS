@@ -14,7 +14,6 @@ class GetOrganizations {
     return list;
   }
 
-  /// Pure search over name and tagline, exposed for reuse and testing.
   static List<Organization> filter(List<Organization> all, String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return all;
@@ -47,7 +46,6 @@ class FindOrganizationByCode {
   }
 }
 
-/// Completes first-time setup by linking the user to an organization.
 class JoinOrganization {
   const JoinOrganization(this._orgs, this._auth);
   final OrganizationRepository _orgs;

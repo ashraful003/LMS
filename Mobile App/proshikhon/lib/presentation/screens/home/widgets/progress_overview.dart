@@ -6,8 +6,6 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/progress_widgets.dart';
 import '../../../../domain/entities/learning_summary.dart';
 
-/// Overall progress ring + in-progress / completed / pending-assessment
-/// counts, with a motivational quote card beside it.
 class ProgressOverview extends StatelessWidget {
   const ProgressOverview({super.key, required this.summary});
 
@@ -20,8 +18,6 @@ class ProgressOverview extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, c) {
-        // Proportions follow the mockup: the quote card takes ~24% of the
-        // row and the ring ~31% of the stats card.
         final quoteWidth = (c.maxWidth * 0.24).clamp(80.0, 150.0);
         final cardWidth = c.maxWidth - quoteWidth - AppSpacing.sm;
         final ring = (cardWidth * 0.31).clamp(76.0, 120.0);
@@ -114,7 +110,6 @@ class ProgressOverview extends StatelessWidget {
   }
 }
 
-/// One count row: tinted rounded-square icon, number, one-line label.
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.icon,
@@ -155,7 +150,6 @@ class _Stat extends StatelessWidget {
                     height: 1.1,
                   ),
                 ),
-                // Always one line, as in the design; shrinks on tiny phones.
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -177,7 +171,6 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// Light-blue card with a big quote mark and a hand-drawn underline.
 class _QuoteCard extends StatelessWidget {
   const _QuoteCard();
 
@@ -211,7 +204,6 @@ class _QuoteCard extends StatelessWidget {
             ),
           ),
           Text(
-            // Word joiner keeps the closing quote on the last word's line.
             '“Learning today for a better tomorrow.⁠”',
             style: context.text.bodySmall?.copyWith(
               color: palette.textPrimary,
@@ -230,7 +222,6 @@ class _QuoteCard extends StatelessWidget {
   }
 }
 
-/// Small hand-drawn swoosh under the quote.
 class _SquigglePainter extends CustomPainter {
   const _SquigglePainter(this.color);
 

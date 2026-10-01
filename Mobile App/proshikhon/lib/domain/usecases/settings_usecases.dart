@@ -8,7 +8,6 @@ class GetSettings {
   AppSettings call() => _repo.getSettings();
 }
 
-/// Persists individual preference changes.
 class UpdateSettings {
   const UpdateSettings(this._repo);
   final SettingsRepository _repo;

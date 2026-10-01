@@ -16,8 +16,6 @@ import '../../controllers/organization_controller.dart';
 import 'widgets/organization_illustration.dart';
 import 'widgets/organization_widgets.dart';
 
-/// First-time setup, step 1: shown after a new user's first login. The
-/// router keeps users here until they have joined an organization.
 class SelectOrganizationScreen extends ConsumerWidget {
   const SelectOrganizationScreen({super.key});
 
@@ -227,7 +225,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Dialog to join by organization code. Pops with the organization name.
 class _JoinCodeDialog extends ConsumerStatefulWidget {
   const _JoinCodeDialog();
 

@@ -20,8 +20,6 @@ import '../../../widgets/course_visuals.dart';
 
 enum _CardMenu { details, bookmark }
 
-/// My Learning course row: thumbnail with status badge, title, tagline,
-/// progress, module info and a status-specific action.
 class LearningCourseCard extends ConsumerWidget {
   const LearningCourseCard({super.key, required this.item});
 
@@ -41,8 +39,6 @@ class LearningCourseCard extends ConsumerWidget {
       );
       return;
     }
-    // Continue / Start open the course page, where the learner can review
-    // the overview and modules before resuming.
     context.push(AppRoutes.course(course.id));
   }
 
@@ -73,8 +69,6 @@ class LearningCourseCard extends ConsumerWidget {
     }
   }
 
-  /// "Module 2 of 8 · Active Listening" while learning, otherwise
-  /// "5 Modules · 2 Assessments".
   String _meta(List<Lesson>? lessons) {
     final course = item.course;
     final total = course.lessonCount;
@@ -104,8 +98,6 @@ class LearningCourseCard extends ConsumerWidget {
     final done = status == ProgressStatus.completed;
     final lessons = ref.watch(courseLessonsProvider(course.id)).value;
     final saved = ref.watch(isBookmarkedProvider(course.id));
-    // Narrow phones (~360dp) get a smaller thumbnail so the text, progress
-    // and action button keep enough room.
     final thumb = MediaQuery.sizeOf(context).width < 380 ? 76.0 : 88.0;
 
     return AppCard(
@@ -190,7 +182,6 @@ class LearningCourseCard extends ConsumerWidget {
                     Expanded(
                       child: LayoutBuilder(
                         builder: (context, c) {
-                          // Drop the word "completed" on narrow phones.
                           final pct = c.maxWidth < 120
                               ? '${progress.percent}%'
                               : '${progress.percent}% completed';
@@ -249,7 +240,6 @@ class LearningCourseCard extends ConsumerWidget {
   }
 }
 
-/// "Continue →" (outlined), "Start →" (filled) or "View Certificate".
 class _ActionButton extends StatelessWidget {
   const _ActionButton({required this.status, required this.onPressed});
 
@@ -272,7 +262,6 @@ class _ActionButton extends StatelessWidget {
       fontSize: arrow ? 12.5 : 11.5,
       fontWeight: FontWeight.w600,
     );
-    // Shrinks instead of overflowing on narrow phones or large system text.
     final child = FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
@@ -287,8 +276,6 @@ class _ActionButton extends StatelessWidget {
       ),
     );
     return ConstrainedBox(
-      // Continue / Start share a minimum width so the column lines up;
-      // the maximum keeps room for the progress column.
       constraints: BoxConstraints(
         minWidth: arrow ? 84 : 0,
         maxWidth: arrow ? 100 : 118,

@@ -16,14 +16,11 @@ import '../../../widgets/user_avatar.dart';
 
 enum _PostMenu { view, like, copy, report }
 
-/// One discussion: author, status badge, menu, question, tags, replies and
-/// likes.
 class DiscussionCard extends ConsumerWidget {
   const DiscussionCard({super.key, required this.post});
 
   final DiscussionPost post;
 
-  /// Portraits for the community members in the sample discussions.
   static const _avatars = {
     'community_rahim': 'assets/images/avatar_rahim_ahmed.png',
     'community_sadia': 'assets/images/avatar_sadia_khan.png',
@@ -293,7 +290,6 @@ class DiscussionCard extends ConsumerWidget {
   }
 }
 
-/// Answered · Announcement · Trending · New, each with its own icon.
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.post});
   final DiscussionPost post;
@@ -357,8 +353,6 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-/// Topic pill: the course (first) tag is red, "General Discussion" purple,
-/// everything else blue.
 class _Tag extends StatelessWidget {
   const _Tag({required this.label, required this.first});
   final String label;

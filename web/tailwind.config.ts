@@ -42,6 +42,9 @@ const config: Config = {
       borderRadius: {
         xl2: "1.25rem",
       },
+      spacing: {
+        "26": "6.5rem",
+      },
     },
   },
   plugins: [],

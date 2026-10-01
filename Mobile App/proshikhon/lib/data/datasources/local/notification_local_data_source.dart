@@ -3,7 +3,6 @@ import '../../models/notification_model.dart';
 import 'hive_database.dart';
 import 'seed/dummy_data.dart';
 
-/// Notifications (`notificationBox`).
 class NotificationLocalDataSource {
   NotificationLocalDataSource(this._db);
 
@@ -29,7 +28,6 @@ class NotificationLocalDataSource {
 
   Future<void> delete(String id) => _db.notifications.delete(id);
 
-  /// Inserts the demo notifications once per user.
   Future<void> ensureSeeded(String userId) async {
     if (_db.meta.get(_seededKey(userId)) == true) return;
     await saveAll(DummyData.notificationsFor(userId));

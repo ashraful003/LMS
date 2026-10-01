@@ -1,4 +1,3 @@
-/// Bundled image asset paths.
 class AppAssets {
   AppAssets._();
 

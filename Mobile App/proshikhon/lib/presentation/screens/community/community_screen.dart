@@ -16,7 +16,6 @@ import '../../controllers/community_controller.dart';
 import '../home/widgets/home_header.dart';
 import 'widgets/discussion_card.dart';
 
-/// Community & Discussions tab: questions and announcements stored locally.
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({super.key});
 
@@ -165,7 +164,6 @@ class CommunityScreen extends ConsumerWidget {
   }
 }
 
-/// All · My Questions · Announcements pills.
 class _FilterTabs extends StatelessWidget {
   const _FilterTabs({required this.selected, required this.onChanged});
 
@@ -228,7 +226,6 @@ class _FilterTabs extends StatelessWidget {
   }
 }
 
-/// "Course Discussion · Fire Safety Training" highlight banner.
 class _CourseDiscussionBanner extends StatelessWidget {
   const _CourseDiscussionBanner();
 
@@ -403,8 +400,6 @@ class _AskQuestionSheetState extends ConsumerState<_AskQuestionSheet> {
   }
 }
 
-/// Square "tune" button beside search; a dot shows when a sort or topic
-/// is applied.
 class _FilterButton extends ConsumerWidget {
   const _FilterButton();
 
@@ -450,7 +445,6 @@ class _FilterButton extends ConsumerWidget {
   }
 }
 
-/// Sort order and topic for the discussion list.
 class _FilterSheet extends ConsumerStatefulWidget {
   const _FilterSheet();
 

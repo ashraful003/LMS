@@ -13,8 +13,6 @@ import '../../providers/course_providers.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/course_visuals.dart';
 
-/// Categories: "Browse by Category" and a two-column grid of category
-/// cards (icon, name, course count). Opened from Home → More.
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
 
@@ -32,7 +30,6 @@ class CategoriesScreen extends ConsumerWidget {
       appBar: const _CategoriesAppBar(),
       body: Stack(
         children: [
-          // Faint arc in the top-right corner, as in the design.
           Positioned(
             right: -120,
             top: -60,
@@ -113,7 +110,6 @@ class CategoriesScreen extends ConsumerWidget {
   }
 }
 
-/// White bar with a blue "‹" back button and the "Categories" title.
 class _CategoriesAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _CategoriesAppBar();
 
@@ -148,14 +144,12 @@ class _CategoriesAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// White card: tinted rounded icon, bold name and a blue course count.
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({required this.category, required this.count});
 
   final Category category;
   final int count;
 
-  /// Outlined icons and accent colours from the design, by category key.
   static const Map<String, (IconData, Color)> _design = {
     'it': (Icons.laptop_rounded, Color(0xFF2563EB)),
     'mobile': (Icons.tablet_android_outlined, Color(0xFF7C3AED)),

@@ -15,11 +15,6 @@ extension AppLanguageX on AppLanguage {
   };
 }
 
-/// Combined view of the user's preferences.
-///
-/// Lightweight flags ([theme], [language], [notificationsEnabled],
-/// [rememberLogin]) are persisted in SharedPreferences, the richer learning
-/// preferences in the Hive `settingsBox`.
 class AppSettings extends Equatable {
   const AppSettings({
     this.theme = AppThemePreference.system,
@@ -61,7 +56,6 @@ class AppSettings extends Equatable {
   ];
 }
 
-/// Structured preferences stored in Hive.
 class LearningPreferences extends Equatable {
   const LearningPreferences({
     this.autoPlayNextLesson = true,
@@ -84,13 +78,10 @@ class LearningPreferences extends Equatable {
   final bool courseRecommendations;
   final int dailyGoalMinutes;
 
-  /// Remove a course's offline download once the course is completed.
   final bool autoDeleteWatchedOffline;
 
-  /// In-app text size (100 = the phone's own setting).
   final int textScalePercent;
 
-  /// Weekly learning-progress reports by email.
   final bool progressUpdates;
 
   LearningPreferences copyWith({

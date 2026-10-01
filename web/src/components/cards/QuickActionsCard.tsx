@@ -9,9 +9,7 @@ export interface QuickAction {
   subtitle: string;
   icon: LucideIcon;
   tone: StatusTone;
-  /** Only rendered in the "list" layout, e.g. a pending-count badge. */
   badgeCount?: number;
-  /** Grid layout only: renders this tile filled with the brand color instead of the default white/bordered tile. */
   primary?: boolean;
 }
 
@@ -25,12 +23,9 @@ const toneStyles: Record<StatusTone, string> = {
 
 interface QuickActionsCardProps {
   title?: string;
-  /** Optional caption rendered under the title, e.g. "Common administrative actions." */
   subtitle?: string;
   actions: QuickAction[];
-  /** "grid" (2x2 icon tiles, default) or "list" (vertical rows with a chevron). */
   layout?: "grid" | "list";
-  /** Grid layout only: 2 (sidebar-width card, default) or 4 (a full-width row of tiles). */
   columns?: 2 | 4;
 }
 

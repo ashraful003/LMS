@@ -23,8 +23,6 @@ import 'widgets/preference_sheets.dart';
 import 'widgets/settings_section.dart';
 import 'widgets/settings_tiles.dart';
 
-/// Settings tab: profile card, Account, Preferences, Privacy & Security,
-/// Help & Support, Log Out and a closing banner.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -217,10 +215,6 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// White card, exactly as the design: large avatar on a soft blue circle,
-/// name, role, organization, blue tagline, and a forward arrow (Edit Profile) on the right.
-/// On narrow phones every part scales down together (never below 80%) so
-/// the layout and positions stay the same.
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({required this.user});
 
@@ -270,7 +264,6 @@ class _ProfileCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Always one line; a very long name shrinks to fit.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -352,7 +345,6 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-/// Full-width red outlined "Log Out".
 class _LogoutButton extends StatelessWidget {
   const _LogoutButton({required this.onPressed});
 
@@ -381,7 +373,6 @@ class _LogoutButton extends StatelessWidget {
   }
 }
 
-/// Sprout, "Keep learning, keep growing." and "Learn Today Anywhere".
 class _GrowBanner extends StatelessWidget {
   const _GrowBanner();
 
@@ -441,7 +432,6 @@ class _GrowBanner extends StatelessWidget {
   }
 }
 
-/// A seedling in a mound of soil with a soft glow behind it.
 class _SproutPainter extends CustomPainter {
   const _SproutPainter();
 
@@ -466,7 +456,6 @@ class _SproutPainter extends CustomPainter {
               ),
             ),
     );
-    // Stem.
     canvas.drawPath(
       Path()
         ..moveTo(w * 0.5, h * 0.86)
@@ -477,7 +466,6 @@ class _SproutPainter extends CustomPainter {
         ..strokeWidth = w * 0.045
         ..strokeCap = StrokeCap.round,
     );
-    // Leaves.
     Path leaf(Offset base, Offset tip, double bulge) {
       final mid = Offset((base.dx + tip.dx) / 2, (base.dy + tip.dy) / 2);
       final n = Offset(-(tip.dy - base.dy), tip.dx - base.dx) * bulge;
@@ -502,7 +490,6 @@ class _SproutPainter extends CustomPainter {
         leaf(Offset(w * 0.52, h * 0.4), Offset(w * 0.84, h * 0.14), -0.32),
         paintLeaf,
       );
-    // Soil mound.
     canvas.drawPath(
       Path()
         ..moveTo(w * 0.14, h * 0.96)
@@ -515,10 +502,6 @@ class _SproutPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SproutPainter oldDelegate) => false;
 }
-
-// ---------------------------------------------------------------------------
-// Sheets opened from the rows.
-// ---------------------------------------------------------------------------
 
 Future<void> _sheet(
   BuildContext context, {
@@ -555,7 +538,6 @@ Future<void> _sheet(
   );
 }
 
-/// Organization details for the signed-in learner.
 Future<void> showOrganizationSheet(BuildContext context, AppUser user) {
   return _sheet(
     context,
@@ -581,7 +563,6 @@ Future<void> showOrganizationSheet(BuildContext context, AppUser user) {
   );
 }
 
-/// In-app text size.
 Future<void> showAccessibilitySheet(BuildContext context) {
   const sizes = [(100, 'Default'), (115, 'Large'), (130, 'Extra Large')];
   return showModalBottomSheet<void>(
@@ -642,7 +623,6 @@ Future<void> showAccessibilitySheet(BuildContext context) {
   );
 }
 
-/// Remember login, recommendations, policies and clearing local data.
 Future<void> showPrivacySheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -731,8 +711,6 @@ Future<void> _clearData(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Where the account is signed in. Everything is local, so this device is
-/// the only session.
 Future<void> showSessionsSheet(
   BuildContext context, {
   required AppUser? user,
@@ -790,7 +768,6 @@ Future<void> showSessionsSheet(
   );
 }
 
-/// What the app uses on this phone.
 Future<void> showPermissionsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -843,7 +820,6 @@ Future<void> showPermissionsSheet(BuildContext context) {
   );
 }
 
-/// Support email with a copy button.
 Future<void> showContactSheet(BuildContext context) {
   return _sheet(
     context,

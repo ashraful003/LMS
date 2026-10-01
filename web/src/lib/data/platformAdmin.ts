@@ -104,7 +104,6 @@ export const alertCategoryCounts: Record<AlertCategory, number> = {
 
 export interface PlatformAlert {
   id: string;
-  /** Lucide icon name, resolved by the (client) AlertsSupportCard — never pass icon components across the client boundary. */
   icon: "AlertTriangle" | "Info" | "Ticket";
   title: string;
   subtitle: string;

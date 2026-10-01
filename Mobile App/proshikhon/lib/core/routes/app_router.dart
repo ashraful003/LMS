@@ -41,8 +41,6 @@ import 'app_routes.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-/// Re-evaluates redirects when the signed-in user changes or finishes
-/// first-time setup (joins an organization).
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh(Ref ref) {
     ref.listen(
@@ -52,7 +50,6 @@ class _AuthRefresh extends ChangeNotifier {
   }
 }
 
-/// Central GoRouter configuration.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh(ref);
 
@@ -69,13 +66,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (auth.isLoading && !auth.hasValue) return null;
 
       final loggedIn = auth.value != null;
-      // Static info pages (Help, Terms…) are readable while signed out.
       final isPublic =
           AppRoutes.publicRoutes.contains(location) ||
           location.startsWith('/info/');
       if (!loggedIn) return isPublic ? null : AppRoutes.login;
 
-      // New users must pick their organization before using the app.
       final needsSetup = !auth.value!.hasOrganization;
       final onSetup = location == AppRoutes.selectOrganization;
       if (needsSetup) {
@@ -111,7 +106,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
 
-      // Bottom navigation shell: each tab keeps its own navigation stack.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(shell: shell),
         branches: [
@@ -158,7 +152,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Full-screen pages (above the bottom navigation).
       GoRoute(
         path: AppRoutes.courses,
         builder: (_, _) => const CoursesScreen(),

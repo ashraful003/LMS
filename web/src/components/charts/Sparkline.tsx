@@ -4,7 +4,6 @@ interface SparklineProps {
   height?: number;
 }
 
-/** Minimal dependency-free sparkline: a thin trend line with no axes, for compact metric tiles. */
 export function Sparkline({ data, color = "#3b82f6", height = 28 }: SparklineProps) {
   const width = 100;
   const min = Math.min(...data);

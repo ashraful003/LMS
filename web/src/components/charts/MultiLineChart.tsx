@@ -4,10 +4,7 @@ export interface LineSeries {
   color: string;
   dashed?: boolean;
   values: number[];
-  /** Show each point's value above/below its marker, e.g. paired rate lines. */
   showValues?: boolean;
-  /** Pre-formatted label per point, for series plotted on a normalized scale
-   *  but displaying a different unit (e.g. a 0–5 score plotted on a 0–100 axis). */
   displayLabels?: string[];
 }
 
@@ -15,11 +12,9 @@ interface MultiLineChartProps {
   labels: string[];
   series: LineSeries[];
   max?: number;
-  /** Formats each y-axis gridline value, e.g. percentages vs plain counts. */
   formatY?: (value: number) => string;
 }
 
-/** Dependency-free SVG multi-line chart (solid/dashed series) with a shared x-axis. */
 export function MultiLineChart({ labels, series, max = 100, formatY = (v) => `${v}%` }: MultiLineChartProps) {
   const width = 560;
   const height = 200;

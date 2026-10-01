@@ -31,8 +31,6 @@ function OrgSwitcher() {
 }
 
 function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  // Several items share a placeholder href (see nav-training.ts); only the first
-  // one for a given href should ever render as active for that route.
   const firstMatchIndex = trainingNav.findIndex((item) => item.href === pathname);
 
   return (
@@ -63,13 +61,13 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
 function SidebarBottom() {
   return (
     <div className="flex-none px-3 pb-4">
-      <button
-        type="button"
+      <Link
+        href="/help"
         className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
       >
         <HelpCircle className="h-[18px] w-[18px] flex-none" />
         Help &amp; Support
-      </button>
+      </Link>
       <div className="mt-3 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 p-4 text-white">
         <Sparkles className="h-5 w-5 text-brand-200" />
         <p className="mt-2 text-sm font-semibold leading-snug">
@@ -87,7 +85,6 @@ export function DarkSidebar({ mobileOpen, onClose }: DarkSidebarProps) {
 
   return (
     <>
-      {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[var(--sidebar-width)] flex-none flex-col bg-ink-900 lg:flex">
         <div className="flex h-16 flex-none items-center gap-2.5 px-5">
           <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-brand-600 text-white">
@@ -107,7 +104,6 @@ export function DarkSidebar({ mobileOpen, onClose }: DarkSidebarProps) {
         <SidebarBottom />
       </aside>
 
-      {/* Mobile drawer */}
       <div className={cn("fixed inset-0 z-40 lg:hidden", mobileOpen ? "pointer-events-auto" : "pointer-events-none")} aria-hidden={!mobileOpen}>
         <div
           className={cn("absolute inset-0 bg-black/50 transition-opacity", mobileOpen ? "opacity-100" : "opacity-0")}

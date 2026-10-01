@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 
-/// "Keep Going!" motivation card: target icon, message and a rising bar
-/// chart with a paper plane.
 class KeepGoingBanner extends StatelessWidget {
   const KeepGoingBanner({
     super.key,
@@ -20,7 +18,6 @@ class KeepGoingBanner extends StatelessWidget {
   final String title;
   final String message;
 
-  /// Replaces the drawn target on the left.
   final IconData? icon;
 
   @override
@@ -51,7 +48,7 @@ class KeepGoingBanner extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
               AppSpacing.md,
-              84, // room for the chart
+              84,
               AppSpacing.md,
             ),
             child: Row(
@@ -94,7 +91,6 @@ class KeepGoingBanner extends StatelessWidget {
   }
 }
 
-/// Concentric target rings with an arrow in the bull's-eye.
 class _TargetPainter extends CustomPainter {
   const _TargetPainter(this.color);
   final Color color;
@@ -112,7 +108,6 @@ class _TargetPainter extends CustomPainter {
       ..drawCircle(c, r * 0.58, ring)
       ..drawCircle(c, r * 0.18, Paint()..color = color);
 
-    // Arrow flying in from the top-right.
     final tail = Offset(size.width * 0.96, size.height * 0.08);
     final shaft = Paint()
       ..color = color
@@ -134,7 +129,6 @@ class _TargetPainter extends CustomPainter {
   bool shouldRepaint(_TargetPainter old) => old.color != color;
 }
 
-/// Four rising bars, the tallest solid, plus a paper plane above them.
 class _RisingBarsPainter extends CustomPainter {
   const _RisingBarsPainter(this.color);
   final Color color;
@@ -159,7 +153,6 @@ class _RisingBarsPainter extends CustomPainter {
       x += barW + gap;
     }
 
-    // Dashed trail curving up into the paper plane.
     final trail = Paint()
       ..color = color.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
@@ -178,7 +171,6 @@ class _RisingBarsPainter extends CustomPainter {
       }
     }
 
-    // Paper plane.
     final tip = Offset(size.width * 0.96, size.height * 0.02);
     final plane = Path()
       ..moveTo(tip.dx, tip.dy)

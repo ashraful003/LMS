@@ -1,12 +1,8 @@
 import '../entities/user.dart';
 
-/// Local (demo) authentication. All methods throw a `Failure` on error.
 abstract class AuthRepository {
-  /// Returns the logged-in user restored from the saved session, if any.
   Future<AppUser?> getCurrentUser();
 
-  /// Called on app start: restores the session only when the user chose
-  /// "Remember me", otherwise clears it.
   Future<AppUser?> restoreSession();
 
   Future<AppUser> login({
@@ -15,7 +11,6 @@ abstract class AuthRepository {
     required bool rememberMe,
   });
 
-  /// Creates the account only; it does not sign the user in.
   Future<AppUser> register({
     required String fullName,
     required String email,
@@ -40,8 +35,6 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
-  /// Demo "forgot password": verifies the account exists locally and
-  /// returns a one-time code that would normally be emailed.
   Future<String> requestPasswordReset(String email);
 
   Future<void> resetPassword({

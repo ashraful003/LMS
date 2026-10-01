@@ -4,7 +4,6 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/validators.dart';
 
-/// Live password requirements + strength meter.
 class PasswordChecklist extends StatelessWidget {
   const PasswordChecklist({super.key, required this.password});
 

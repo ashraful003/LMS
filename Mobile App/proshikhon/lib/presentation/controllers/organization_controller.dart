@@ -6,12 +6,10 @@ import '../../domain/usecases/organization_usecases.dart';
 import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 
-/// All organizations that can be joined (from Hive).
 final organizationsProvider = FutureProvider<List<Organization>>(
   (ref) => ref.watch(getOrganizationsProvider)(),
 );
 
-/// UI state of the "Select Your Organization" screen.
 class OrganizationSelectionState extends Equatable {
   const OrganizationSelectionState({
     this.query = '',
@@ -39,7 +37,6 @@ class OrganizationSelectionState extends Equatable {
   List<Object?> get props => [query, selectedId, submitting];
 }
 
-/// View-model: search, select and join an organization.
 class OrganizationSelectionController
     extends Notifier<OrganizationSelectionState> {
   @override
@@ -49,14 +46,12 @@ class OrganizationSelectionController
 
   void select(String id) => state = state.copyWith(selectedId: () => id);
 
-  /// Validates a join code and selects the matching organization.
   Future<Organization> selectByCode(String code) async {
     final org = await ref.read(findOrganizationByCodeProvider)(code);
     state = state.copyWith(selectedId: () => org.id, query: '');
     return org;
   }
 
-  /// Saves the selection on the user; completes first-time setup.
   Future<void> submit() async {
     final id = state.selectedId;
     if (id == null) return;
@@ -75,8 +70,6 @@ final organizationSelectionProvider =
       OrganizationSelectionState
     >(OrganizationSelectionController.new);
 
-/// Visible list: first five as "recent" with no query, otherwise matches.
-/// An organization picked by code is always shown, even outside the five.
 final visibleOrganizationsProvider =
     Provider.autoDispose<AsyncValue<List<Organization>>>((ref) {
       final selection = ref.watch(organizationSelectionProvider);

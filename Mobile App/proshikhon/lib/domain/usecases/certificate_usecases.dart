@@ -6,7 +6,6 @@ class GetCertificates {
   const GetCertificates(this._repo);
   final CertificateRepository _repo;
 
-  /// Most recently issued first.
   Future<List<Certificate>> call(String userId) async {
     final list = await _repo.getCertificates(userId);
     list.sort((a, b) => b.issuedAt.compareTo(a.issuedAt));
@@ -37,8 +36,6 @@ class GetCertificateForCourse {
 
 enum CertificateAction { downloaded, shared }
 
-/// Remembers that a certificate was downloaded or shared, so the
-/// "Downloaded" / "Shared" filters on My Certificates can find it.
 class RecordCertificateAction {
   const RecordCertificateAction(this._repo);
   final CertificateRepository _repo;

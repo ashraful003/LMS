@@ -9,7 +9,6 @@ export interface BannerStat {
 interface PageBannerProps {
   heading: string;
   emoji?: string;
-  /** Optional pill shown inline next to the heading, e.g. a screen/breadcrumb tag. */
   badge?: string;
   description: string;
   stats: BannerStat[];

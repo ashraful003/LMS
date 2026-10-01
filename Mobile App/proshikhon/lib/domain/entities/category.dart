@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// A training category, e.g. "Mobile App Development".
 class Category extends Equatable {
   const Category({
     required this.id,
@@ -15,10 +14,8 @@ class Category extends Equatable {
   final String name;
   final String description;
 
-  /// Key into the presentation icon catalogue (keeps icons tree-shakable).
   final String iconKey;
 
-  /// ARGB colour used for the category accent.
   final int colorValue;
   final int order;
 

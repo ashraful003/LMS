@@ -4,14 +4,12 @@ import 'category.dart';
 import 'course.dart';
 import 'course_progress.dart';
 
-/// A course paired with the learner's progress in it.
 class EnrolledCourse extends Equatable {
   const EnrolledCourse({required this.course, required this.progress});
 
   final Course course;
   final CourseProgress progress;
 
-  /// First unfinished lesson in curriculum order (resume point).
   String? get nextLessonId => nextLessonIdFor(course, progress);
 
   static String? nextLessonIdFor(Course course, CourseProgress? progress) {
@@ -27,7 +25,6 @@ class EnrolledCourse extends Equatable {
   List<Object?> get props => [course, progress];
 }
 
-/// Aggregated learning statistics for the progress / profile screens.
 class LearningSummary extends Equatable {
   const LearningSummary({
     required this.enrolled,
@@ -49,8 +46,6 @@ class LearningSummary extends Equatable {
       .where((e) => e.progress.status == ProgressStatus.completed)
       .toList();
 
-  /// Every course ends with a final knowledge check, so each enrolled course
-  /// that isn't completed still has an assessment pending.
   int get pendingAssessments =>
       enrolled.where((e) => !e.progress.isCompleted).length;
 
@@ -60,7 +55,6 @@ class LearningSummary extends Equatable {
   int get totalLessons =>
       enrolled.fold(0, (sum, e) => sum + e.progress.totalLessons);
 
-  /// Lesson-weighted progress across all enrolled courses.
   double get overallFraction =>
       totalLessons == 0 ? 0 : totalLessonsCompleted / totalLessons;
 
@@ -81,7 +75,6 @@ class LearningSummary extends Equatable {
   List<Object?> get props => [enrolled, certificatesCount];
 }
 
-/// Everything the home dashboard needs, assembled by `GetDashboardData`.
 class DashboardData extends Equatable {
   const DashboardData({
     required this.featured,
@@ -113,7 +106,6 @@ class DashboardData extends Equatable {
   ];
 }
 
-/// Outcome of submitting a quiz lesson.
 class QuizResult extends Equatable {
   const QuizResult({
     required this.courseId,
@@ -131,7 +123,6 @@ class QuizResult extends Equatable {
   final int total;
   final int correct;
 
-  /// Selected option index per question (-1 = unanswered).
   final List<int> answers;
   final Duration timeTaken;
   final bool passed;
@@ -153,7 +144,6 @@ class QuizResult extends Equatable {
   ];
 }
 
-/// Outcome of completing a lesson.
 class LessonCompletion extends Equatable {
   const LessonCompletion({
     required this.progress,

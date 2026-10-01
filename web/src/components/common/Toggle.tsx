@@ -4,17 +4,24 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface ToggleProps {
+  checked?: boolean;
   defaultChecked?: boolean;
   label?: string;
   onChange?: (checked: boolean) => void;
+  disabled?: boolean;
 }
 
-export function Toggle({ defaultChecked = false, label, onChange }: ToggleProps) {
-  const [checked, setChecked] = useState(defaultChecked);
+export function Toggle({ checked: controlledChecked, defaultChecked = false, label, onChange, disabled }: ToggleProps) {
+  const isControlled = controlledChecked !== undefined;
+  const [internalChecked, setInternalChecked] = useState(defaultChecked);
+  const checked = isControlled ? controlledChecked : internalChecked;
 
   function toggle() {
+    if (disabled) return;
     const next = !checked;
-    setChecked(next);
+    if (!isControlled) {
+      setInternalChecked(next);
+    }
     onChange?.(next);
   }
 
@@ -32,7 +39,7 @@ export function Toggle({ defaultChecked = false, label, onChange }: ToggleProps)
     >
       <span
         className={cn(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
+          "absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
           checked ? "translate-x-[22px]" : "translate-x-0.5",
         )}
       />

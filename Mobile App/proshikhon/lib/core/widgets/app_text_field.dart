@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_palette.dart';
 
-/// Labelled text input with optional prefix icon and password toggle.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
@@ -46,7 +45,6 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
 
-  /// Shorter field (~46 high) for compact forms such as login.
   final bool dense;
 
   @override

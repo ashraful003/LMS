@@ -4,13 +4,11 @@ import { MultiLineChart, type LineSeries } from "@/components/charts/MultiLineCh
 
 interface MultiLineChartCardProps {
   title: string;
-  /** Badge showing the latest value, e.g. "78%". Omit when using `headerAction` instead. */
   currentValue?: string;
   labels: string[];
   series: LineSeries[];
   max?: number;
   formatY?: (value: number) => string;
-  /** Overrides the default value-badge + "View all" with e.g. a period-select dropdown. */
   headerAction?: ReactNode;
 }
 

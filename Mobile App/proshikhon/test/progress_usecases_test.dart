@@ -12,8 +12,6 @@ import 'package:proshikhon/domain/repositories/notification_repository.dart';
 import 'package:proshikhon/domain/repositories/progress_repository.dart';
 import 'package:proshikhon/domain/usecases/progress_usecases.dart';
 
-// ---- In-memory fakes of the domain repositories ---------------------------
-
 class _Courses implements CourseRepository {
   _Courses(this.courses, this.lessons);
   final List<Course> courses;
@@ -174,7 +172,6 @@ void main() {
       expect(certificates.store.single.recipientName, 'Test Learner');
       expect(certificates.store.single.score, 100);
 
-      // Completing again must not issue a duplicate certificate.
       await completeLesson(user: user, courseId: course.id, lessonId: quiz.id);
       expect(certificates.store, hasLength(1));
     },

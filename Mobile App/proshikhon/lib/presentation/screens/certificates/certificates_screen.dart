@@ -24,8 +24,6 @@ extension on _Filter {
   };
 }
 
-/// "My Certificates": earned certificates with stats, filters and search.
-/// Opens as a full page (no bottom navigation bar).
 class CertificatesScreen extends ConsumerStatefulWidget {
   const CertificatesScreen({super.key});
 
@@ -37,7 +35,6 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
   _Filter _filter = _Filter.all;
   String _query = '';
 
-  /// Issued in the last 30 days counts as "Recent".
   static const _recentWindow = Duration(days: 30);
 
   List<Certificate> _visible(List<Certificate> all) {
@@ -142,7 +139,6 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
   }
 }
 
-/// Completed Courses · Certificates Earned · Verifiable QR.
 class _StatsCard extends StatelessWidget {
   const _StatsCard({required this.completed, required this.earned});
 
@@ -165,7 +161,6 @@ class _StatsCard extends StatelessWidget {
         earned,
         'Certificates\nEarned',
       ),
-      // Every earned certificate carries a scannable verification QR.
       (Icons.qr_code_2_rounded, palette.purple, earned, 'Verifiable\nQR'),
     ];
     return Container(
@@ -247,7 +242,6 @@ class _FilterPills extends StatelessWidget {
         for (final f in _Filter.values) ...[
           if (f != _Filter.all) const SizedBox(width: 6),
           Expanded(
-            // "Downloaded" needs a little more room.
             flex: f == _Filter.downloaded ? 6 : 5,
             child: Material(
               color: f == selected ? primary : palette.surfaceAlt,

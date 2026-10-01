@@ -21,7 +21,6 @@ import '../../services/certificate_pdf.dart';
 import '../../widgets/certificate_widgets.dart';
 import '../home/widgets/home_header.dart';
 
-/// Public verification page shown on the certificate (see "Verify Online").
 const _verificationHost = 'verification.proshikhon.com';
 
 class CertificateDetailsScreen extends ConsumerWidget {
@@ -101,8 +100,6 @@ class _BodyState extends ConsumerState<_Body> {
     context.showSnack(message, type: SnackType.success);
   }
 
-  /// The app is offline, so verification runs against the certificates
-  /// stored on this device and shows the record it matched.
   void _verify() {
     showModalBottomSheet<void>(
       context: context,
@@ -156,7 +153,6 @@ class _BodyState extends ConsumerState<_Body> {
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
-              // Certificate in a soft frame.
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
@@ -222,7 +218,6 @@ class _BodyState extends ConsumerState<_Body> {
   }
 }
 
-/// Green "Verified Certificate" card with the scannable QR on the right.
 class _VerifiedCard extends StatelessWidget {
   const _VerifiedCard({required this.certificate});
 
@@ -309,7 +304,6 @@ class _VerifiedCard extends StatelessWidget {
   }
 }
 
-/// Certificate ID · Issue Date · Course Name · Organization · Status.
 class _DetailsCard extends StatelessWidget {
   const _DetailsCard({required this.certificate, required this.onCopyId});
 
@@ -321,7 +315,6 @@ class _DetailsCard extends StatelessWidget {
     final palette = context.palette;
     final c = certificate;
     final primary = context.colors.primary;
-    // Icon, its tint, label and value for each row.
     final rows = <(IconData, Color, String, Widget)>[
       (
         Icons.badge_outlined,
@@ -386,7 +379,6 @@ class _DetailsCard extends StatelessWidget {
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
-              // Divider starts after the icon column.
               Divider(
                 height: 1,
                 indent: iconSize + AppSpacing.sm,
@@ -406,7 +398,6 @@ class _DetailsCard extends StatelessWidget {
                     child: Icon(rows[i].$1, size: 20, color: rows[i].$2),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  // Label above value: clean and never cramped.
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,7 +450,6 @@ class _Value extends StatelessWidget {
   const _Value(this.text, {this.mono = false});
   final String text;
 
-  /// Slightly spaced lettering for IDs so they read clearly.
   final bool mono;
 
   @override
@@ -552,7 +542,6 @@ class _PublicVerificationNote extends StatelessWidget {
   }
 }
 
-/// Download PDF (filled) / Share / Verify Online (outlined).
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.label,
@@ -626,7 +615,6 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// "Great Achievement!" with a trophy and an Explore More Courses button.
 class _AchievementBanner extends StatelessWidget {
   const _AchievementBanner();
 
@@ -672,8 +660,6 @@ class _AchievementBanner extends StatelessWidget {
               foregroundColor: primary,
               backgroundColor: context.colors.surface,
               side: BorderSide(color: primary.withValues(alpha: 0.4)),
-              // The theme makes outlined buttons full-width, which is
-              // impossible inside a Row; size this one to its content.
               minimumSize: const Size(0, 36),
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -700,7 +686,6 @@ class _AchievementBanner extends StatelessWidget {
   }
 }
 
-/// Result of checking the certificate against the records on this device.
 class _VerificationSheet extends StatelessWidget {
   const _VerificationSheet({required this.certificate});
 

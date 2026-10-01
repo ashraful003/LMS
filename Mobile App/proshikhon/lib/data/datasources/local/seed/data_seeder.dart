@@ -22,10 +22,6 @@ import 'community_seed.dart';
 import 'dummy_data.dart';
 import 'organization_seed.dart';
 
-/// Loads the dummy catalogue and demo account into Hive on first launch.
-///
-/// A catalogue version stored in the meta box prevents duplicate inserts on
-/// later launches; bump [catalogVersion] to refresh seeded content.
 class DataSeeder {
   DataSeeder({
     required this._db,
@@ -58,8 +54,6 @@ class DataSeeder {
   final ActivityLocalDataSource _activity;
 
   Future<void> seedIfNeeded() async {
-    // Organizations are seeded independently of the catalogue version so
-    // existing installs receive them too.
     if (_organizations.isEmpty) {
       await _organizations.putAll(OrganizationSeed.all);
     }
@@ -84,12 +78,8 @@ class DataSeeder {
     await _db.meta.put(_versionKey, catalogVersion);
   }
 
-  /// The demo account skips first-time setup: give it an organization if an
-  /// older install created it without one.
   static const String _activitySeededKey = 'activity_seeded';
 
-  /// The demo learner studied every day this past week (a 7-day streak),
-  /// with minutes varying by weekday. Added once.
   Future<void> _seedDemoActivity() async {
     if (_db.meta.get(_activitySeededKey) == true) return;
     const minutesByWeekday = {1: 20, 2: 45, 3: 30, 4: 60, 5: 40, 6: 35, 7: 30};
@@ -110,8 +100,6 @@ class DataSeeder {
 
   static const String _offlineSeededKey = 'offline_seeded';
 
-  /// Sample offline downloads for the demo account, added once (removed
-  /// downloads stay removed).
   Future<void> _seedDemoDownloads() async {
     if (_db.meta.get(_offlineSeededKey) == true) return;
     final now = DateTime.now();

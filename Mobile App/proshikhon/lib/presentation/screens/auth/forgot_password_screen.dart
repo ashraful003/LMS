@@ -18,9 +18,6 @@ import 'widgets/password_checklist.dart';
 
 enum _Step { email, reset, done }
 
-/// Local/demo password reset. Without a backend, the verification code is
-/// generated on the device and displayed in a demo banner instead of being
-/// emailed.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 

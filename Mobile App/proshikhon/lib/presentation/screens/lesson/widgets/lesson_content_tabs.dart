@@ -8,7 +8,6 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../domain/entities/lesson.dart';
 
-/// Video / Notes / Resources / Discussion pills under the lesson title.
 class LessonContentTabs extends StatefulWidget {
   const LessonContentTabs({super.key, required this.lesson});
 
@@ -40,7 +39,6 @@ class _LessonContentTabsState extends State<LessonContentTabs> {
             for (var i = 0; i < _tabs.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
               Expanded(
-                // "Resources" / "Discussion" need a little more room.
                 flex: i >= 2 ? 6 : 5,
                 child: Material(
                   color: _tab == i ? palette.primarySoft : palette.surfaceAlt,
@@ -185,7 +183,6 @@ class _Resources extends StatelessWidget {
   }
 }
 
-/// Points to the Community tab, where questions are asked and answered.
 class _Discussion extends StatelessWidget {
   const _Discussion();
 

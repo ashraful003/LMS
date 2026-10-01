@@ -5,7 +5,6 @@ import '../../domain/entities/learning_summary.dart';
 import '../../domain/entities/lesson.dart';
 import 'learning_controller.dart';
 
-/// UI state for one quiz attempt.
 class QuizState extends Equatable {
   const QuizState({
     required this.answers,
@@ -15,13 +14,11 @@ class QuizState extends Equatable {
     this.submitting = false,
   });
 
-  /// Selected option per question, -1 when unanswered.
   final List<int> answers;
   final int index;
   final bool submitting;
   final DateTime startedAt;
 
-  /// Total time allowed for the attempt.
   final Duration timeLimit;
 
   int get selected => answers[index];
@@ -49,14 +46,11 @@ class QuizState extends Equatable {
   List<Object?> get props => [answers, index, submitting, startedAt, timeLimit];
 }
 
-/// View-model for a quiz lesson. Scoring happens in the `SubmitQuiz` use
-/// case; this class only tracks navigation, selections and the clock.
 class QuizController extends Notifier<QuizState> {
   QuizController(this.lesson);
 
   final Lesson lesson;
 
-  /// Time allowed per question.
   static const perQuestion = Duration(seconds: 90);
 
   @override

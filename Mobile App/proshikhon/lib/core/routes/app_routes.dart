@@ -1,4 +1,3 @@
-/// Route paths and helpers for building parameterised locations.
 class AppRoutes {
   AppRoutes._();
 
@@ -8,7 +7,6 @@ class AppRoutes {
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
 
-  // Bottom-navigation tabs
   static const String home = '/home';
   static const String courses = '/courses';
   static const String learning = '/learning';
@@ -17,19 +15,16 @@ class AppRoutes {
   static const String progress = '/progress';
   static const String community = '/community';
 
-  // Full-screen pages
   static const String categories = '/categories';
   static const String notifications = '/notifications';
 
   static const String certificates = '/certificates';
 
-  /// Offline Learning (downloads), from Home → Downloads.
   static const String offline = '/offline';
   static const String settings = '/settings';
   static const String editProfile = '/edit-profile';
   static const String changePassword = '/change-password';
 
-  // First-time setup after the first login
   static const String selectOrganization = '/select-organization';
 
   static const Set<String> publicRoutes = {
@@ -59,5 +54,4 @@ class AppRoutes {
   static String info(InfoPage page) => '/info/${page.name}';
 }
 
-/// Static information pages reachable from Settings.
 enum InfoPage { about, privacy, terms, help, faq }

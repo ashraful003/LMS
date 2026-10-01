@@ -1,7 +1,3 @@
-/// Composition root: the only presentation file that knows about the data
-/// layer. It wires Hive/SharedPreferences data sources into repository
-/// implementations and exposes them typed as *domain* interfaces, so
-/// screens and controllers depend only on abstractions.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,12 +36,10 @@ import '../../domain/repositories/organization_repository.dart';
 import '../../domain/repositories/progress_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
 
-/// Overridden in `main()` with the instance loaded before `runApp`.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('sharedPreferencesProvider not overridden'),
 );
 
-// ---------------------------------------------------------------- sources
 final _hiveProvider = Provider<HiveDatabase>((ref) => HiveDatabase.instance);
 
 final _prefsSourceProvider = Provider<PreferencesDataSource>(
@@ -112,7 +106,6 @@ final _seederProvider = Provider<DataSeeder>(
   ),
 );
 
-// ----------------------------------------------------------- repositories
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepositoryImpl(
     ref.watch(_authSourceProvider),

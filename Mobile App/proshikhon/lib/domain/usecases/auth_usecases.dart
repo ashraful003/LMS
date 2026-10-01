@@ -115,7 +115,6 @@ class UpdateProfile {
     final error =
         Validators.fullName(user.fullName) ??
         Validators.email(user.email) ??
-        // Phone is optional on Edit Profile, but must be valid if given.
         (user.phone.isEmpty ? null : Validators.phone(user.phone));
     if (error != null) throw ValidationFailure(error);
     return _repo.updateProfile(user);

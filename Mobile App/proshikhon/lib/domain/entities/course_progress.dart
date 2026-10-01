@@ -10,7 +10,6 @@ extension ProgressStatusX on ProgressStatus {
   };
 }
 
-/// A learner's enrolment and progress in one course.
 class CourseProgress extends Equatable {
   const CourseProgress({
     required this.id,
@@ -36,7 +35,6 @@ class CourseProgress extends Equatable {
   final DateTime lastAccessedAt;
   final DateTime? completedAt;
 
-  /// lessonId -> best score percentage (0-100).
   final Map<String, int> quizScores;
   final int learningSeconds;
 
@@ -52,7 +50,7 @@ class CourseProgress extends Equatable {
   ProgressStatus get status {
     if (isCompleted) return ProgressStatus.completed;
     if (completedCount > 0) return ProgressStatus.inProgress;
-    return ProgressStatus.notStarted; // enrolled, no lesson finished yet
+    return ProgressStatus.notStarted;
   }
 
   bool isLessonCompleted(String lessonId) =>

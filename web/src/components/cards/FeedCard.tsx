@@ -9,9 +9,7 @@ export interface FeedItem {
   id: string;
   title: string;
   subtitle?: string;
-  /** Small trailing timestamp, e.g. "2h ago". */
   meta?: string;
-  /** Bold trailing value, e.g. a pending-request count. */
   value?: string;
   avatarName?: string;
   icon?: LucideIcon;

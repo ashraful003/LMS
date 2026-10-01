@@ -4,7 +4,6 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/widgets/common_widgets.dart';
 
-/// Coloured stat tile: icon, big value, caption.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,

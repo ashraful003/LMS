@@ -7,11 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../domain/entities/certificate.dart';
 
-/// Builds the printable / shareable PDF of a certificate, entirely on the
-/// device.
 abstract final class CertificatePdf {
-  /// Text encoded in the certificate's QR code. Scanning it shows who earned
-  /// which course, when, and the credential id to verify against.
   static String verificationText(Certificate c) =>
       'Proshikhon Certificate of Completion\n'
       'ID: ${c.credentialId}\n'
@@ -19,8 +15,6 @@ abstract final class CertificatePdf {
       'Course: ${c.courseTitle}\n'
       'Issued: ${DateFormat('d MMM yyyy').format(c.issuedAt)}';
 
-  /// The built-in PDF fonts only cover basic Latin, so swap typographic
-  /// symbols for plain ones and drop anything else they can't draw.
   static String _pdfText(String s) => s
       .replaceAll('·', '-')
       .replaceAll(RegExp('[–—]'), '-')
@@ -144,7 +138,6 @@ abstract final class CertificatePdf {
                         pw.BarcodeWidget(
                           barcode: pw.Barcode.qrCode(),
                           data: verificationText(c),
-                          // No caption: it would be drawn in Courier.
                           drawText: false,
                           width: 78,
                           height: 78,

@@ -3,11 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 
-/// How an option is marked on the review screen.
 enum AnswerMark { none, correct, wrong }
 
-/// Multiple-choice row: radio circle, "A." prefix and the answer text.
-/// Selected rows turn blue; on review, correct / wrong rows turn green / red.
 class AnswerOption extends StatelessWidget {
   const AnswerOption({
     super.key,
@@ -22,7 +19,6 @@ class AnswerOption extends StatelessWidget {
   final String text;
   final bool selected;
 
-  /// Null makes the row read-only (review screen).
   final VoidCallback? onTap;
   final AnswerMark mark;
 

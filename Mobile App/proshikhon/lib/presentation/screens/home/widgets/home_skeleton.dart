@@ -4,7 +4,6 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/state_views.dart';
 
-/// Skeleton placeholder shown while the dashboard loads.
 class HomeSkeleton extends StatelessWidget {
   const HomeSkeleton({super.key});
 

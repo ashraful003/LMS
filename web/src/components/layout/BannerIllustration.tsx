@@ -1,4 +1,3 @@
-/** Decorative layered-mountain illustration used as the banner backdrop, matching the reference design. */
 export function BannerIllustration({ className }: { className?: string }) {
   return (
     <svg

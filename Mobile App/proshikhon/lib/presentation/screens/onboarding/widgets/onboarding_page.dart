@@ -6,13 +6,11 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../widgets/handwritten.dart';
 import 'learner_illustration.dart';
 
-/// A feature card on the right of the illustration.
 class OnboardingFeature {
   const OnboardingFeature(this.icon, this.color, this.labelKey);
   final IconData icon;
   final Color color;
 
-  /// Key into [AppStrings] so the card follows the selected language.
   final String labelKey;
 }
 
@@ -28,8 +26,6 @@ class OnboardingData {
   final List<OnboardingFeature> features;
 }
 
-/// One onboarding slide: headline, description and the learner scene with
-/// feature cards and hand-written notes.
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key, required this.data, required this.strings});
 
@@ -87,7 +83,6 @@ class _Scene extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // Soft background blob
             Positioned(
               right: -w * 0.1,
               top: h * 0.05,

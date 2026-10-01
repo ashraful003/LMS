@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Raw brand colour tokens. Widgets should prefer `Theme.of(context)` or
-/// `context.palette` so that light and dark mode both work.
 class AppColors {
   AppColors._();
 
-  // Brand
   static const Color primary = Color(0xFF0B5CF0);
   static const Color primaryDark = Color(0xFF0842B8);
   static const Color primaryLight = Color(0xFFE8F0FF);
@@ -14,7 +11,6 @@ class AppColors {
   static const Color accent = Color(0xFF22C55E);
   static const Color navy = Color(0xFF0B1B4D);
 
-  // Light neutrals
   static const Color background = Color(0xFFF5F8FE);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceAlt = Color(0xFFF0F5FF);
@@ -23,7 +19,6 @@ class AppColors {
   static const Color textSecondary = Color(0xFF55617F);
   static const Color textMuted = Color(0xFF8A94AD);
 
-  // Dark neutrals
   static const Color backgroundDark = Color(0xFF0A1120);
   static const Color surfaceDark = Color(0xFF121B2E);
   static const Color surfaceAltDark = Color(0xFF1A2540);
@@ -33,7 +28,6 @@ class AppColors {
   static const Color textMutedDark = Color(0xFF6F7B98);
   static const Color primaryOnDark = Color(0xFF4C8DFF);
 
-  // Status
   static const Color success = Color(0xFF16A34A);
   static const Color successLight = Color(0xFFE6F6EC);
   static const Color warning = Color(0xFFF59E0B);
@@ -48,14 +42,12 @@ class AppColors {
   static const Color orangeLight = Color(0xFFFFEEE2);
   static const Color gold = Color(0xFFF5B301);
 
-  // Certificate "paper" artwork (always light, like a printed document)
   static const Color paper = Color(0xFFFFFCF6);
   static const Color paperBorder = Color(0xFFE9D9C4);
   static const Color paperInk = Color(0xFF1F2A44);
   static const Color goldLight = Color(0xFFFFE08A);
   static const Color goldDark = Color(0xFFD4930B);
 
-  // Splash brand scene (always light, like a printed brand poster)
   static const Color splashTop = Color(0xFFFFFFFF);
   static const Color splashBottom = Color(0xFFF1F6FC);
   static const Color logoCyan = Color(0xFF27C6E0);
@@ -69,7 +61,6 @@ class AppColors {
   static const Color splashAccent = Color(0xFF3AA6DD);
   static const Color splashMuted = Color(0xFF7B8AA6);
 
-  // Onboarding illustration (flat learner on a beanbag)
   static const Color skin = Color(0xFFF4C7A1);
   static const Color skinShade = Color(0xFFE3A983);
   static const Color hair = Color(0xFF1F232D);
@@ -84,25 +75,21 @@ class AppColors {
   static const Color deviceScreen = Color(0xFF3B4663);
   static const Color handwriting = Color(0xFF5B6A8C);
 
-  // Organization illustration (office buildings + tree)
   static const Color buildingBack = Color(0xFFD3DEF2);
   static const Color buildingFront = Color(0xFFB4C7E8);
   static const Color buildingSide = Color(0xFF93AEDB);
   static const Color buildingWindow = Color(0xFF6F8FC8);
   static const Color treeTrunk = Color(0xFF8A5A3C);
 
-  // Home hero banner
   static const Color heroStart = Color(0xFFE4EEFE);
   static const Color heroEnd = Color(0xFFD0E2FD);
   static const Color heroInk = Color(0xFF3B4866);
 
-  // Quiz result hero card (matches the illustration's background)
   static const Color quizHeroBg = Color(0xFFF6FAFE);
 
   static const Color hoodie = Color(0xFF3563D9);
   static const Color hoodieShade = Color(0xFF2A4FB8);
 
-  // Third-party sign-in marks (brand colours of the logos themselves)
   static const Color googleBlue = Color(0xFF4285F4);
   static const Color googleRed = Color(0xFFEA4335);
   static const Color googleYellow = Color(0xFFFBBC05);

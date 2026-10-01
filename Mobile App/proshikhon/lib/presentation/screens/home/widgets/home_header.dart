@@ -13,12 +13,9 @@ import '../../../controllers/auth_controller.dart';
 import '../../../controllers/notifications_controller.dart';
 import '../../../widgets/user_avatar.dart';
 
-/// Logo, notification bell (red dot when unread) and the
-/// "Hi, Name / Learner ⌄" account chip.
 class HomeHeader extends ConsumerWidget {
   const HomeHeader({super.key, this.showSearch = false});
 
-  /// Adds a search button (opens the course catalog) before the bell.
   final bool showSearch;
 
   @override
@@ -29,7 +26,6 @@ class HomeHeader extends ConsumerWidget {
 
     return Row(
       children: [
-        // Logo takes the free space and only scales down if it must.
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
@@ -48,7 +44,6 @@ class HomeHeader extends ConsumerWidget {
           ),
         IconButton(
           tooltip: 'Notifications',
-          // Tighter when the search button shares the row with the logo.
           visualDensity: showSearch ? VisualDensity.compact : null,
           onPressed: () => context.push(AppRoutes.notifications),
           icon: Badge(
@@ -109,7 +104,6 @@ class _AccountChip extends ConsumerWidget {
             if (!compact) ...[
               const SizedBox(width: AppSpacing.xs),
               ConstrainedBox(
-                // Long first names are ellipsised instead of overflowing.
                 constraints: const BoxConstraints(maxWidth: 84),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

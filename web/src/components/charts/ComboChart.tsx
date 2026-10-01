@@ -1,13 +1,11 @@
 interface ComboChartProps {
   labels: string[];
   bars: { id: string; label: string; color: string; values: number[] }[];
-  /** Optional overlaid trend line, e.g. a completion rate. Omit for a pure grouped-bar chart. */
   line?: { label: string; color: string; values: number[] };
   barMax: number;
   lineMax?: number;
 }
 
-/** Grouped bars (e.g. Enrollments/Completions), optionally with an overlaid trend line. */
 export function ComboChart({ labels, bars, line, barMax, lineMax = 100 }: ComboChartProps) {
   const width = 560;
   const height = 220;
@@ -65,7 +63,6 @@ export function ComboChart({ labels, bars, line, barMax, lineMax = 100 }: ComboC
               <circle key={i} cx={xForLine(i)} cy={yForLine(v)} r={4} fill={line.color} stroke="white" strokeWidth={2} />
             ))}
 
-            {/* Callout for the most recent trend value, matching the reference's corner badge. */}
             <g>
               <rect x={xForLine(labels.length - 1) - 20} y={yForLine(currentValue!) - 28} width={40} height={20} rx={5} fill={line.color} />
               <text x={xForLine(labels.length - 1)} y={yForLine(currentValue!) - 14} fontSize={11} fontWeight={600} fill="white" textAnchor="middle">

@@ -6,8 +6,6 @@ import '../../core/constants/app_constants.dart';
 import '../../domain/entities/user.dart';
 import 'hive_fields.dart';
 
-/// Hive model for [AppUser]. Extends the entity so it can be returned to
-/// the domain layer without copying.
 class UserModel extends AppUser {
   const UserModel({
     required super.id,

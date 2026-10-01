@@ -27,8 +27,6 @@ class ProshikhonApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        // The phone's text size times Settings → Accessibility, capped so
-        // layouts stay intact.
         final media = MediaQuery.of(context);
         final system = media.textScaler.scale(1);
         return MediaQuery(

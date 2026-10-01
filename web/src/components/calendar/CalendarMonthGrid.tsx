@@ -5,7 +5,6 @@ import { eventTypeColor, type CalendarEvent } from "@/lib/data/calendar";
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 interface CalendarMonthGridProps {
-  /** 0-indexed month (Date convention), e.g. 0 = January. */
   year: number;
   month: number;
   events: CalendarEvent[];
@@ -18,7 +17,7 @@ interface DayCell {
 
 function buildWeeks(year: number, month: number): DayCell[][] {
   const firstOfMonth = new Date(year, month, 1);
-  const startOffset = firstOfMonth.getDay(); // 0 = Sunday
+  const startOffset = firstOfMonth.getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const rowCount = Math.ceil((startOffset + daysInMonth) / 7);
 

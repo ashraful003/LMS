@@ -1,6 +1,5 @@
 import '../entities/app_settings.dart';
 
-/// Preferences and app-level flags.
 abstract class SettingsRepository {
   AppSettings getSettings();
   Future<void> setTheme(AppThemePreference theme);
@@ -13,9 +12,7 @@ abstract class SettingsRepository {
   Future<void> completeOnboarding();
   bool isFirstLaunch();
 
-  /// Seeds the local catalogue on first launch (no-op afterwards).
   Future<void> initializeLocalData();
 
-  /// Wipes every Hive box and preference, then re-seeds the catalogue.
   Future<void> clearLocalData();
 }

@@ -13,9 +13,6 @@ import '../../providers/course_providers.dart';
 import '../../widgets/app_header.dart';
 import 'widgets/answer_option.dart';
 
-/// Opened from "Review Answers" on the quiz result screen: score summary,
-/// then every question with the learner's answer, the correct answer and
-/// the explanation.
 class QuizReviewScreen extends ConsumerWidget {
   const QuizReviewScreen({super.key, required this.result});
 
@@ -142,7 +139,6 @@ class _QuestionReview extends StatelessWidget {
   final int number;
   final QuizQuestion question;
 
-  /// Selected option, -1 when skipped.
   final int answer;
 
   @override

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// Hand-written style annotation, e.g. "Learn Anytime Anywhere".
 class HandwrittenNote extends StatelessWidget {
   const HandwrittenNote(
     this.text, {
@@ -68,7 +67,6 @@ class _SquigglePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Small curved arrow pointing down-right, next to a handwritten note.
 class CurvedArrow extends StatelessWidget {
   const CurvedArrow({super.key, this.size = 36});
 

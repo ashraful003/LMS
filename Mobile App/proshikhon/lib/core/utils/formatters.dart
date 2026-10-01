@@ -1,6 +1,5 @@
 import 'package:intl/intl.dart';
 
-/// Display formatting helpers.
 class Formatters {
   Formatters._();
 
@@ -10,7 +9,6 @@ class Formatters {
   static String date(DateTime d) => _date.format(d);
   static String dateTime(DateTime d) => _dateTime.format(d);
 
-  /// "2h 30m", "45 min"
   static String durationMinutes(int minutes) {
     if (minutes < 60) return '$minutes min';
     final h = minutes ~/ 60;
@@ -18,7 +16,6 @@ class Formatters {
     return m == 0 ? '${h}h' : '${h}h ${m}m';
   }
 
-  /// "12:45" style clock for lesson lengths.
   static String clock(int seconds) {
     final m = seconds ~/ 60;
     final s = seconds % 60;
@@ -30,7 +27,6 @@ class Formatters {
   static String percent(double fraction) =>
       '${(fraction.clamp(0, 1) * 100).round()}%';
 
-  /// "2 hours ago", "Yesterday", "3 days ago", or a date.
   static String relative(DateTime time, {DateTime? now}) {
     final diff = (now ?? DateTime.now()).difference(time);
     if (diff.inSeconds < 60) return 'Just now';
@@ -43,7 +39,6 @@ class Formatters {
     return date(time);
   }
 
-  /// "1 lesson", "3 lessons".
   static String plural(int count, String noun) =>
       '$count $noun${count == 1 ? '' : 's'}';
 

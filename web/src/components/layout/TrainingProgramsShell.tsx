@@ -4,11 +4,6 @@ import { useState, type ReactNode } from "react";
 import { DarkSidebar } from "./DarkSidebar";
 import { MinimalHeader } from "./MinimalHeader";
 
-/**
- * Distinct shell for the "Manage Training Programs" screen (dark sidebar skin),
- * matching that reference screen's own visual system rather than the light
- * Organization Dashboard shell used by Screens 1, 2 and 4.
- */
 export function TrainingProgramsShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 

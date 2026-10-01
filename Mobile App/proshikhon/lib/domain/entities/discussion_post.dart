@@ -4,10 +4,8 @@ enum PostType { question, announcement }
 
 enum DiscussionFilter { all, mine, announcements }
 
-/// Ordering picked from the Community filter sheet.
 enum DiscussionSort { newest, mostReplies, mostLiked, unanswered }
 
-/// A community question or announcement.
 class DiscussionPost extends Equatable {
   const DiscussionPost({
     required this.id,
@@ -39,10 +37,8 @@ class DiscussionPost extends Equatable {
   final bool isAnswered;
   final int replyCount;
 
-  /// Local users who liked the post.
   final List<String> likedBy;
 
-  /// Likes from the seeded community (not local users).
   final int baseLikes;
 
   int get likeCount => baseLikes + likedBy.length;
@@ -50,11 +46,9 @@ class DiscussionPost extends Equatable {
 
   bool get isAnnouncement => type == PostType.announcement;
 
-  /// Recently posted and unanswered.
   bool isNew(DateTime now) =>
       !isAnswered && !isAnnouncement && now.difference(createdAt).inHours < 24;
 
-  /// Popular discussions get a "Trending" badge.
   bool get isTrending => likeCount >= 20 && replyCount >= 15;
 
   DiscussionPost copyWith({List<String>? likedBy, bool? isAnswered}) {

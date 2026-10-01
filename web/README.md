@@ -16,6 +16,33 @@ Screens 1, 2, 4 and 5 share the light "Organization Dashboard" shell (`AppShell`
 
 All other sidebar destinations (Courses, Trainers, Sessions, Assessments, Certificates, Reports, Announcements, Settings) render a lightweight placeholder so navigation never 404s.
 
+## Shared / System screens
+
+Common screens used by all four roles (Learner, Trainer, Org Admin, Platform Admin). The UI is shared; the sidebar and the data are scoped to the signed-in role.
+
+| Route | Screen |
+| --- | --- |
+| `/login` | 1 — Login: email/password, Google or Microsoft (simulated account picker) |
+| `/signup` | Sign Up — new Learner joins an organization with a code (`ACME-2024`, `ABC-TEX`, `NORTHWIND`) |
+| `/forgot-password` | 2 — Forgot Password → goes straight to Reset Password for that account |
+| `/reset-password` | 3 — Reset Password (sets the new password, then back to Login) |
+| `/profile` | 4 — My Profile |
+| `/account-settings` | 5 — Account Settings (preferences, notifications, privacy, security, data) |
+| `/account-settings/change-password` | 6 — Change Password |
+| `/notifications` | 7 — Notifications |
+| `/search` | 8 — Search (role- and tenant-scoped results) |
+| `/files/[fileId]` | 9 — File / Media Viewer |
+| `/learn/courses/[courseId]/lectures/[lectureId]` | 10 — Lecture player |
+| `/learn/courses/[courseId]/assignments/[assignmentId]` | 11 — Assignment |
+| `/learn/courses/[courseId]/quizzes/[quizId]` | 12 — Quiz |
+| `/403`, any unknown URL, `/maintenance` | Access Denied, Not Found, System Maintenance |
+
+**Demo accounts** (password `Demo@1234`): `niloy.debnath@example.com` (Learner), `ahmad.rahman@example.com` (Trainer), `hr.manager@acmecorp.com` (Org Admin), `admin@proshikhon.com` (Platform Admin). Accounts created on `/signup` are stored in the browser (localStorage, hashed password) and can log in the same way.
+
+**Demo session & RBAC.** Signing in stores the role in a `proshikhon_role` cookie. `src/middleware.ts` then renders the 403 screen for another role's area (e.g. a Learner opening `/employees`). With nobody signed in, every screen stays browsable. The "Demo — viewing as" bar on shared screens switches roles. Set `MAINTENANCE_MODE=true` to serve the Maintenance screen (HTTP 503) for every route. This is a front-end demo only: real authorization belongs in the backend (RBAC + PostgreSQL RLS).
+
+**Local database.** Account Settings reads and saves through `/api/account/settings` (and exports via `/api/account/export`), backed by a SQLite file at `data/proshikhon.db` using Node's built-in `node:sqlite` (Node.js 22.3+, no extra package). The file is created and seeded with the demo accounts on first request; delete it to reset. The signed-in account is identified by the `proshikhon_user` cookie (a demo stand-in for a real session).
+
 ## Getting started
 
 ```bash

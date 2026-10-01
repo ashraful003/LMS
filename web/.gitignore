@@ -27,3 +27,6 @@ next-env.d.ts
 # logs
 dev.log
 dev.err.log
+
+# local SQLite database (created on first run)
+/data

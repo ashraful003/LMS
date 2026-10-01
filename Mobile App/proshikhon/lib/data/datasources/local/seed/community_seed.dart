@@ -1,7 +1,6 @@
 import '../../../../domain/entities/discussion_post.dart';
 import '../../../models/discussion_post_model.dart';
 
-/// Starter discussions so the Community tab looks alive on first launch.
 class CommunitySeed {
   CommunitySeed._();
 

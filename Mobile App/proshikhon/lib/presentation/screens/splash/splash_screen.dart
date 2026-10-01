@@ -11,10 +11,6 @@ import '../../controllers/app_start_controller.dart';
 import 'widgets/splash_landscape.dart';
 import 'widgets/splash_logo.dart';
 
-/// Brand splash shown while the session and onboarding state are checked,
-/// then routes to onboarding, login or home.
-///
-/// The splash is a fixed light brand scene in both light and dark themes.
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
@@ -59,8 +55,6 @@ class _SplashContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        // Scale the brand block with the shorter side so it fits small
-        // phones and does not balloon on tablets.
         final unit = (c.maxHeight / 800).clamp(0.75, 1.2);
         final contentWidth = c.maxWidth.clamp(0.0, 560.0);
 
@@ -109,7 +103,6 @@ class _SplashContent extends StatelessWidget {
   }
 }
 
-/// "Learn / Grow / Perform / Together" with a short accent line.
 class _WordStack extends StatelessWidget {
   const _WordStack({required this.unit});
   final double unit;
@@ -182,7 +175,6 @@ class _BrandBlock extends StatelessWidget {
   }
 }
 
-/// Letter-spaced "PEOPLE LEARN / BUSINESSES GROW".
 class _Motto extends StatelessWidget {
   const _Motto({required this.unit});
   final double unit;
@@ -225,7 +217,6 @@ class _AccentLine extends StatelessWidget {
   }
 }
 
-/// Determinate bar that fills over the splash duration, plus "Loading...".
 class _LoadingBar extends StatelessWidget {
   const _LoadingBar();
 

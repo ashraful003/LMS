@@ -17,7 +17,6 @@ const trendStyles = {
   down: "text-rose-600",
 };
 
-/** Icon-left, trend-right stat card used on the Manage Training Programs screen. */
 export function CompactStatCard({ data }: { data: StatCardData }) {
   const Icon = (icons[data.icon as keyof typeof icons] as LucideIcon) ?? icons.Circle;
   const TrendIcon = data.trend?.direction === "down" ? ArrowDown : ArrowUp;

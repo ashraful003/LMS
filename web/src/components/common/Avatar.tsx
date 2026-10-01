@@ -1,3 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  ACCOUNT_STORAGE_KEY,
+  AVATAR_CHANGE_EVENT,
+  AVATAR_STORAGE_KEY,
+  readStoredAvatar,
+} from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const palette = [
@@ -24,6 +33,7 @@ function initials(name: string) {
 
 interface AvatarProps {
   name: string;
+  src?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -34,13 +44,80 @@ const sizeStyles = {
   lg: "h-11 w-11 text-base",
 };
 
-export function Avatar({ name, size = "md", className }: AvatarProps) {
+const knownPhotos: Record<string, string> = {
+  "niloy debnath": "/images/niloy-avatar.png",
+  "platform admin": "/images/niloy-avatar.png",
+  "ashraful alam": "/images/niloy-avatar.png",
+  "hr-l&d manager": "/images/niloy-avatar.png",
+  "dr. ahmad rahman": "/images/niloy-avatar.png",
+};
+
+function isCurrentPersonaName(normalizedName: string): boolean {
+  if (normalizedName in knownPhotos) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { name?: string };
+    return !!parsed?.name && parsed.name.trim().toLowerCase() === normalizedName;
+  } catch {
+    return false;
+  }
+}
+
+export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+  const [storedAvatar, setStoredAvatar] = useState<string | null>(null);
+
+  useEffect(() => {
+    setStoredAvatar(readStoredAvatar());
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === AVATAR_STORAGE_KEY || event.key === ACCOUNT_STORAGE_KEY) {
+        setStoredAvatar(readStoredAvatar());
+      }
+    };
+    const onAvatarChange = (event: Event) => {
+      const detail = (event as CustomEvent<string | null>).detail;
+      setStoredAvatar(detail ?? readStoredAvatar());
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
+    };
+  }, []);
+
+  const normalizedName = name.trim().toLowerCase();
+  const useLocalProfilePhoto = src !== null && (src !== undefined || isCurrentPersonaName(normalizedName));
+  const customSrc = src && src !== "/images/niloy-avatar.png" ? src : undefined;
+  const photo =
+    src === null
+      ? undefined
+      : customSrc ?? (useLocalProfilePhoto ? storedAvatar : null) ?? src ?? knownPhotos[normalizedName];
+
+  if (photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt={name}
+        className={cn(
+          "inline-block flex-none rounded-full object-cover",
+          sizeStyles[size],
+          className,
+        )}
+      />
+    );
+  }
+  const isPlatformAdmin = normalizedName === "platform admin";
+
   return (
     <span
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-full font-semibold uppercase",
+        "inline-flex flex-none items-center justify-center rounded-full font-bold uppercase",
         sizeStyles[size],
-        palette[hashToIndex(name)],
+        isPlatformAdmin ? "bg-[#1a5cff] text-white" : palette[hashToIndex(name)],
         className,
       )}
     >

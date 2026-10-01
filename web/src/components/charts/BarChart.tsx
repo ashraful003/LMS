@@ -1,4 +1,3 @@
-/** Rounds up to a "nice" axis ceiling (e.g. 1820 -> 2000, 92 -> 100) so gridlines read cleanly. */
 function niceCeiling(value: number): number {
   if (value <= 0) return 10;
   const magnitude = 10 ** Math.floor(Math.log10(value));
@@ -12,15 +11,11 @@ interface BarChartProps {
   max?: number;
   color?: string;
   formatValue?: (value: number) => string;
-  /** Compact sparkline mode: no gridlines or value labels, e.g. a snapshot card. */
   compact?: boolean;
-  /** Hides the value label above each bar, e.g. for a dense daily chart with many bars. */
   hideValueLabels?: boolean;
-  /** Only renders an x-axis label every Nth bar, e.g. for a 30-bar daily chart. */
   labelStride?: number;
 }
 
-/** Vertical bar chart with gridlines and value labels, e.g. training hours by month. */
 export function BarChart({
   data,
   max,

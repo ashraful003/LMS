@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// Splash brand mark: a gradient "P" with a graduation cap in its bowl and
-/// a white swoosh through the stem. Drawn in code (no image assets).
 class SplashLogoMark extends StatelessWidget {
   const SplashLogoMark({super.key, this.height = 120});
 
@@ -28,7 +26,6 @@ class _PMarkPainter extends CustomPainter {
     final h = size.height;
     Offset p(double x, double y) => Offset(x * w, y * h);
 
-    // "P" = stem + rounded bowl.
     final stem = Path()
       ..addRRect(
         RRect.fromLTRBAndCorners(
@@ -68,7 +65,6 @@ class _PMarkPainter extends CustomPainter {
 
     final white = Paint()..color = Colors.white;
 
-    // White swoosh separating the lower stem from the bowl.
     canvas.drawPath(
       Path()
         ..moveTo(p(0, 0.86).dx, p(0, 0.86).dy)
@@ -85,7 +81,6 @@ class _PMarkPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Graduation cap: base, board (diamond) and tassel.
     final base = Path()
       ..moveTo(p(0.36, 0.30).dx, p(0.36, 0.30).dy)
       ..lineTo(p(0.76, 0.30).dx, p(0.76, 0.30).dy)

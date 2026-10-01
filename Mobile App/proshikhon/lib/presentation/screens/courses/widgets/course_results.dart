@@ -6,8 +6,6 @@ import '../../../../core/widgets/common_widgets.dart';
 import '../../../../domain/entities/course.dart';
 import '../../../widgets/course_card.dart';
 
-/// Lazily-built course results: a list of horizontal cards on phones and
-/// a grid of vertical cards on tablets.
 class CourseResultsSliver extends StatelessWidget {
   const CourseResultsSliver({super.key, required this.courses});
 

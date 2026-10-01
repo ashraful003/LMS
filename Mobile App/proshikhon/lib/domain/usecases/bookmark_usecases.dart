@@ -12,7 +12,6 @@ class GetBookmarkIds {
   }
 }
 
-/// Bookmarked courses, most recently saved first.
 class GetBookmarkedCourses {
   const GetBookmarkedCourses(this._bookmarks, this._courses);
   final BookmarkRepository _bookmarks;
@@ -46,7 +45,6 @@ class RemoveBookmark {
       _repo.removeBookmark(userId, courseId);
 }
 
-/// Returns the new bookmarked state.
 class ToggleBookmark {
   const ToggleBookmark(this._repo);
   final BookmarkRepository _repo;

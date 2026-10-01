@@ -5,7 +5,6 @@ import 'course_usecases.dart';
 import 'notification_usecases.dart';
 import 'progress_usecases.dart';
 
-/// Assembles the home dashboard from the catalogue and learner data.
 class GetDashboardData {
   const GetDashboardData({
     required this._getCourses,
@@ -46,8 +45,6 @@ class GetDashboardData {
     );
   }
 
-  /// Unenrolled courses, preferring categories the learner already studies,
-  /// then by rating.
   List<Course> _recommend(
     List<Course> courses,
     LearningSummary summary,

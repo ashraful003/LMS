@@ -2,7 +2,6 @@ import '../../../core/errors/exceptions.dart';
 import '../../models/discussion_post_model.dart';
 import 'hive_database.dart';
 
-/// Community discussions (`communityBox`).
 class CommunityLocalDataSource {
   CommunityLocalDataSource(this._db);
 

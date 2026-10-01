@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 
 import 'learning_summary.dart';
 
-/// A badge earned through learning activity.
 class Achievement extends Equatable {
   const Achievement({
     required this.id,
@@ -16,24 +15,17 @@ class Achievement extends Equatable {
   final String id;
   final String title;
 
-  /// What it takes to earn it, e.g. "Earn 3 certificates".
   final String description;
 
-  /// Shown once earned, e.g. "Earned 3 certificates".
   final String earnedText;
   final bool unlocked;
 
-  /// 0..1 progress towards unlocking.
   final double progress;
 
-  /// Course that unlocks "Safety Champion".
   static const safetyCourseId = 'fire-safety-training';
 
-  /// Days of learning in a row for "Consistent Learner".
   static const streakGoal = 7;
 
-  /// Business rules for the achievements on the Progress screen. [streak]
-  /// is the learner's current run of consecutive learning days.
   static List<Achievement> evaluate(LearningSummary s, {int streak = 0}) {
     double ratio(num value, num goal) => (value / goal).clamp(0, 1).toDouble();
     final safety = s.enrolled

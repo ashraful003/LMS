@@ -11,15 +11,11 @@ import '../controllers/auth_controller.dart';
 import '../controllers/notifications_controller.dart';
 import 'user_avatar.dart';
 
-/// Back navigation that always works: pops when there is a page to return
-/// to, otherwise goes to [fallback] (e.g. after a deep link or `go`).
 extension BackNavigation on BuildContext {
   void goBack([String fallback = AppRoutes.home]) =>
       canPop() ? pop() : go(fallback);
 }
 
-/// Brand header shown at the top of the main tabs: logo, notification bell
-/// and profile avatar.
 class BrandHeader extends ConsumerWidget {
   const BrandHeader({super.key, this.showSearch = false});
 
@@ -64,7 +60,6 @@ class BrandHeader extends ConsumerWidget {
   }
 }
 
-/// Bell icon with unread count badge.
 class NotificationBell extends ConsumerWidget {
   const NotificationBell({super.key});
 
@@ -84,7 +79,6 @@ class NotificationBell extends ConsumerWidget {
   }
 }
 
-/// Large page title with subtitle, as in "My Learning".
 class PageTitle extends StatelessWidget {
   const PageTitle({
     super.key,
@@ -99,7 +93,6 @@ class PageTitle extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
 
-  /// Blue ← before the title, for pages opened on top of a tab.
   final bool showBack;
   final String backFallback;
 
@@ -149,7 +142,6 @@ class PageTitle extends StatelessWidget {
   }
 }
 
-/// Simple back-button app bar used by full-screen pages.
 class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
   const SimpleAppBar({
     super.key,
@@ -161,7 +153,6 @@ class SimpleAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final List<Widget>? actions;
 
-  /// Where Back goes when there is no page underneath (deep link / `go`).
   final String backFallback;
 
   @override

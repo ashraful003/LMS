@@ -6,10 +6,8 @@ interface ComboChartCardProps {
   title: string;
   labels: string[];
   bars: { id: string; label: string; color: string; values: number[] }[];
-  /** Optional overlaid trend line. Omit for a pure grouped-bar chart. */
   line?: { label: string; color: string; values: number[] };
   barMax: number;
-  /** Overrides the default "View Details" link, e.g. a period-select dropdown. */
   headerAction?: ReactNode;
 }
 

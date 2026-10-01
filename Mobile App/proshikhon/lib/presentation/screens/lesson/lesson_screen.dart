@@ -46,7 +46,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   @override
   void initState() {
     super.initState();
-    // Remember the resume point (and enroll on first open).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
           .read(learningControllerProvider.notifier)
@@ -59,8 +58,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     context.pushReplacement(AppRoutes.lesson(widget.courseId, lesson.id));
   }
 
-  /// Marks [lesson] complete, then moves on to the next lesson (or the
-  /// course-completed screen after the last one).
   Future<void> _complete(List<Lesson> lessons, Lesson lesson) async {
     setState(() => _completing = true);
     try {
@@ -72,7 +69,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         context.pushReplacement(AppRoutes.courseCompleted(widget.courseId));
         return;
       }
-      // Finishing the last lesson of a module celebrates the module.
       final moduleLessons = lessons.where((l) => l.section == lesson.section);
       final moduleDone = moduleLessons.every(
         (l) => result.progress.isLessonCompleted(l.id),
@@ -118,7 +114,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     final lesson = lessonAsync.value;
     final completed = lesson != null && completedIds.contains(lesson.id);
 
-    // Module = the lesson's section; numbered in curriculum order.
     final sections = <String>[];
     for (final l in lessons) {
       if (!sections.contains(l.section)) sections.add(l.section);
@@ -158,7 +153,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                 final prev = _neighbour(lessons, lesson, -1);
                 final next = _neighbour(lessons, lesson, 1);
                 final (String label, VoidCallback? action) = switch (next) {
-                  // Next Lesson also completes this one, unlocking the next.
                   final n? when completed => (
                     LessonBottomBar.nextLabel,
                     () => _open(n),
@@ -183,7 +177,6 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
   }
 }
 
-/// Back · course title with "Module n · section" · download · more.
 class _LessonAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _LessonAppBar({
     required this.course,
@@ -275,8 +268,6 @@ class _LessonBody extends StatelessWidget {
   final List<String> completedIds;
   final ValueChanged<Lesson> onOpen;
 
-  /// Instructor still for the Fire Safety course's video lessons; other
-  /// courses and reading lessons keep the drawn course background.
   static String? _posterFor(Course? course, Lesson lesson) {
     if (lesson.type != LessonType.video) return null;
     final fireSafety =
@@ -284,8 +275,6 @@ class _LessonBody extends StatelessWidget {
     return fireSafety ? 'assets/images/lesson_fire_safety_poster.png' : null;
   }
 
-  /// Lessons unlock in order: everything up to the first unfinished lesson
-  /// is open; later unfinished lessons are locked.
   ModuleLessonState _stateOf(Lesson l) {
     if (l.id == lesson.id) return ModuleLessonState.playing;
     if (completedIds.contains(l.id)) return ModuleLessonState.completed;
@@ -304,7 +293,6 @@ class _LessonBody extends StatelessWidget {
         .toList();
     final inModule = moduleLessons.indexWhere((l) => l.id == lesson.id) + 1;
     final completed = completedIds.contains(lesson.id);
-    // The player spans the full width on phones, as in the design.
     final fullBleed = !context.responsive.isTablet;
 
     final player = VideoPlaceholder(

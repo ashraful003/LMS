@@ -1,5 +1,3 @@
-/// Application-wide constants: branding, Hive box names and
-/// SharedPreferences keys.
 class AppConstants {
   AppConstants._();
 
@@ -18,8 +16,6 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   static const String supportEmail = 'support@proshikhon.app';
 
-  /// Demo account seeded on first launch so the app can be explored
-  /// without registering.
   static const String demoEmail = 'demo@proshikhon.com';
   static const String demoPassword = 'Demo@1234';
 
@@ -28,7 +24,6 @@ class AppConstants {
   static const int passingQuizScore = 60;
 }
 
-/// Names of every Hive box used by the app.
 class HiveBoxes {
   HiveBoxes._();
 
@@ -46,7 +41,6 @@ class HiveBoxes {
   static const String offline = 'offlineBox';
   static const String activity = 'activityBox';
 
-  /// Small internal box that stores seed/schema metadata.
   static const String meta = 'metaBox';
 
   static const List<String> all = [
@@ -65,7 +59,6 @@ class HiveBoxes {
   ];
 }
 
-/// Hive type ids. Never change an existing id once data has been written.
 class HiveTypeIds {
   HiveTypeIds._();
 
@@ -84,7 +77,6 @@ class HiveTypeIds {
   static const int offlineDownload = 12;
 }
 
-/// SharedPreferences keys (lightweight flags only).
 class PrefKeys {
   PrefKeys._();
 

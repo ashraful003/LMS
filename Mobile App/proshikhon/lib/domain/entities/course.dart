@@ -10,9 +10,6 @@ extension DifficultyX on Difficulty {
   };
 }
 
-/// Static course catalogue data. Learner-specific state (enrolment,
-/// progress) lives in `CourseProgress` so the catalogue can be shared by
-/// every local user.
 class Course extends Equatable {
   const Course({
     required this.id,
@@ -41,14 +38,12 @@ class Course extends Equatable {
   final String id;
   final String title;
 
-  /// Short tagline, e.g. "Build · Ship · Scale".
   final String subtitle;
   final String description;
   final String instructor;
   final String instructorTitle;
   final String categoryId;
 
-  /// Artwork key (or an `assets/...` path) rendered by `CourseThumbnail`.
   final String image;
   final int durationMinutes;
   final Difficulty difficulty;

@@ -15,9 +15,6 @@ import '../../controllers/settings_controller.dart';
 import '../../widgets/handwritten.dart';
 import '../home/widgets/home_header.dart';
 
-/// Change Password: security intro, the three password fields, live
-/// requirements, "Keep me logged in", Cancel / Update and a tip.
-/// Opened from Settings → Account → Change Password.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
 
@@ -167,7 +164,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   }
 }
 
-/// "← Change Password" with the subtitle under the title.
 class _TitleRow extends StatelessWidget {
   const _TitleRow({required this.onBack});
 
@@ -213,7 +209,6 @@ class _TitleRow extends StatelessWidget {
   }
 }
 
-/// Big lock in a soft circle with "Your Security Matters".
 class _SecurityCard extends StatelessWidget {
   const _SecurityCard();
 
@@ -261,7 +256,6 @@ class _SecurityCard extends StatelessWidget {
   }
 }
 
-/// Key icon, "New Password" and its subtitle.
 class _FormHeader extends StatelessWidget {
   const _FormHeader();
 
@@ -303,7 +297,6 @@ class _FormHeader extends StatelessWidget {
   }
 }
 
-/// Live checklist of the four new-password rules.
 class _Requirements extends StatelessWidget {
   const _Requirements({required this.password});
 
@@ -403,7 +396,6 @@ class _Requirements extends StatelessWidget {
   }
 }
 
-/// Devices icon, "Keep me logged in" and a switch (Remember login).
 class _KeepLoggedIn extends StatelessWidget {
   const _KeepLoggedIn({required this.value, required this.onChanged});
 
@@ -456,7 +448,6 @@ class _KeepLoggedIn extends StatelessWidget {
   }
 }
 
-/// Cancel (outlined) and Update Password (filled, save icon).
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.saving,
@@ -521,7 +512,6 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// Light bulb, strong-password tip and "A Safer Brighter Tomorrow".
 class _TipBanner extends StatelessWidget {
   const _TipBanner();
 
@@ -578,7 +568,6 @@ class _TipBanner extends StatelessWidget {
   }
 }
 
-/// White rounded card with a soft border.
 class _Panel extends StatelessWidget {
   const _Panel({required this.child});
 

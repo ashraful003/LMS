@@ -38,7 +38,6 @@ class GetCoursesByCategory {
       _repo.getCoursesByCategory(categoryId);
 }
 
-/// Applies search text, category/difficulty filters and sorting.
 class SearchCourses {
   const SearchCourses(this._repo);
   final CourseRepository _repo;
@@ -48,7 +47,6 @@ class SearchCourses {
     return apply(all, query);
   }
 
-  /// Pure filtering logic, exposed for reuse and testing.
   static List<Course> apply(List<Course> courses, CourseQuery query) {
     final q = query.search.trim().toLowerCase();
     final result = courses.where((c) {

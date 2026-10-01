@@ -30,7 +30,6 @@ export interface CalendarEvent {
   hasAssignee?: boolean;
 }
 
-/** January 2025 events, keyed by day-of-month; the grid computes weekday placement from the real calendar. */
 export const januaryEvents: CalendarEvent[] = [
   { day: 1, type: "Leadership", title: "Leadership", time: "10:00 AM", hasAssignee: true },
   { day: 2, type: "Webinar", title: "Webinar", time: "2:00 PM", hasAssignee: true },

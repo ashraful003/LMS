@@ -10,7 +10,6 @@ extension LessonTypeX on LessonType {
   };
 }
 
-/// A single multiple-choice question inside a quiz lesson.
 class QuizQuestion extends Equatable {
   const QuizQuestion({
     required this.id,
@@ -30,8 +29,6 @@ class QuizQuestion extends Equatable {
   List<Object?> get props => [id, question, options, correctIndex, explanation];
 }
 
-/// A lesson within a course. [section] groups lessons into curriculum
-/// modules.
 class Lesson extends Equatable {
   const Lesson({
     required this.id,

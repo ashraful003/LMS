@@ -5,19 +5,14 @@ import '../entities/course.dart';
 import '../entities/offline_download.dart';
 import '../repositories/offline_repository.dart';
 
-/// Offline storage allowance and simulated download speed.
 abstract final class OfflineLimits {
   static const int quotaMb = 5 * 1024;
 
-  /// Content is bundled on the device, so "downloading" is simulated at a
-  /// realistic mobile speed.
   static const double speedMbPerSecond = 1.5;
 
-  /// Offline package size for a course.
   static int sizeFor(Course course) =>
       math.max(60, course.durationMinutes * 3 + course.lessonCount * 12);
 
-  /// Minutes left for [d] at [speedMbPerSecond] (at least 1 while active).
   static int minutesLeft(OfflineDownload d) {
     final leftMb = d.sizeMb - d.downloadedMb;
     return math.max(1, (leftMb / speedMbPerSecond / 60).ceil());
@@ -28,7 +23,6 @@ class GetDownloads {
   const GetDownloads(this._repo);
   final OfflineRepository _repo;
 
-  /// Newest first.
   Future<List<OfflineDownload>> call(String userId) async {
     final list = await _repo.getDownloads(userId);
     list.sort((a, b) => b.startedAt.compareTo(a.startedAt));
@@ -40,8 +34,6 @@ class StartDownload {
   const StartDownload(this._repo);
   final OfflineRepository _repo;
 
-  /// Starts (or resumes) the offline download of [course]. Returns the
-  /// existing record unchanged if it is already downloaded.
   Future<OfflineDownload> call({
     required String userId,
     required Course course,
@@ -82,8 +74,6 @@ class SaveDownloads {
   Future<void> call(List<OfflineDownload> downloads) =>
       _repo.saveDownloads(downloads);
 
-  /// Moves every running download forward by [elapsed]; pure, for the
-  /// controller's ticker and for tests.
   static List<OfflineDownload> advance(
     List<OfflineDownload> downloads,
     Duration elapsed, {
@@ -115,8 +105,6 @@ class RemoveDownload {
   Future<void> call(String id) => _repo.deleteDownload(id);
 }
 
-/// "Auto-delete watched offline content": finished downloads of courses the
-/// learner has completed.
 abstract final class WatchedDownloads {
   static List<OfflineDownload> select(
     List<OfflineDownload> downloads,

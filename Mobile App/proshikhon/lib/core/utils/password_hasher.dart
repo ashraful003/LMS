@@ -3,10 +3,6 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
-/// Salted SHA-256 hashing for the local demo authentication.
-///
-/// Passwords are never stored in plain text, even though this build has no
-/// backend. Format: `salt$hash`.
 class PasswordHasher {
   PasswordHasher._();
 

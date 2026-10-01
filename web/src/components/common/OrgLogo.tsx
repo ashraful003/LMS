@@ -1,5 +1,20 @@
 import { cn } from "@/lib/utils";
 
+const codeColors: Record<string, string> = {
+  AC: "bg-[#e0f2fe] text-[#0284c7]",
+  GT: "bg-[#dbeafe] text-[#1d4ed8]",
+  IS: "bg-[#ccfbf1] text-[#0f766e]",
+  BL: "bg-[#dbeafe] text-[#1d4ed8]",
+  NL: "bg-[#dcfce7] text-[#15803d]",
+  NS: "bg-[#ede9fe] text-[#6d28d9]",
+  CW: "bg-[#ede9fe] text-[#6d28d9]",
+  AM: "bg-[#e0e7ff] text-[#4338ca]",
+  NG: "bg-[#e0edff] text-[#1d4ed8]",
+  ED: "bg-[#ede9fe] text-[#6d28d9]",
+  HC: "bg-[#dcfce7] text-[#15803d]",
+  SF: "bg-[#fef3c7] text-[#d97706]",
+};
+
 const palette = [
   "bg-blue-100 text-blue-700",
   "bg-amber-100 text-amber-700",
@@ -28,14 +43,14 @@ const sizeStyles = {
   lg: "h-14 w-14 text-lg",
 };
 
-/** Square, colored initials badge for an organization, e.g. "AC" for Acme Corp. */
 export function OrgLogo({ code, name, size = "md", className }: OrgLogoProps) {
+  const tone = codeColors[code.toUpperCase()] ?? palette[hashToIndex(name)];
   return (
     <span
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-lg font-semibold uppercase",
+        "inline-flex flex-none items-center justify-center rounded-full font-bold uppercase",
         sizeStyles[size],
-        palette[hashToIndex(name)],
+        tone,
         className,
       )}
     >

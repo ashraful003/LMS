@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Typography scale. Colours are applied by [AppTheme] per brightness.
 class AppTextStyles {
   AppTextStyles._();
 
-  static const String? fontFamily = null; // platform default (Roboto / SF)
+  static const String? fontFamily = null;
 
   static TextTheme textTheme(Color primary, Color secondary) {
     return TextTheme(

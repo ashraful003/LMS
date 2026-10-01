@@ -5,7 +5,6 @@ import '../../domain/entities/course.dart';
 import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 
-/// Set of bookmarked course ids for the signed-in user.
 class BookmarkController extends AsyncNotifier<Set<String>> {
   @override
   Future<Set<String>> build() async {
@@ -14,8 +13,6 @@ class BookmarkController extends AsyncNotifier<Set<String>> {
     return ref.read(getBookmarkIdsProvider)(userId);
   }
 
-  /// Optimistically toggles a bookmark; rolls back if saving fails.
-  /// Returns the new bookmarked state.
   Future<bool> toggle(String courseId) async {
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) throw const AuthFailure('Please sign in to continue.');
@@ -46,7 +43,6 @@ final bookmarkControllerProvider =
       BookmarkController.new,
     );
 
-/// Whether a single course is bookmarked (rebuilds only that button).
 final isBookmarkedProvider = Provider.family<bool, String>(
   (ref, courseId) => ref.watch(
     bookmarkControllerProvider.select(
@@ -56,7 +52,6 @@ final isBookmarkedProvider = Provider.family<bool, String>(
 );
 
 final bookmarkedCoursesProvider = FutureProvider<List<Course>>((ref) async {
-  // Re-run whenever the bookmark set changes.
   await ref.watch(bookmarkControllerProvider.future);
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return const [];

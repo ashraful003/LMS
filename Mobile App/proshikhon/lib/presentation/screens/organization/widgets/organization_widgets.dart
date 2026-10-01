@@ -4,7 +4,6 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../domain/entities/organization.dart';
 
-/// Maps organization icon keys (stored in Hive) to const icons.
 IconData organizationIcon(String key) => switch (key) {
   'leaf' => Icons.eco_rounded,
   'city' => Icons.location_city_rounded,
@@ -17,7 +16,6 @@ IconData organizationIcon(String key) => switch (key) {
   _ => Icons.apartment_rounded,
 };
 
-/// "Step 1 of 3" with three progress segments.
 class SetupStepIndicator extends StatelessWidget {
   const SetupStepIndicator({
     super.key,
@@ -67,7 +65,6 @@ class SetupStepIndicator extends StatelessWidget {
   }
 }
 
-/// Selectable organization row: logo tile, name, tagline and a radio/check.
 class OrganizationTile extends StatelessWidget {
   const OrganizationTile({
     super.key,
@@ -174,7 +171,6 @@ class OrganizationTile extends StatelessWidget {
   }
 }
 
-/// "Can't find your organization?" card that opens the join-code dialog.
 class CantFindOrganizationCard extends StatelessWidget {
   const CantFindOrganizationCard({super.key, required this.onTap});
 

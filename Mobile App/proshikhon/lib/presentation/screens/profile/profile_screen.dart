@@ -17,8 +17,6 @@ import '../../widgets/app_header.dart';
 import '../../widgets/user_avatar.dart';
 import '../settings/widgets/preference_sheets.dart';
 
-/// Profile: who you are, learning stats, personal info, account shortcuts,
-/// preferences and Log Out. Opened from the header avatar menu.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -172,7 +170,6 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// White bar with a blue "‹" back button and the "Profile" title.
 class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ProfileAppBar();
 
@@ -207,8 +204,6 @@ class _ProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Ringed avatar, name, "role • organization", role pill and a round ›
-/// button that opens Edit Profile.
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({required this.user});
 
@@ -324,7 +319,6 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-/// Soft tinted tile: outlined icon, big number and label.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
@@ -377,7 +371,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// White card: icon + bold title, then rows separated by thin dividers.
 class _Section extends StatelessWidget {
   const _Section({
     required this.icon,
@@ -434,7 +427,6 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Icon, grey label and the value right-aligned.
 class _InfoRow extends StatelessWidget {
   const _InfoRow(this.icon, this.label, this.value);
 
@@ -479,7 +471,6 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Icon, label, optional value and a chevron.
 class _NavRow extends StatelessWidget {
   const _NavRow({
     required this.icon,
@@ -537,7 +528,6 @@ class _NavRow extends StatelessWidget {
   }
 }
 
-/// Full-width light-red "Log Out".
 class _LogoutButton extends StatelessWidget {
   const _LogoutButton({required this.onPressed});
 
@@ -566,7 +556,6 @@ class _LogoutButton extends StatelessWidget {
   }
 }
 
-/// White rounded card with a soft border and shadow.
 class _Panel extends StatelessWidget {
   const _Panel({required this.child, required this.padding});
 

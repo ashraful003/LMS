@@ -2,15 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// Misty landscape for the splash: a learner with a backpack looks down a
-/// winding road towards a city with a flag. Drawn with [CustomPainter].
 class SplashLandscape extends StatelessWidget {
   const SplashLandscape({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Fills the space it is given (so short phones never overflow) but is
-    // capped so the scene doesn't stretch vertically on tall screens.
     return LayoutBuilder(
       builder: (context, c) {
         final height = c.maxHeight.clamp(0.0, c.maxWidth / 1.3);
@@ -54,10 +50,8 @@ class _LandscapePainter extends CustomPainter {
         ..close();
     }
 
-    // Sun
     canvas.drawCircle(p(0.74, 0.30), 0.15 * w, fill(AppColors.mistFar));
 
-    // Far mountains
     canvas.drawPath(
       hill([
         p(0, 0.34),
@@ -71,7 +65,6 @@ class _LandscapePainter extends CustomPainter {
       fill(AppColors.mistFar),
     );
 
-    // City: buildings + flag on the tallest tower
     final building = fill(AppColors.mistNear, 0.85);
     for (final (l, t, r) in [
       (0.58, 0.44, 0.64),
@@ -112,7 +105,6 @@ class _LandscapePainter extends CustomPainter {
       fill(AppColors.splashAccent, 0.8),
     );
 
-    // Middle hills
     canvas.drawPath(
       hill([
         p(0, 0.50),
@@ -126,7 +118,6 @@ class _LandscapePainter extends CustomPainter {
       fill(AppColors.mistMid),
     );
 
-    // Winding road towards the city
     canvas.drawPath(
       Path()
         ..moveTo(p(0.30, 1.0).dx, p(0.30, 1.0).dy)
@@ -163,7 +154,6 @@ class _LandscapePainter extends CustomPainter {
       fill(Colors.white, 0.9),
     );
 
-    // Near hill the learner stands on
     canvas.drawPath(
       hill([
         p(0, 0.74),
@@ -175,7 +165,6 @@ class _LandscapePainter extends CustomPainter {
       fill(AppColors.mistNear),
     );
 
-    // Trees on the far left
     final tree = fill(AppColors.mistDeep, 0.9);
     for (final (x, y, r) in [
       (0.02, 0.70, 0.07),
@@ -186,9 +175,8 @@ class _LandscapePainter extends CustomPainter {
       canvas.drawCircle(p(x, y), r * w, tree);
     }
 
-    // Learner silhouette with backpack
     final body = fill(AppColors.silhouette);
-    canvas.drawCircle(p(0.30, 0.44), 0.028 * w, body); // head
+    canvas.drawCircle(p(0.30, 0.44), 0.028 * w, body);
     canvas.drawRRect(
       RRect.fromLTRBR(
         0.276 * w,
@@ -198,7 +186,7 @@ class _LandscapePainter extends CustomPainter {
         Radius.circular(0.012 * w),
       ),
       body,
-    ); // torso
+    );
     canvas.drawRRect(
       RRect.fromLTRBR(
         0.245 * w,
@@ -208,16 +196,15 @@ class _LandscapePainter extends CustomPainter {
         Radius.circular(0.014 * w),
       ),
       fill(AppColors.mistDeep),
-    ); // backpack
+    );
     final limb = Paint()
       ..color = AppColors.silhouette
       ..strokeWidth = 0.022 * w
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(p(0.29, 0.65), p(0.285, 0.80), limb); // legs
+    canvas.drawLine(p(0.29, 0.65), p(0.285, 0.80), limb);
     canvas.drawLine(p(0.318, 0.65), p(0.322, 0.80), limb);
-    canvas.drawLine(p(0.326, 0.51), p(0.338, 0.62), limb); // arm
+    canvas.drawLine(p(0.326, 0.51), p(0.338, 0.62), limb);
 
-    // Fade the bottom into the background.
     canvas.drawRect(
       Offset.zero & size,
       Paint()

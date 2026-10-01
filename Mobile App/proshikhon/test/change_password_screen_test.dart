@@ -20,10 +20,10 @@ void main() {
   setUpAll(loadRoboto);
 
   test('new password needs length, uppercase, number and special char', () {
-    expect(Validators.newPassword('Password1'), isNotNull); // no special
-    expect(Validators.newPassword('password1!'), isNotNull); // no upper
-    expect(Validators.newPassword('Password!'), isNotNull); // no number
-    expect(Validators.newPassword('Pa1!'), isNotNull); // too short
+    expect(Validators.newPassword('Password1'), isNotNull);
+    expect(Validators.newPassword('password1!'), isNotNull);
+    expect(Validators.newPassword('Password!'), isNotNull);
+    expect(Validators.newPassword('Pa1!'), isNotNull);
     expect(Validators.newPassword('Password1!'), isNull);
   });
 
@@ -61,7 +61,6 @@ void main() {
       ]) {
         expect(find.text(label), findsWidgets, reason: label);
       }
-      // Three rules met, the special character one isn't.
       expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
       expect(tester.takeException(), isNull);
     });

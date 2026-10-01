@@ -2,8 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_constants.dart';
 
-/// Thin typed wrapper over SharedPreferences for lightweight flags only.
-/// Structured data belongs in Hive.
 class PreferencesDataSource {
   PreferencesDataSource(this._prefs);
 

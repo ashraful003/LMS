@@ -23,8 +23,6 @@ import '../../widgets/course_visuals.dart';
 import '../../widgets/handwritten.dart';
 import '../home/widgets/home_header.dart';
 
-/// Progress tab: overall stats for a period, weekly activity, streak,
-/// course progress, achievements and a motivation banner.
 class ProgressScreen extends ConsumerStatefulWidget {
   const ProgressScreen({super.key});
 
@@ -189,7 +187,6 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
   }
 }
 
-/// "📅 This Month ⌄" dropdown.
 class _PeriodMenu extends StatelessWidget {
   const _PeriodMenu({required this.value, required this.onChanged});
 
@@ -235,7 +232,6 @@ class _PeriodMenu extends StatelessWidget {
   }
 }
 
-/// Ring with overall % and four period stats.
 class _OverallCard extends StatelessWidget {
   const _OverallCard({
     required this.summary,
@@ -267,7 +263,6 @@ class _OverallCard extends StatelessWidget {
         ? hours.toStringAsFixed(0)
         : hours.toStringAsFixed(1);
 
-    // (icon, value, unit after the value, label)
     final tiles = <(IconData, String, String?, String)>[
       (
         Icons.menu_book_rounded,
@@ -312,8 +307,6 @@ class _OverallCard extends StatelessWidget {
       ),
     );
 
-    // Standard stat tile: icon badge, bold value (+ unit) and a label that
-    // wraps onto a second line instead of being cut off.
     Widget tile((IconData, String, String?, String) t) => Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xs,
@@ -382,7 +375,6 @@ class _OverallCard extends StatelessWidget {
       ),
     );
 
-    // Tiles in a row share the height of the taller one.
     Widget grid() => Column(
       children: [
         for (var r = 0; r < 2; r++) ...[
@@ -437,7 +429,6 @@ class _OverallCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          // Side by side on wide phones; ring above the stats otherwise.
           LayoutBuilder(
             builder: (context, c) => c.maxWidth >= 520
                 ? Row(
@@ -466,7 +457,6 @@ class _OverallCard extends StatelessWidget {
   }
 }
 
-/// Weekly bar chart and the streak card, side by side when there's room.
 class _ActivityAndStreak extends StatelessWidget {
   const _ActivityAndStreak({
     required this.activity,
@@ -510,7 +500,6 @@ class _ActivityAndStreak extends StatelessWidget {
   }
 }
 
-/// "45m" / "1h" / "1h 5m".
 String _minutesLabel(int minutes) {
   if (minutes < 60) return '${minutes}m';
   final m = minutes % 60;
@@ -772,7 +761,6 @@ class _StreakCard extends StatelessWidget {
   }
 }
 
-/// Filled blue check for a learning day; outline otherwise.
 class _DayDot extends StatelessWidget {
   const _DayDot({required this.active, required this.future});
 
@@ -848,7 +836,6 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// The three most recently studied courses.
 class _CourseProgressList extends StatelessWidget {
   const _CourseProgressList({required this.summary});
 
@@ -1036,7 +1023,6 @@ class _CourseRow extends StatelessWidget {
   }
 }
 
-/// Four medals with their titles and what earned them.
 class _Achievements extends StatelessWidget {
   const _Achievements({required this.items});
   final List<Achievement> items;
@@ -1099,8 +1085,6 @@ class _Achievements extends StatelessWidget {
 
 enum _MedalShape { circle, shield, hexagon }
 
-/// Badge art: gold star circle, blue book shield, green leaf shield, purple
-/// people hexagon. Locked badges are grey with a lock.
 class _Medal extends StatelessWidget {
   const _Medal({required this.id, required this.unlocked, this.size = 58});
 
@@ -1194,7 +1178,6 @@ class _MedalPainter extends CustomPainter {
     canvas
       ..drawShadow(outer, colors.last.withValues(alpha: 0.5), 3, false)
       ..drawPath(outer, Paint()..color = colors.last);
-    // Inner face, slightly inset, with a light-to-dark gradient.
     final inset = size.width * 0.08;
     canvas.save();
     canvas.translate(inset, inset);
@@ -1216,7 +1199,6 @@ class _MedalPainter extends CustomPainter {
       old.shape != shape || old.colors != colors;
 }
 
-/// Trophy, "Small steps create big changes." and a handwritten note.
 class _MotivationBanner extends StatelessWidget {
   const _MotivationBanner();
 
@@ -1267,7 +1249,6 @@ class _MotivationBanner extends StatelessWidget {
   }
 }
 
-/// White rounded card with a soft border.
 class _Panel extends StatelessWidget {
   const _Panel({
     required this.child,

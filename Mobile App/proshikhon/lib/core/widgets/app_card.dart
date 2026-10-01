@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_palette.dart';
 
-/// Rounded surface with a hairline border and soft shadow.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,

@@ -19,11 +19,6 @@ export interface TrainingNavItem {
   icon: LucideIcon;
 }
 
-/**
- * Sidebar nav for the "Manage Training Programs" screen family (dark sidebar skin).
- * Items without a dedicated route yet point at `/training-programs` (this hub)
- * rather than a dead link, since only Screen 3 itself was part of the reference set.
- */
 export const trainingNav: TrainingNavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Training Programs", href: "/training-programs", icon: GraduationCap },

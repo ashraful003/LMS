@@ -18,15 +18,11 @@ import '../../providers/course_providers.dart';
 import '../../widgets/app_header.dart';
 import '../learning/widgets/keep_going_banner.dart';
 
-/// Shown right after a quiz is submitted: celebration banner, score, next
-/// steps and a "Continue Learning" button.
 class QuizResultScreen extends ConsumerWidget {
   const QuizResultScreen({super.key, required this.result});
 
   final QuizResult result;
 
-  /// Leaves the quiz: pops this page and replaces the quiz lesson page
-  /// underneath with [lesson] (or the course page when there is none).
   void _goTo(BuildContext context, Lesson? lesson) {
     final router = GoRouter.of(context);
     if (result.courseCompleted) {
@@ -50,7 +46,6 @@ class QuizResultScreen extends ConsumerWidget {
     final nextLesson = index >= 0 && index + 1 < lessons.length
         ? lessons[index + 1]
         : null;
-    // First lesson of the next section, if any.
     final nextModule = quiz == null
         ? null
         : lessons
@@ -137,8 +132,6 @@ class QuizResultScreen extends ConsumerWidget {
   }
 }
 
-/// "Quiz Completed · Great Job!" with the celebrating student. The card
-/// stays light in dark mode because the artwork has its background baked in.
 class _HeroBanner extends StatelessWidget {
   const _HeroBanner({required this.passed});
 
@@ -168,7 +161,6 @@ class _HeroBanner extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 width: _artWidth * s,
-                // Fade the left edge into the card.
                 child: ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (rect) => const LinearGradient(
@@ -242,7 +234,6 @@ class _HeroBanner extends StatelessWidget {
   }
 }
 
-/// Ring with "8/10 Correct Answers", three stat tiles and a verdict banner.
 class _ScoreCard extends StatelessWidget {
   const _ScoreCard({required this.result});
 
@@ -373,7 +364,6 @@ class _StatTile extends StatelessWidget {
   final String value;
   final String label;
 
-  /// Time uses a plain icon in a ring rather than a filled circle.
   final bool outlinedIcon;
 
   @override
@@ -430,7 +420,6 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-/// "Next Steps": review answers, retake (if failed) and next module.
 class _NextSteps extends StatelessWidget {
   const _NextSteps({
     required this.passed,

@@ -4,8 +4,6 @@ import '../../core/constants/app_constants.dart';
 import '../../domain/entities/app_settings.dart';
 import 'hive_fields.dart';
 
-/// Hive model for the structured [LearningPreferences] part of the
-/// settings. Lightweight flags stay in SharedPreferences.
 class AppSettingsModel extends LearningPreferences {
   const AppSettingsModel({
     super.autoPlayNextLesson,

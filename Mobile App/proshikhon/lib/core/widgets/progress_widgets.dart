@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_palette.dart';
 
-/// Rounded linear progress bar.
 class AppProgressBar extends StatelessWidget {
   const AppProgressBar({
     super.key,
@@ -45,7 +44,6 @@ class AppProgressBar extends StatelessWidget {
   }
 }
 
-/// Circular progress ring with centred content.
 class ProgressRing extends StatelessWidget {
   const ProgressRing({
     super.key,
@@ -62,7 +60,6 @@ class ProgressRing extends StatelessWidget {
   final double strokeWidth;
   final Color? color;
 
-  /// Defaults to the soft primary tint.
   final Color? trackColor;
   final Widget? child;
 
@@ -121,7 +118,6 @@ class _RingPainter extends CustomPainter {
       old.value != value || old.color != color || old.track != track;
 }
 
-/// Row of segments, e.g. "1 of 5 modules completed".
 class SegmentedProgress extends StatelessWidget {
   const SegmentedProgress({
     super.key,

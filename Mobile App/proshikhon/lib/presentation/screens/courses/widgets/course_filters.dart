@@ -9,7 +9,6 @@ import '../../../../domain/entities/course_query.dart';
 import '../../../controllers/course_query_controller.dart';
 import '../../../providers/course_providers.dart';
 
-/// "All · IT & Software · Mobile …" filter chips.
 class CategoryFilterChips extends ConsumerWidget {
   const CategoryFilterChips({super.key});
 
@@ -140,7 +139,6 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Opens a bottom sheet to choose the sort order.
 class SortButton extends StatelessWidget {
   const SortButton({super.key, required this.value, required this.onChanged});
 

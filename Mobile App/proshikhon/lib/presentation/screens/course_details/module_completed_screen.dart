@@ -16,8 +16,6 @@ import '../../widgets/course_visuals.dart';
 import '../../widgets/app_header.dart';
 import 'widgets/completion_view.dart';
 
-/// Celebration after the last lesson of a module (section) when the course
-/// still has more modules. [module] is 1-based.
 class ModuleCompletedScreen extends ConsumerWidget {
   const ModuleCompletedScreen({
     super.key,
@@ -63,7 +61,6 @@ class _ModuleCompletedView extends ConsumerWidget {
   final List<Lesson> lessons;
   final int module;
 
-  /// "Fire Safety Training" → "Fire Safety Champion".
   String get _champion {
     final topic = course.title
         .replaceAll(RegExp(r'\s+(Training|Course|Masterclass)$'), '')
@@ -77,7 +74,6 @@ class _ModuleCompletedView extends ConsumerWidget {
     final certificate = ref.watch(certificateForCourseProvider(course.id));
     final art = CourseVisuals.artFor(course.image);
 
-    // Modules are the course's sections, in curriculum order.
     final sections = <String>[];
     for (final l in lessons) {
       if (!sections.contains(l.section)) sections.add(l.section);

@@ -91,7 +91,6 @@ Future<void> _showOptions<T>({
   );
 }
 
-/// Confirmation dialog helper. Returns true when confirmed.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,

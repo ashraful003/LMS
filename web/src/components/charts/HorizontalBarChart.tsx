@@ -6,7 +6,6 @@ interface HorizontalBarChartProps {
   formatValue?: (value: number) => string;
 }
 
-/** Simple horizontal bar chart with a shared 0..max axis, e.g. department comparisons. */
 export function HorizontalBarChart({ data, max = 100, color = "#3b82f6", hideAxis = false, formatValue }: HorizontalBarChartProps) {
   const axisTicks = [0, max * 0.25, max * 0.5, max * 0.75, max];
   const valueLabel = (v: number) => (formatValue ? formatValue(v) : `${v}%`);

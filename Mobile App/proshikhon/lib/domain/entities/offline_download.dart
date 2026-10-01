@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// A course saved (or being saved) for offline learning.
 class OfflineDownload extends Equatable {
   const OfflineDownload({
     required this.id,
@@ -14,15 +13,12 @@ class OfflineDownload extends Equatable {
     this.lastOpenedAt,
   });
 
-  /// `"<userId>_<courseId>"` — one download per course per learner.
   final String id;
   final String userId;
   final String courseId;
 
-  /// Total size of the offline package.
   final int sizeMb;
 
-  /// 0–1.
   final double progress;
   final bool paused;
   final DateTime startedAt;

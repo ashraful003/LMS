@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// Flat illustration of a learner relaxing on a beanbag with a tablet,
-/// next to a potted plant. Drawn in code (no image assets). Paints into a
-/// square; coordinates are fractions of that square.
 class LearnerIllustration extends StatelessWidget {
   const LearnerIllustration({super.key});
 
@@ -53,10 +50,8 @@ class _LearnerPainter extends CustomPainter {
       return path;
     }
 
-    // Floor shadow
     oval(p(0.5, 0.94), 0.86, 0.07, fill(const Color(0x14000000)));
 
-    // Plant: leaves behind the pot
     final leafBase = p(0.11, 0.74);
     for (final (angle, color) in [
       (-0.75, AppColors.leaf),
@@ -84,7 +79,6 @@ class _LearnerPainter extends CustomPainter {
         )
         ..restore();
     }
-    // Pot
     final pot = RRect.fromLTRBR(
       0.02 * s,
       0.73 * s,
@@ -96,7 +90,6 @@ class _LearnerPainter extends CustomPainter {
       ..drawRRect(pot.shift(Offset(0, 0.01 * s)), fill(const Color(0x1A0B1B4D)))
       ..drawRRect(pot, fill(Colors.white));
 
-    // Beanbag: back hump + seat
     final bagShader = const LinearGradient(
       colors: [AppColors.beanbagLight, AppColors.beanbagDark],
       begin: Alignment.topLeft,
@@ -105,14 +98,12 @@ class _LearnerPainter extends CustomPainter {
     oval(p(0.40, 0.62), 0.46, 0.44, Paint()..shader = bagShader);
     oval(p(0.52, 0.80), 0.72, 0.28, Paint()..shader = bagShader);
 
-    // Back leg (bent, resting on the bag)
     canvas.drawPath(
       limb([p(0.45, 0.70), p(0.62, 0.68), p(0.66, 0.86)]),
       stroke(AppColors.jeans, 0.085),
     );
     oval(p(0.70, 0.885), 0.12, 0.05, fill(Colors.white), 0.05);
 
-    // Torso
     canvas
       ..save()
       ..translate(0.41 * s, 0.55 * s)
@@ -130,13 +121,11 @@ class _LearnerPainter extends CustomPainter {
       )
       ..restore();
 
-    // Back arm (holding the tablet)
     canvas.drawPath(
       limb([p(0.34, 0.47), p(0.44, 0.61), p(0.58, 0.55)]),
       stroke(AppColors.sweaterShade, 0.07),
     );
 
-    // Front leg (crossed over)
     canvas.drawPath(
       limb([p(0.43, 0.65), p(0.66, 0.57), p(0.80, 0.72)]),
       stroke(AppColors.jeans, 0.09),
@@ -148,7 +137,6 @@ class _LearnerPainter extends CustomPainter {
       stroke(const Color(0xFFD5DCEA), 0.008),
     );
 
-    // Neck, head, hair and face
     canvas.drawRect(
       Rect.fromCenter(
         center: p(0.43, 0.395),
@@ -176,7 +164,6 @@ class _LearnerPainter extends CustomPainter {
         stroke(AppColors.skinShade.withValues(alpha: 0.9), 0.008),
       );
 
-    // Tablet
     canvas
       ..save()
       ..translate(0.63 * s, 0.47 * s)
@@ -205,7 +192,6 @@ class _LearnerPainter extends CustomPainter {
       )
       ..restore();
 
-    // Front arm reaching to tap the screen, and hands
     canvas.drawPath(
       limb([p(0.49, 0.45), p(0.53, 0.56), p(0.61, 0.47)]),
       stroke(AppColors.sweater, 0.07),

@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 
-/// Code-drawn hero illustration: a large gradient disc with a main symbol
-/// and small floating icon chips orbiting it. Used where the design calls
-/// for 3D artwork, keeping the app free of remote/bundled images.
 class HeroIllustration extends StatelessWidget {
   const HeroIllustration({
     super.key,

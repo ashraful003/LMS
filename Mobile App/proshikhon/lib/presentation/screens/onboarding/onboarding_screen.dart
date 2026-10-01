@@ -17,9 +17,6 @@ import '../../providers/usecase_providers.dart';
 import '../settings/widgets/preference_sheets.dart';
 import 'widgets/onboarding_page.dart';
 
-/// Swipeable onboarding. Slides auto-advance; "Get Started" leads to
-/// registration and "I already have an account" to login. Completion is
-/// saved in SharedPreferences via the `CompleteOnboarding` use case.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -195,11 +192,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ),
               SizedBox(height: small ? AppSpacing.md : AppSpacing.xl),
-              // The slider spans the full screen width so slides move edge
-              // to edge; each slide applies its own side padding.
               Expanded(
                 child: NotificationListener<ScrollStartNotification>(
-                  // Restart the auto-play timer when the user swipes.
                   onNotification: (n) {
                     if (n.dragDetails != null) _startAutoPlay();
                     return false;
@@ -246,7 +240,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// Side padding + max width (for tablets) applied to each row and slide.
 class _Padded extends StatelessWidget {
   const _Padded({required this.small, required this.child});
 
@@ -300,7 +293,6 @@ class _Dots extends StatelessWidget {
   }
 }
 
-/// "🌐 English ⌄" — opens the language sheet (saved in SharedPreferences).
 class _LanguageButton extends ConsumerWidget {
   const _LanguageButton();
 

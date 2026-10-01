@@ -18,7 +18,7 @@ export const skillColumns = ["Leadership", "Communication", "Technical Skills", 
 export interface CompetencyRow {
   id: string;
   department: string;
-  levels: SkillLevel[]; // one per skillColumns entry
+  levels: SkillLevel[];
   avgScore: number;
 }
 
@@ -97,7 +97,6 @@ export const competencyTrendSeries: LineSeries[] = [
     id: "avg-competency-score",
     label: "Avg Competency Score",
     color: "#3b82f6",
-    // Plotted on the shared 0–100 axis (score * 20) but labeled with the real 0–5 score.
     values: competencyScores.map((s) => s * 20),
     showValues: true,
     displayLabels: competencyScores.map((s) => s.toFixed(1)),

@@ -16,7 +16,6 @@ interface StatTileCardProps {
   iconTone?: StatusTone;
   label: string;
   value: string;
-  /** Custom bottom content: a plain caption, a tone-colored note, or a progress bar. */
   children?: ReactNode;
 }
 

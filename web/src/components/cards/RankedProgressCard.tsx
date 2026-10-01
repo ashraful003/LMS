@@ -7,7 +7,6 @@ export interface RankedProgressItem {
   label: string;
   sublabel?: string;
   percent: number;
-  /** Overrides the default blue bar, e.g. red/amber for at-risk items. */
   tone?: StatusTone;
 }
 
@@ -16,7 +15,6 @@ interface RankedProgressCardProps {
   items: RankedProgressItem[];
   rowLabel?: string;
   columnLabel?: string;
-  /** Plain description line under the title, instead of the rowLabel/columnLabel column headers. */
   description?: string;
 }
 

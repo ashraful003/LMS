@@ -14,7 +14,6 @@ import '../../domain/usecases/progress_usecases.dart';
 import '../../domain/usecases/settings_usecases.dart';
 import 'repository_providers.dart';
 
-// Auth
 final restoreSessionProvider = Provider(
   (ref) => RestoreSession(ref.watch(authRepositoryProvider)),
 );
@@ -55,7 +54,6 @@ final getLastLoginIdentifierProvider = Provider(
   (ref) => GetLastLoginIdentifier(ref.watch(authRepositoryProvider)),
 );
 
-// Organizations (first-time setup)
 final getOrganizationsProvider = Provider(
   (ref) => GetOrganizations(ref.watch(organizationRepositoryProvider)),
 );
@@ -69,7 +67,6 @@ final joinOrganizationProvider = Provider(
   ),
 );
 
-// Community
 final getDiscussionsProvider = Provider(
   (ref) => GetDiscussions(ref.watch(communityRepositoryProvider)),
 );
@@ -80,7 +77,6 @@ final togglePostLikeProvider = Provider(
   (ref) => TogglePostLike(ref.watch(communityRepositoryProvider)),
 );
 
-// Catalogue
 final getCoursesProvider = Provider(
   (ref) => GetCourses(ref.watch(courseRepositoryProvider)),
 );
@@ -106,7 +102,6 @@ final getCategoryByIdProvider = Provider(
   (ref) => GetCategoryById(ref.watch(categoryRepositoryProvider)),
 );
 
-// Bookmarks
 final getBookmarkIdsProvider = Provider(
   (ref) => GetBookmarkIds(ref.watch(bookmarkRepositoryProvider)),
 );
@@ -123,7 +118,6 @@ final removeBookmarkProvider = Provider(
   (ref) => RemoveBookmark(ref.watch(bookmarkRepositoryProvider)),
 );
 
-// Progress
 final getCourseProgressProvider = Provider(
   (ref) => GetCourseProgress(ref.watch(progressRepositoryProvider)),
 );
@@ -163,7 +157,6 @@ final getLearningSummaryProvider = Provider(
   ),
 );
 
-// Notifications
 final getNotificationsProvider = Provider(
   (ref) => GetNotifications(ref.watch(notificationRepositoryProvider)),
 );
@@ -177,7 +170,6 @@ final deleteNotificationProvider = Provider(
   (ref) => DeleteNotification(ref.watch(notificationRepositoryProvider)),
 );
 
-// Certificates
 final getCertificatesProvider = Provider(
   (ref) => GetCertificates(ref.watch(certificateRepositoryProvider)),
 );
@@ -191,7 +183,6 @@ final recordCertificateActionProvider = Provider(
   (ref) => RecordCertificateAction(ref.watch(certificateRepositoryProvider)),
 );
 
-// Dashboard
 final getDashboardDataProvider = Provider(
   (ref) => GetDashboardData(
     getCourses: ref.watch(getCoursesProvider),
@@ -201,7 +192,6 @@ final getDashboardDataProvider = Provider(
   ),
 );
 
-// Settings / app
 final getSettingsProvider = Provider(
   (ref) => GetSettings(ref.watch(settingsRepositoryProvider)),
 );
@@ -221,7 +211,6 @@ final clearLocalDataProvider = Provider(
   (ref) => ClearLocalData(ref.watch(settingsRepositoryProvider)),
 );
 
-// Offline downloads
 final getDownloadsProvider = Provider(
   (ref) => GetDownloads(ref.watch(offlineRepositoryProvider)),
 );
@@ -235,7 +224,6 @@ final removeDownloadProvider = Provider(
   (ref) => RemoveDownload(ref.watch(offlineRepositoryProvider)),
 );
 
-// Learning activity (daily minutes, streak)
 final getLearningActivityProvider = Provider(
   (ref) => GetLearningActivity(ref.watch(activityRepositoryProvider)),
 );

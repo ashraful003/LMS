@@ -7,7 +7,6 @@ import '../../domain/entities/lesson.dart';
 
 enum LessonTileState { completed, current, available }
 
-/// Curriculum row: number, title, type/duration and a status icon.
 class LessonTile extends StatelessWidget {
   const LessonTile({
     super.key,
@@ -23,7 +22,6 @@ class LessonTile extends StatelessWidget {
   final LessonTileState state;
   final VoidCallback? onTap;
 
-  /// Highlights the lesson currently open in the lesson screen.
   final bool isPlaying;
 
   IconData get _typeIcon => switch (lesson.type) {

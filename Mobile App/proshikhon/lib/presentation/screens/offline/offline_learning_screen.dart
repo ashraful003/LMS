@@ -37,8 +37,6 @@ extension on _Sort {
   };
 }
 
-/// "Offline Learning": storage, active downloads and downloaded courses.
-/// Opened from Home → Downloads.
 class OfflineLearningScreen extends ConsumerStatefulWidget {
   const OfflineLearningScreen({super.key});
 
@@ -309,7 +307,6 @@ class _OfflineLearningScreenState extends ConsumerState<OfflineLearningScreen> {
   }
 }
 
-/// All · Downloading (n) · Completed (n) pills.
 class _Tabs extends StatelessWidget {
   const _Tabs({
     required this.selected,
@@ -373,7 +370,6 @@ class _Tabs extends StatelessWidget {
   }
 }
 
-/// Database icon, "2.4 GB used of 5 GB", bar and Manage Storage.
 class _StorageCard extends ConsumerWidget {
   const _StorageCard({required this.onManage});
 
@@ -473,10 +469,8 @@ class _StorageCard extends ConsumerWidget {
   }
 }
 
-/// Wide enough for single-line button labels, as in the design.
 bool _roomy(BuildContext context) => MediaQuery.sizeOf(context).width >= 400;
 
-/// "2.4 GB" from megabytes.
 String _gb(int mb) {
   final gb = mb / 1024;
   if (gb >= 1) {
@@ -554,8 +548,6 @@ class _HeaderAction extends StatelessWidget {
   }
 }
 
-/// Thumbnail, title, current module, size / time left, bar, ring,
-/// pause/resume and a menu.
 class _ActiveTile extends ConsumerWidget {
   const _ActiveTile({
     required this.download,
@@ -586,8 +578,6 @@ class _ActiveTile extends ConsumerWidget {
         0,
         AppSpacing.sm,
       ),
-      // Single-row design; on narrow phones every part scales down together
-      // (never below 78%) so nothing overflows.
       child: LayoutBuilder(
         builder: (context, c) {
           final s = (c.maxWidth / 400).clamp(0.78, 1.0);
@@ -701,7 +691,6 @@ class _ActiveTile extends ConsumerWidget {
     );
   }
 
-  /// The module (section) being downloaded and its lesson count.
   static (int?, int) _currentModule(List<Lesson>? lessons, double progress) {
     if (lessons == null || lessons.isEmpty) return (null, 0);
     final sections = <String>[];
@@ -717,7 +706,6 @@ class _ActiveTile extends ConsumerWidget {
   }
 }
 
-/// Thumbnail, title, lessons · size, Downloaded pill, last opened, Open.
 class _DownloadedTile extends StatelessWidget {
   const _DownloadedTile({
     required this.download,
@@ -743,8 +731,6 @@ class _DownloadedTile extends StatelessWidget {
         0,
         AppSpacing.sm,
       ),
-      // Always the single-row design; on narrow phones every part scales
-      // down together (never below 78%) so nothing overflows.
       child: LayoutBuilder(
         builder: (context, c) {
           final s = (c.maxWidth / 400).clamp(0.78, 1.0);
@@ -836,7 +822,6 @@ class _DownloadedTile extends StatelessWidget {
   }
 }
 
-/// Soft green "✓ Downloaded" tag with a filled check circle.
 class _DownloadedBadge extends StatelessWidget {
   const _DownloadedBadge({required this.scale});
 
@@ -941,7 +926,6 @@ class _EmptyNote extends StatelessWidget {
   }
 }
 
-/// Shield, access note and a handwritten "Learn Today Anywhere".
 class _AccessBanner extends StatelessWidget {
   const _AccessBanner();
 
@@ -992,7 +976,6 @@ class _AccessBanner extends StatelessWidget {
   }
 }
 
-/// Dashed-feel "+ Download More Courses" entry that opens the picker.
 class _AddDownloadsTile extends StatelessWidget {
   const _AddDownloadsTile({required this.onTap});
 
@@ -1052,7 +1035,6 @@ class _AddDownloadsTile extends StatelessWidget {
   }
 }
 
-/// Enrolled courses that aren't saved yet, each with a Download button.
 class _AddDownloadsSheet extends ConsumerWidget {
   const _AddDownloadsSheet();
 
@@ -1186,7 +1168,6 @@ class _AddDownloadsSheet extends ConsumerWidget {
   }
 }
 
-/// Every download with its size and a Remove button, plus Remove All.
 class _ManageStorageSheet extends ConsumerWidget {
   const _ManageStorageSheet({required this.courses});
 
@@ -1279,7 +1260,6 @@ class _ManageStorageSheet extends ConsumerWidget {
   }
 }
 
-/// White rounded card with a soft border.
 class _Panel extends StatelessWidget {
   const _Panel({
     required this.child,

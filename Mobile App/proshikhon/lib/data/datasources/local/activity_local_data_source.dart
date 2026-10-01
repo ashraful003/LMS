@@ -1,7 +1,6 @@
 import '../../../core/errors/exceptions.dart';
 import 'hive_database.dart';
 
-/// Seconds learned per day (`activityBox`), keyed `"<userId>|yyyy-mm-dd"`.
 class ActivityLocalDataSource {
   ActivityLocalDataSource(this._db);
 
@@ -12,7 +11,6 @@ class ActivityLocalDataSource {
       '${day.month.toString().padLeft(2, '0')}-'
       '${day.day.toString().padLeft(2, '0')}';
 
-  /// Every logged day for [userId].
   Map<DateTime, int> forUser(String userId) {
     final prefix = '$userId|';
     final result = <DateTime, int>{};

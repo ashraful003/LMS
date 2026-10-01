@@ -7,7 +7,7 @@ import 'package:proshikhon/domain/entities/learning_summary.dart';
 import 'package:proshikhon/domain/entities/period_stats.dart';
 
 void main() {
-  final now = DateTime(2026, 9, 24, 12); // Thursday
+  final now = DateTime(2026, 9, 24, 12);
   final courses = DummyData.catalog().courses;
 
   EnrolledCourse enrolled(
@@ -34,18 +34,14 @@ void main() {
   final summary = LearningSummary(
     certificatesCount: 2,
     enrolled: [
-      // Finished this week (100% but no completion date).
       enrolled(0, done: 4, accessed: DateTime(2026, 9, 22)),
-      // Finished earlier this month.
       enrolled(
         1,
         done: 4,
         accessed: DateTime(2026, 9, 5),
         completedAt: DateTime(2026, 9, 5),
       ),
-      // Studied this week.
       enrolled(2, done: 1, accessed: DateTime(2026, 9, 23)),
-      // Last opened in August.
       enrolled(3, done: 2, accessed: DateTime(2026, 8, 10), seconds: 7200),
     ],
   );

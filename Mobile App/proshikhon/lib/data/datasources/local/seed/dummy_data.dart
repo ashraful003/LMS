@@ -7,7 +7,6 @@ import '../../../models/lesson_model.dart';
 import '../../../models/notification_model.dart';
 import 'catalog_seed.dart';
 
-/// Builds Hive models from the seed catalogue.
 class DummyData {
   DummyData._();
 
@@ -207,7 +206,6 @@ class DummyData {
         'partner.';
   }
 
-  /// Welcome notifications inserted the first time a user signs in.
   static List<NotificationModel> notificationsFor(String userId) {
     final now = DateTime.now();
     NotificationModel n(

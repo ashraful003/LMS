@@ -11,8 +11,6 @@ import '../datasources/local/auth_local_data_source.dart';
 import '../datasources/local/preferences_data_source.dart';
 import '../models/user_model.dart';
 
-/// Local authentication: users live in Hive, the session flag and current
-/// user id in SharedPreferences.
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this._local, this._prefs);
 
@@ -83,8 +81,6 @@ class AuthRepositoryImpl implements AuthRepository {
       avatarColorIndex: Random().nextInt(6),
     );
     await _local.saveUser(user);
-    // No session here: the user signs in manually after registering. The
-    // email is remembered so the login form is pre-filled.
     await _prefs.setLastLoginIdentifier(email);
     return user;
   });
@@ -143,7 +139,6 @@ class AuthRepositoryImpl implements AuthRepository {
         'This phone number is used by another account.',
       );
     }
-    // Never let a profile edit overwrite the stored password hash.
     final model = UserModel.fromEntity(
       user.copyWith(passwordHash: existing.passwordHash),
     );

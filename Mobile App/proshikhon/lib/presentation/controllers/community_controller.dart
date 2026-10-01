@@ -6,7 +6,6 @@ import '../../domain/usecases/community_usecases.dart';
 import '../providers/usecase_providers.dart';
 import 'auth_controller.dart';
 
-/// All discussions (newest first), with like and ask-question commands.
 class CommunityController extends AsyncNotifier<List<DiscussionPost>> {
   @override
   Future<List<DiscussionPost>> build() => ref.read(getDiscussionsProvider)();
@@ -43,7 +42,6 @@ final communityControllerProvider =
       CommunityController.new,
     );
 
-/// Tab, search text, sort order and topic for the Community list.
 class CommunityFilters {
   const CommunityFilters({
     this.filter = DiscussionFilter.all,
@@ -56,10 +54,8 @@ class CommunityFilters {
   final String query;
   final DiscussionSort sort;
 
-  /// Only posts with this tag; null shows every topic.
   final String? tag;
 
-  /// Whether the filter sheet has anything other than the defaults.
   bool get isCustomised => sort != DiscussionSort.newest || tag != null;
 
   CommunityFilters copyWith({
@@ -95,13 +91,11 @@ final communityFilterProvider =
       CommunityFilterController.new,
     );
 
-/// Every topic used by a post, for the filter sheet.
 final communityTagsProvider = Provider<List<String>>((ref) {
   final posts = ref.watch(communityControllerProvider).value ?? const [];
   return {for (final p in posts) ...p.tags}.toList()..sort();
 });
 
-/// Posts visible for the current tab and search.
 final visiblePostsProvider = Provider<AsyncValue<List<DiscussionPost>>>((ref) {
   final f = ref.watch(communityFilterProvider);
   final userId = ref.watch(currentUserIdProvider) ?? '';

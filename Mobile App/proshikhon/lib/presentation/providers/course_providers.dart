@@ -19,7 +19,6 @@ final coursesProvider = FutureProvider<List<Course>>(
   (ref) => ref.watch(getCoursesProvider)(),
 );
 
-/// Number of courses per category id.
 final categoryCourseCountProvider = FutureProvider<Map<String, int>>((
   ref,
 ) async {
@@ -47,8 +46,6 @@ final lessonByIdProvider = FutureProvider.family<Lesson, String>(
   (ref, lessonId) => ref.watch(getLessonByIdProvider)(lessonId),
 );
 
-/// Courses tab results. Filters the cached catalogue in memory, so typing
-/// in the search box never re-reads Hive.
 final filteredCoursesProvider = FutureProvider<List<Course>>((ref) async {
   final query = ref.watch(courseQueryProvider);
   final courses = await ref.watch(coursesProvider.future);

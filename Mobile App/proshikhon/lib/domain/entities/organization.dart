@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-/// A company or institution a learner belongs to.
 class Organization extends Equatable {
   const Organization({
     required this.id,
@@ -16,13 +15,10 @@ class Organization extends Equatable {
   final String name;
   final String tagline;
 
-  /// Join code an admin can share (e.g. "DESHIT"); matched case-insensitively.
   final String code;
 
-  /// Key into the presentation icon catalogue.
   final String iconKey;
 
-  /// ARGB accent colour for the logo tile.
   final int colorValue;
   final int order;
 

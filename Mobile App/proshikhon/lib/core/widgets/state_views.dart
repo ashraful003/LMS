@@ -6,7 +6,6 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_palette.dart';
 import 'app_button.dart';
 
-/// Centered spinner with optional message.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
 
@@ -36,7 +35,6 @@ class LoadingView extends StatelessWidget {
   }
 }
 
-/// Friendly empty state with icon, title, message and optional action.
 class EmptyView extends StatelessWidget {
   const EmptyView({
     super.key,
@@ -101,7 +99,6 @@ class EmptyView extends StatelessWidget {
   }
 }
 
-/// Error state with retry.
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.error, this.onRetry});
 
@@ -158,7 +155,6 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// Renders an [AsyncValue] with the shared loading / error views.
 class AsyncValueView<T> extends StatelessWidget {
   const AsyncValueView({
     super.key,
@@ -185,7 +181,6 @@ class AsyncValueView<T> extends StatelessWidget {
   }
 }
 
-/// Pulsing placeholder block used for skeleton loading.
 class SkeletonBox extends StatefulWidget {
   const SkeletonBox({
     super.key,

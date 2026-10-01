@@ -12,7 +12,6 @@ class RecordLearningTime {
   const RecordLearningTime(this._repo);
   final ActivityRepository _repo;
 
-  /// Logs [seconds] of learning today (ignores non-positive values).
   Future<void> call(String userId, int seconds, {DateTime? now}) async {
     if (seconds <= 0) return;
     await _repo.addSeconds(
