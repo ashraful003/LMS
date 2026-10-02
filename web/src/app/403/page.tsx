@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { ShieldX } from "lucide-react";
 import { SystemStatusPage } from "@/components/shared/SystemStatusPage";
-import { ROLE_COOKIE, isRole, roleHome, roleLabels } from "@/lib/session";
+import { roleHome, roleLabels } from "@/lib/session";
+import { getSession } from "@/lib/server/authSession";
 
 export const metadata: Metadata = { title: "Proshikhon | Access Denied" };
 
 export default function AccessDeniedPage() {
-  const role = cookies().get(ROLE_COOKIE)?.value;
-  const signedIn = isRole(role);
+  const role = getSession()?.role;
+  const signedIn = !!role;
 
   return (
     <SystemStatusPage

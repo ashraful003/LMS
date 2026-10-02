@@ -28,8 +28,10 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { SessionName } from "@/components/common/SessionName";
 import { OrgLogo } from "@/components/common/OrgLogo";
 import { cn } from "@/lib/utils";
+import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
 import type { AlertCategory, AlertSeverity, OrgPlan, OrgStatus } from "@/lib/data/platformAdmin";
 
 interface SeatOrgItem {
@@ -491,30 +493,13 @@ export function PlatformAdminDashboard() {
       <div ref={menuContainerRef} className="flex flex-col gap-5">
         {/* HERO BANNER */}
         <section className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8 sm:py-6">
-          {/* Reference Alpine Mountain Background Image — mapped 1:1 without object-cover cropping */}
-          <div
-            className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-            }}
-            aria-hidden="true"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/platform-hero-bg.jpg"
-              alt=""
-              className="block h-full w-full max-w-none"
-            />
-          </div>
+          <HeroBackdrop />
 
           <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-[-0.02em] text-[#0a1636] sm:text-[27px]">
-                  <span>Welcome back, Platform Admin</span>
+                  <span>Welcome back, <SessionName /></span>
                   <svg
                     viewBox="0 0 36 36"
                     className="h-7 w-7 flex-none"
@@ -695,7 +680,7 @@ export function PlatformAdminDashboard() {
         {/* ROW 2: SYSTEM HEALTH | ORGANIZATION GROWTH | SEAT ALLOCATION */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* Card 2A: System Health */}
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-[#0f1b3d]">System Health</h3>
               <Link
@@ -707,17 +692,17 @@ export function PlatformAdminDashboard() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setSelectedHealthTile("API Uptime")}
-                className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#fbfcfe] p-3.5 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
+                className="flex items-start gap-2 rounded-xl border border-slate-100 bg-[#fbfcfe] px-2.5 py-3 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
               >
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                   <Activity className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">API Uptime</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-tight text-slate-500">API Uptime</p>
                   <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">99.98%</p>
                   <p className="mt-0.5 text-xs font-medium text-emerald-600">Operational</p>
                 </div>
@@ -726,13 +711,13 @@ export function PlatformAdminDashboard() {
               <button
                 type="button"
                 onClick={() => setSelectedHealthTile("Database Health")}
-                className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#fbfcfe] p-3.5 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
+                className="flex items-start gap-2 rounded-xl border border-slate-100 bg-[#fbfcfe] px-2.5 py-3 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
               >
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                   <Database className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">Database Health</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-tight text-slate-500">Database Health</p>
                   <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">Healthy</p>
                   <p className="mt-0.5 text-xs text-slate-500">Response time 24ms</p>
                 </div>
@@ -741,13 +726,13 @@ export function PlatformAdminDashboard() {
               <button
                 type="button"
                 onClick={() => setSelectedHealthTile("Storage Usage")}
-                className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#fbfcfe] p-3.5 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
+                className="flex items-start gap-2 rounded-xl border border-slate-100 bg-[#fbfcfe] px-2.5 py-3 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
               >
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-violet-50 text-violet-600">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-violet-50 text-violet-600">
                   <Layers className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">Storage Usage</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-tight text-slate-500">Storage Usage</p>
                   <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">68%</p>
                   <p className="mt-0.5 text-xs text-slate-500">1.36 TB of 2 TB</p>
                 </div>
@@ -756,13 +741,13 @@ export function PlatformAdminDashboard() {
               <button
                 type="button"
                 onClick={() => setSelectedHealthTile("Worker Queue Health")}
-                className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#fbfcfe] p-3.5 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
+                className="flex items-start gap-2 rounded-xl border border-slate-100 bg-[#fbfcfe] px-2.5 py-3 text-left transition-colors hover:border-[#bfd6fd] hover:bg-[#f5f9ff]"
               >
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                   <Settings className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">Worker Queue Health</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-tight text-slate-500">Worker Queue Health</p>
                   <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">Healthy</p>
                   <p className="mt-0.5 text-xs text-slate-500">3 of 3 workers online</p>
                 </div>
@@ -850,7 +835,7 @@ export function PlatformAdminDashboard() {
         {/* ROW 3: RECENT ORGANIZATIONS (7 cols) | ALERTS & SUPPORT (5 cols) */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Card 3A: Recent Organizations */}
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] lg:col-span-7">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)] lg:col-span-7">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-[#0f1b3d]">Recent Organizations</h3>
               <Link href="/platform-admin/organizations" className="text-xs font-semibold text-[#1a5cff] hover:underline">
@@ -859,22 +844,22 @@ export function PlatformAdminDashboard() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[580px] border-collapse text-sm">
+              <table className="w-full min-w-[540px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-xs font-medium text-slate-500">
-                    <th className="py-2.5 pr-3 font-medium">Organization Name</th>
-                    <th className="py-2.5 pr-3 font-medium">Admin</th>
-                    <th className="py-2.5 pr-3 font-medium">Plan</th>
-                    <th className="py-2.5 pr-3 font-medium">Active Learners</th>
-                    <th className="py-2.5 pr-3 font-medium">Status</th>
-                    <th className="py-2.5 pr-3 font-medium">Created</th>
+                  <tr className="whitespace-nowrap border-b border-slate-100 text-left text-xs font-medium text-slate-500">
+                    <th className="py-2.5 pr-2.5 font-medium">Organization Name</th>
+                    <th className="py-2.5 pr-2.5 font-medium">Admin</th>
+                    <th className="py-2.5 pr-2.5 font-medium">Plan</th>
+                    <th className="py-2.5 pr-2.5 font-medium">Active Learners</th>
+                    <th className="py-2.5 pr-2.5 font-medium">Status</th>
+                    <th className="py-2.5 pr-2.5 font-medium">Created</th>
                     <th className="w-8 py-2.5" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100/80 text-[13px]">
+                <tbody className="divide-y divide-slate-100/80 whitespace-nowrap text-[12.5px]">
                   {recentOrgs.map((org) => (
                     <tr key={org.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2.5 pr-2.5">
                         <Link
                           href={`/platform-admin/organizations/${org.id}`}
                           className="flex items-center gap-2.5 text-left font-semibold text-[#0f1b3d] hover:text-[#1a5cff]"
@@ -883,10 +868,10 @@ export function PlatformAdminDashboard() {
                           <span>{org.name}</span>
                         </Link>
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-600">{org.admin}</td>
-                      <td className="py-2.5 pr-3 text-slate-600">{org.plan}</td>
-                      <td className="py-2.5 pr-3 font-medium text-slate-700">{org.activeLearners}</td>
-                      <td className="py-2.5 pr-3">
+                      <td className="py-2.5 pr-2.5 text-slate-600">{org.admin}</td>
+                      <td className="py-2.5 pr-2.5 text-slate-600">{org.plan}</td>
+                      <td className="py-2.5 pr-2.5 font-medium text-slate-700">{org.activeLearners}</td>
+                      <td className="py-2.5 pr-2.5">
                         <span
                           className={cn(
                             "inline-flex items-center gap-1.5 font-medium",
@@ -902,7 +887,7 @@ export function PlatformAdminDashboard() {
                           {org.status}
                         </span>
                       </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-slate-500">{org.created}</td>
+                      <td className="py-2.5 pr-2.5 whitespace-nowrap text-slate-500">{org.created}</td>
                       <td className="relative py-2.5 text-right" data-row-menu>
                         <button
                           type="button"
@@ -1053,7 +1038,7 @@ export function PlatformAdminDashboard() {
         {/* ROW 4: TRANSCODING QUEUE (5 cols) | BACKGROUND JOBS (4 cols) | INSIGHTS PROMO (3 cols) */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Card 4A: Transcoding Queue */}
-          <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] lg:col-span-5">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)] lg:col-span-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-[#0f1b3d]">Transcoding Queue</h3>
               <Link href="/platform-admin/transcoding" className="text-xs font-semibold text-[#1a5cff] hover:underline">
@@ -1062,9 +1047,9 @@ export function PlatformAdminDashboard() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[460px] border-collapse text-xs">
+              <table className="w-full border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left font-medium text-slate-500">
+                  <tr className="whitespace-nowrap border-b border-slate-100 text-left font-medium text-slate-500">
                     <th className="py-2.5 pr-2 font-medium">Title</th>
                     <th className="py-2.5 pr-2 font-medium">Organization</th>
                     <th className="py-2.5 pr-2 font-medium">Progress</th>
@@ -1073,22 +1058,22 @@ export function PlatformAdminDashboard() {
                     <th className="w-7 py-2.5" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100/80 text-[12.5px]">
+                <tbody className="divide-y divide-slate-100/80 text-[11.5px]">
                   {transcodeJobs.map((job) => {
                     const isCompleted = job.status === "Completed";
                     return (
                       <tr key={job.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 pr-2 font-semibold text-[#0f1b3d]">{job.title}</td>
+                        <td className="max-w-[105px] truncate whitespace-nowrap py-3 pr-2 font-semibold text-[#0f1b3d]" title={job.title}>{job.title}</td>
                         <td className="py-3 pr-2 text-slate-600">{job.organization}</td>
                         <td className="py-3 pr-2">
                           <div className="flex items-center gap-2">
-                            <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-2 w-10 overflow-hidden rounded-full bg-slate-100">
                               <div
                                 className="h-full rounded-full bg-[#2563eb] transition-all"
                                 style={{ width: `${job.progress}%` }}
                               />
                             </div>
-                            <span className="w-8 font-medium text-slate-700">{job.progress}%</span>
+                            <span className="w-7 font-medium text-slate-700">{job.progress}%</span>
                           </div>
                         </td>
                         <td className="py-3 pr-2">
@@ -1171,7 +1156,7 @@ export function PlatformAdminDashboard() {
                     <th className="py-2.5 font-medium">Last Run</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100/80 text-[12.5px]">
+                <tbody className="divide-y divide-slate-100/80 text-[11.5px]">
                   {bgJobs.map((job) => (
                     <tr
                       key={job.id}

@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { getTenantBranding } from "@/lib/server/platformOrgRepository";
 import { buildEnterpriseCertificatePdf } from "@/lib/server/certificatePdfBuilder";
+import { requireSession } from "@/lib/server/currentUser";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const gate = requireSession(["platform_admin"]);
+  if (gate.error) return gate.error;
   try {
     const { searchParams } = new URL(request.url);
     const orgId = searchParams.get("orgId") || "1";

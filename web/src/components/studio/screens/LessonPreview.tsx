@@ -63,6 +63,7 @@ import {
   useStudio,
 } from "../kit";
 import { FileKindIcon } from "./ModuleBuilder";
+import { accountStorage } from "@/lib/clientStorage";
 
 type Tab = "overview" | "resources" | "transcript" | "discussion" | "notes";
 type Comment = {
@@ -92,7 +93,7 @@ function useStored<T>(key: string, fallback: T) {
   const [v, setV] = useState<T>(fallback);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = accountStorage.get(key);
       if (raw) setV(JSON.parse(raw));
     } catch {
       /* storage unavailable */
@@ -101,7 +102,7 @@ function useStored<T>(key: string, fallback: T) {
   const save = (next: T) => {
     setV(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      accountStorage.set(key, JSON.stringify(next));
     } catch {
       /* storage unavailable */
     }

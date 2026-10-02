@@ -657,14 +657,15 @@ export function createOrganization(
      VALUES (?, ?, ?, ?, 0, ?)`,
   ).run(SCOPE, COL_ORGS, org.id, JSON.stringify(org), now);
 
-  // If admin user is specified, create or link account in local users table
+  // A new org admin account is created only for an unused email. An existing account is never
+  // modified here (no name/tenant/password change), so creating an organization can't take over an account.
   if (adminUser?.email) {
     const email = adminUser.email.trim().toLowerCase();
     try {
-      db.prepare(
+      const inserted = db.prepare(
         `INSERT INTO users (email, role, full_name, phone, tenant, member_since)
          VALUES (?, 'org_admin', ?, '', ?, ?)
-         ON CONFLICT(email) DO UPDATE SET tenant = excluded.tenant, full_name = excluded.full_name`,
+         ON CONFLICT(email) DO NOTHING`,
       ).run(
         email,
         adminUser.name.trim() || org.admin,
@@ -672,8 +673,9 @@ export function createOrganization(
         new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       );
 
-      if (adminUser.password) {
-        setPassword(email, adminUser.password);
+      // without a password the admin signs in with the temporary password and must change it first
+      if (inserted.changes > 0 && adminUser.password) {
+        setPassword(email, adminUser.password, true);
       }
     } catch {
       // ignore
@@ -749,37 +751,50 @@ export function deleteOrganization(id: string): boolean {
   return info.changes > 0;
 }
 
-export function saveDraft(draft: unknown): void {
+/** Passwords are never kept in a draft. */
+function withoutSecrets(draft: unknown): unknown {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) return draft;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { adminPassword, password, ...rest } = draft as Record<string, unknown>;
+  return rest;
+}
+
+/** Each Platform Admin has their own "new organization" draft. */
+const draftId = (owner: string) => `new_org:${owner}`;
+
+export function saveDraft(owner: string, draft: unknown): void {
   const db = getDb();
   db.prepare(
     `INSERT OR REPLACE INTO admin_records (scope, collection, id, data, deleted, updated_ms)
-     VALUES (?, ?, 'new_org', ?, 0, ?)`,
-  ).run(SCOPE, COL_DRAFTS, JSON.stringify(draft), Date.now());
+     VALUES (?, ?, ?, ?, 0, ?)`,
+  ).run(SCOPE, COL_DRAFTS, draftId(owner), JSON.stringify(withoutSecrets(draft)), Date.now());
 }
 
-export function getDraft(): unknown | null {
+export function getDraft(owner: string): unknown | null {
   const db = getDb();
+  // the old shared draft (which could hold a plaintext password) is discarded
+  db.prepare("DELETE FROM admin_records WHERE scope = ? AND collection = ? AND id = 'new_org'").run(SCOPE, COL_DRAFTS);
   const row = db
     .prepare(
       `SELECT data FROM admin_records
-       WHERE scope = ? AND collection = ? AND id = 'new_org' AND deleted = 0`,
+       WHERE scope = ? AND collection = ? AND id = ? AND deleted = 0`,
     )
-    .get(SCOPE, COL_DRAFTS) as { data: string } | undefined;
+    .get(SCOPE, COL_DRAFTS, draftId(owner)) as { data: string } | undefined;
 
   if (!row) return null;
   try {
-    return JSON.parse(row.data);
+    return withoutSecrets(JSON.parse(row.data));
   } catch {
     return null;
   }
 }
 
-export function clearDraft(): void {
+export function clearDraft(owner: string): void {
   const db = getDb();
   db.prepare(
     `UPDATE admin_records SET deleted = 1, updated_ms = ?
-     WHERE scope = ? AND collection = ? AND id = 'new_org'`,
-  ).run(Date.now(), SCOPE, COL_DRAFTS);
+     WHERE scope = ? AND collection = ? AND id = ?`,
+  ).run(Date.now(), SCOPE, COL_DRAFTS, draftId(owner));
 }
 
 export function listActivities(): TenantActivityItem[] {
@@ -1025,3 +1040,33 @@ export function resetTenantBranding(orgId: string): TenantBrandingConfig {
   return defaults;
 }
 
+
+/** Store uploaded brand assets (data URLs) without changing draft / publish state. */
+export function saveTenantBrandingAssets(orgId: string, assets: Record<string, string | null>): TenantBrandingConfig {
+  ensureSeeded();
+  const db = getDb();
+  const current = getTenantBranding(orgId);
+  const updated = { ...current, ...assets } as TenantBrandingConfig;
+  db.prepare(
+    `INSERT OR REPLACE INTO admin_records (scope, collection, id, data, deleted, updated_ms)
+     VALUES (?, ?, ?, ?, 0, ?)`,
+  ).run(SCOPE, COL_BRANDING, current.orgId, JSON.stringify(updated), Date.now());
+  return updated;
+}
+
+/** Every saved branding record, used for the Tenant Branding KPIs. */
+export function listTenantBranding(): TenantBrandingConfig[] {
+  ensureSeeded();
+  const rows = getDb()
+    .prepare(`SELECT data FROM admin_records WHERE scope = ? AND collection = ? AND deleted = 0`)
+    .all(SCOPE, COL_BRANDING) as { data: string }[];
+  const out: TenantBrandingConfig[] = [];
+  for (const r of rows) {
+    try {
+      out.push(JSON.parse(r.data));
+    } catch {
+      // ignore
+    }
+  }
+  return out;
+}

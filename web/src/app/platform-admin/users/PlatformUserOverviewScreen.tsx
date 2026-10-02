@@ -27,281 +27,25 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHero } from "@/components/layout/PageHero";
 import { cn } from "@/lib/utils";
-
-// Baseline Types
-export type UserRole = "Org Admin" | "Learner" | "Instructor" | "Manager";
-export type UserStatus = "Active" | "Inactive" | "Suspended";
-
-export interface PlatformUserItem {
-  id: string;
-  initials: string;
-  avatarBg: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  organization: string;
-  status: UserStatus;
-  lastActive: string;
-  coursesActivity: string;
-  joinedDate: string;
-}
-
-export interface AccessRequest {
-  id: string;
-  initials: string;
-  avatarBg: string;
-  name: string;
-  email: string;
-  status: "Pending" | "Approved";
-  meta: string;
-  organization?: string;
-  role?: UserRole;
-}
-
-export interface RecentlyActiveItem {
-  id: string;
-  initials: string;
-  avatarBg: string;
-  name: string;
-  organization: string;
-  meta: string;
-  action?: string;
-}
-
-// Initial Data matching Screen 7 reference image exactly
-const INITIAL_USERS: PlatformUserItem[] = [
-  {
-    id: "usr-1",
-    initials: "SC",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Sarah Chen",
-    email: "sarah.chen@acmecorp.com",
-    role: "Org Admin",
-    organization: "Acme Corp",
-    status: "Active",
-    lastActive: "2 hours ago",
-    coursesActivity: "12 courses",
-    joinedDate: "Jan 12, 2024",
-  },
-  {
-    id: "usr-2",
-    initials: "MJ",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Michael Johnson",
-    email: "m.johnson@globaltech.com",
-    role: "Learner",
-    organization: "GlobalTech",
-    status: "Active",
-    lastActive: "4 hours ago",
-    coursesActivity: "8 courses",
-    joinedDate: "Mar 03, 2024",
-  },
-  {
-    id: "usr-3",
-    initials: "PR",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Priya Rahman",
-    email: "priya@innovatesoft.com",
-    role: "Instructor",
-    organization: "InnovateSoft",
-    status: "Active",
-    lastActive: "1 day ago",
-    coursesActivity: "24 courses",
-    joinedDate: "Feb 18, 2024",
-  },
-  {
-    id: "usr-4",
-    initials: "DL",
-    avatarBg: "bg-purple-100 text-purple-700",
-    name: "Daniel Lee",
-    email: "daniel.lee@brightlearn.com",
-    role: "Learner",
-    organization: "BrightLearn",
-    status: "Inactive",
-    lastActive: "12 days ago",
-    coursesActivity: "3 courses",
-    joinedDate: "Aug 21, 2024",
-  },
-  {
-    id: "usr-5",
-    initials: "ER",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Emily Rodriguez",
-    email: "emily@nextstep.com",
-    role: "Manager",
-    organization: "NextStep Ltd.",
-    status: "Active",
-    lastActive: "6 hours ago",
-    coursesActivity: "15 courses",
-    joinedDate: "Apr 10, 2024",
-  },
-  {
-    id: "usr-6",
-    initials: "TK",
-    avatarBg: "bg-cyan-100 text-cyan-800",
-    name: "Taro Kim",
-    email: "taro.kim@carewell.com",
-    role: "Learner",
-    organization: "CareWell Health",
-    status: "Active",
-    lastActive: "3 hours ago",
-    coursesActivity: "6 courses",
-    joinedDate: "May 14, 2024",
-  },
-  {
-    id: "usr-7",
-    initials: "AL",
-    avatarBg: "bg-fuchsia-100 text-fuchsia-700",
-    name: "Aisha Laurent",
-    email: "aisha@apexmfg.com",
-    role: "Manager",
-    organization: "Apex Manufacturing",
-    status: "Active",
-    lastActive: "1 day ago",
-    coursesActivity: "10 courses",
-    joinedDate: "Jun 02, 2024",
-  },
-  {
-    id: "usr-8",
-    initials: "RB",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Ravi Bhat",
-    email: "ravi.bhat@globaltech.com",
-    role: "Learner",
-    organization: "GlobalTech",
-    status: "Suspended",
-    lastActive: "18 days ago",
-    coursesActivity: "2 courses",
-    joinedDate: "Jan 26, 2024",
-  },
-];
-
-const INITIAL_REQUESTS: AccessRequest[] = [
-  {
-    id: "req-1",
-    initials: "JK",
-    avatarBg: "bg-purple-100 text-purple-700",
-    name: "James Kim",
-    email: "james.kim@acmecorp.com",
-    status: "Pending",
-    meta: "2 hours ago",
-    organization: "Acme Corp",
-    role: "Learner",
-  },
-  {
-    id: "req-2",
-    initials: "SL",
-    avatarBg: "bg-cyan-100 text-cyan-800",
-    name: "Sophia Lee",
-    email: "sophia.lee@brightlearn.com",
-    status: "Pending",
-    meta: "5 hours ago",
-    organization: "BrightLearn",
-    role: "Learner",
-  },
-  {
-    id: "req-3",
-    initials: "MT",
-    avatarBg: "bg-rose-100 text-rose-700",
-    name: "Marcus Tan",
-    email: "marcus.tan@nextstep.com",
-    status: "Pending",
-    meta: "1 day ago",
-    organization: "NextStep Ltd.",
-    role: "Manager",
-  },
-  {
-    id: "req-4",
-    initials: "AP",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Anita Patel",
-    email: "anita.patel@carewell.com",
-    status: "Approved",
-    meta: "2 days ago",
-    organization: "CareWell Health",
-    role: "Learner",
-  },
-  {
-    id: "req-5",
-    initials: "DK",
-    avatarBg: "bg-purple-100 text-purple-700",
-    name: "David Kim",
-    email: "david.kim@innovatesoft.com",
-    status: "Approved",
-    meta: "3 days ago",
-    organization: "InnovateSoft",
-    role: "Instructor",
-  },
-];
-
-const INITIAL_RECENT_ACTIVE: RecentlyActiveItem[] = [
-  {
-    id: "act-1",
-    initials: "SC",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Sarah Chen",
-    organization: "Acme Corp",
-    meta: "2 hours ago",
-    action: "Completed Security Compliance Assessment",
-  },
-  {
-    id: "act-2",
-    initials: "TK",
-    avatarBg: "bg-cyan-100 text-cyan-800",
-    name: "Taro Kim",
-    organization: "CareWell Health",
-    meta: "3 hours ago",
-    action: "Enrolled in Healthcare Privacy & Ethics",
-  },
-  {
-    id: "act-3",
-    initials: "MJ",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Michael Johnson",
-    organization: "GlobalTech",
-    meta: "4 hours ago",
-    action: "Submitted Cloud Architecture Final Project",
-  },
-  {
-    id: "act-4",
-    initials: "ER",
-    avatarBg: "bg-emerald-100 text-emerald-800",
-    name: "Emily Rodriguez",
-    organization: "NextStep Ltd.",
-    meta: "6 hours ago",
-    action: "Assigned 15 new course seats to Team Alpha",
-  },
-  {
-    id: "act-5",
-    initials: "PR",
-    avatarBg: "bg-blue-100 text-blue-700",
-    name: "Priya Rahman",
-    organization: "InnovateSoft",
-    meta: "1 day ago",
-    action: "Published Full Stack Development Module 4",
-  },
-];
-
-const DAILY_NEW_USERS = [
-  420, 380, 350, 520, 610, 480, 560, 640, 590, 700, 820, 750, 680, 900, 1050, 870,
-  790, 950, 1100, 980, 860, 1020, 1150, 1080, 940, 1200, 1100, 1000, 1150, 1080, 1200,
-];
-
-const ORGANIZATIONS_LIST = [
-  "Acme Corp",
-  "GlobalTech",
-  "InnovateSoft",
-  "BrightLearn",
-  "NextStep Ltd.",
-  "CareWell Health",
-  "Apex Manufacturing",
-];
+import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
+import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
+import {
+  DAILY_NEW_USERS,
+  INITIAL_USERS,
+  ORGANIZATIONS_LIST,
+  type UserRole,
+  type UserStatus,
+  type PlatformUserItem,
+  type AccessRequest,
+  type RecentlyActiveItem,
+} from "@/lib/data/platform/users";
 
 export function PlatformUserOverviewScreen() {
   // State
-  const [users, setUsers] = useState<PlatformUserItem[]>(INITIAL_USERS);
-  const [accessRequests, setAccessRequests] = useState<AccessRequest[]>(INITIAL_REQUESTS);
-  const [recentActiveList, setRecentActiveList] = useState<RecentlyActiveItem[]>(INITIAL_RECENT_ACTIVE);
+  const [users, setUsers, usersStatus] = usePlatformCollection<PlatformUserItem>("users.list");
+  const [accessRequests, setAccessRequests, accessRequestsStatus] = usePlatformCollection<AccessRequest>("users.requests");
+  const [recentActiveList, setRecentActiveList, recentActiveListStatus] = usePlatformCollection<RecentlyActiveItem>("users.recentActive");
+  const dataStatus = combineStatus(usersStatus, accessRequestsStatus, recentActiveListStatus);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -385,7 +129,7 @@ export function PlatformUserOverviewScreen() {
     return result;
   }, [users, searchQuery, roleFilter, orgFilter, statusFilter, sortOption]);
 
-  // Derived baseline counts dynamically adjusting
+  // Platform totals include users outside this list: baseline + changes since the seed
   const userDelta = users.length - INITIAL_USERS.length;
   const totalUsersDisplay = (28460 + userDelta).toLocaleString();
   const activeLearnersCount = 26780 + userDelta;
@@ -480,6 +224,22 @@ export function PlatformUserOverviewScreen() {
     showToast(`Access request for ${name} has been revoked.`, "info");
   };
 
+  if (dataStatus !== "ready") {
+    return (
+      <AppShell
+        screenLabel="Screen 7"
+        searchPlaceholder="Search organizations, users, courses, or anything..."
+        navVariant="platform"
+        showHeaderTitle={false}
+        sidebarFooter={["Empowering People Building Brighter Tomorrows", "Learn · Grow · Perform"]}
+        user={{ name: "Platform Admin", org: "Super Administrator" }}
+        showFooter={false}
+      >
+        <PlatformDataState status={dataStatus} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       screenLabel="Screen 7"
@@ -512,6 +272,7 @@ export function PlatformUserOverviewScreen() {
         breadcrumb="Platform Admin — Screen 7"
         heading="User Overview"
         description="Monitor learners, admins, and tenant users across all organizations."
+        sideTone="light"
         sideLines={["More Learners.", "A Brighter Tomorrow."]}
         sideLinesAccentFrom={1}
         sideDescription="Transforming organizations through continuous learning."
@@ -520,75 +281,75 @@ export function PlatformUserOverviewScreen() {
       {/* 5 Top Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {/* Card 1: Total Users */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <Users2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Total Users</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">{totalUsersDisplay}</span>
-              <span className="text-xs font-semibold text-emerald-600">↑ +12%</span>
+              <span className="text-[22px] font-bold tracking-tight text-slate-900">{totalUsersDisplay}</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-emerald-600">↑ +12%</span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">Across 7 organizations</p>
           </div>
         </div>
 
         {/* Card 2: Active This Month */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <BarChart2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Active This Month</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">22,310</span>
-              <span className="text-xs font-semibold text-emerald-600">↑ +8%</span>
+              <span className="text-[22px] font-bold tracking-tight text-slate-900">22,310</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-emerald-600">↑ +8%</span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">78.4% active rate</p>
           </div>
         </div>
 
         {/* Card 3: Organization Admins */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Organization Admins</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">320</span>
-              <span className="text-xs font-semibold text-emerald-600">↑ +5%</span>
+              <span className="text-[22px] font-bold tracking-tight text-slate-900">320</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-emerald-600">↑ +5%</span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">1.1% of all users</p>
           </div>
         </div>
 
         {/* Card 4: Learners */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Learners</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">{activeLearnersDisplay}</span>
-              <span className="text-xs font-semibold text-emerald-600">↑ +13%</span>
+              <span className="text-[22px] font-bold tracking-tight text-slate-900">{activeLearnersDisplay}</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-emerald-600">↑ +13%</span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">94.1% of all users</p>
           </div>
         </div>
 
         {/* Card 5: Suspended / Inactive */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-rose-50 text-rose-500">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-sm">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-rose-50 text-rose-500">
             <UserX className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Suspended / Inactive</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">{suspendedDisplay}</span>
-              <span className="text-xs font-semibold text-rose-600">↓ -23%</span>
+              <span className="text-[22px] font-bold tracking-tight text-slate-900">{suspendedDisplay}</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-rose-600">↓ -23%</span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">4.0% of all users</p>
           </div>
@@ -729,9 +490,9 @@ export function PlatformUserOverviewScreen() {
                     <th className="w-[14%] py-2.5 px-1.5 whitespace-nowrap">Organization</th>
                     <th className="w-[11%] py-2.5 px-1.5 whitespace-nowrap">Status</th>
                     <th className="w-[11%] py-2.5 px-1.5 whitespace-nowrap">Last Active</th>
-                    <th className="w-[15%] py-2.5 px-2 whitespace-nowrap">Courses / Activity</th>
+                    <th className="w-[14%] py-2.5 px-2 whitespace-nowrap">Courses / Activity</th>
                     <th className="w-[11%] py-2.5 px-2 whitespace-nowrap">Joined Date</th>
-                    <th className="w-[5%] py-2.5 pr-3 pl-1 text-center whitespace-nowrap">Actions</th>
+                    <th className="w-[6%] py-2.5 pr-3 pl-1 text-center whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">

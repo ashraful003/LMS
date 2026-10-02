@@ -307,8 +307,61 @@ function migrate(db: DatabaseSync) {
   addColumnIfMissing(db, "users", "interests", "TEXT NOT NULL DEFAULT '[]'");
   addColumnIfMissing(db, "users", "social_links", "TEXT NOT NULL DEFAULT '[]'");
   seed(db);
+  migrateAuth(db);
+  repairSharedAvatars(db);
   if (addedProfile) backfillProfiles(db);
   if (addedSections) backfillSections(db);
+}
+
+/** Server-side sessions, failed sign-in tracking and one-time password reset links. */
+function migrateAuth(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS auth_sessions (
+      sid         TEXT PRIMARY KEY,
+      email       TEXT NOT NULL,
+      role        TEXT NOT NULL,
+      created_ms  INTEGER NOT NULL,
+      expires_ms  INTEGER NOT NULL,
+      revoked     INTEGER NOT NULL DEFAULT 0,
+      ip          TEXT NOT NULL DEFAULT '',
+      user_agent  TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS auth_sessions_email ON auth_sessions (email);
+    CREATE TABLE IF NOT EXISTS auth_attempts (
+      key           TEXT PRIMARY KEY,
+      failures      INTEGER NOT NULL,
+      first_ms      INTEGER NOT NULL,
+      locked_until  INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS auth_reset_tokens (
+      token_hash  TEXT PRIMARY KEY,
+      email       TEXT NOT NULL,
+      expires_ms  INTEGER NOT NULL,
+      used        INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+  // a password set by an admin for someone else is temporary: it must be changed at first sign-in
+  addColumnIfMissing(db, "auth_credentials", "temporary", "INTEGER NOT NULL DEFAULT 0");
+  // housekeeping: drop long-expired rows
+  const now = Date.now();
+  db.prepare("DELETE FROM auth_sessions WHERE expires_ms < ?").run(now - 7 * 86_400_000);
+  db.prepare("DELETE FROM auth_reset_tokens WHERE expires_ms < ?").run(now - 86_400_000);
+}
+
+/**
+ * One-time repair: saving a profile photo used to copy it onto every account. A photo shared by
+ * several accounts cannot be traced back to its owner, so those accounts go back to their default
+ * and the owner uploads it again.
+ */
+function repairSharedAvatars(db: DatabaseSync) {
+  db.exec("CREATE TABLE IF NOT EXISTS app_migrations (name TEXT PRIMARY KEY)");
+  const done = db.prepare("SELECT 1 FROM app_migrations WHERE name = ?").get("unshare-avatars");
+  if (done) return;
+  db.exec(`
+    UPDATE users SET avatar = NULL
+    WHERE avatar IN (SELECT avatar FROM users WHERE avatar IS NOT NULL AND avatar != '' GROUP BY avatar HAVING COUNT(*) > 1)
+  `);
+  db.prepare("INSERT INTO app_migrations (name) VALUES (?)").run("unshare-avatars");
 }
 
 function addColumnIfMissing(db: DatabaseSync, table: string, column: string, definition: string): boolean {

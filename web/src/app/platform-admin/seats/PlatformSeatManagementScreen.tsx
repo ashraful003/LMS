@@ -28,12 +28,11 @@ import { OrgLogo } from "@/components/common/OrgLogo";
 import { PlanBadge, type PlanTier } from "@/components/common/PlanBadge";
 import { Toggle } from "@/components/common/Toggle";
 import { cn } from "@/lib/utils";
+import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
+import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
 import {
-  orgSeatAllocations as initialOrgs,
-  seatAdjustmentHistory as initialHistory,
-  upgradeRequests as initialUpgrades,
-  renewalAlerts as initialRenewals,
   adjustmentActionTone,
+  orgSeatAllocations as seedOrgs,
   type OrgSeatAllocation,
   type SeatAdjustment,
   type UpgradeRequest,
@@ -46,10 +45,11 @@ const BASE_ACTIVE_USERS = 9230;
 const BASE_REVENUE = 24500;
 
 export function PlatformSeatManagementScreen() {
-  const [organizations, setOrganizations] = useState<OrgSeatAllocation[]>(initialOrgs);
-  const [historyItems, setHistoryItems] = useState<SeatAdjustment[]>(initialHistory);
-  const [upgradeList, setUpgradeList] = useState<UpgradeRequest[]>(initialUpgrades);
-  const [renewalList, setRenewalList] = useState<RenewalAlert[]>(initialRenewals);
+  const [organizations, setOrganizations, organizationsStatus] = usePlatformCollection<OrgSeatAllocation>("seats.orgs");
+  const [historyItems, setHistoryItems, historyItemsStatus] = usePlatformCollection<SeatAdjustment>("seats.history");
+  const [upgradeList, setUpgradeList, upgradeListStatus] = usePlatformCollection<UpgradeRequest>("seats.upgrades");
+  const [renewalList, setRenewalList, renewalListStatus] = usePlatformCollection<RenewalAlert>("seats.renewals");
+  const dataStatus = combineStatus(organizationsStatus, historyItemsStatus, upgradeListStatus, renewalListStatus);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,9 +93,9 @@ export function PlatformSeatManagementScreen() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Recalculated dynamic stats linked to baseline reference numbers
-  const initialOrgTotal = useMemo(() => initialOrgs.reduce((a, b) => a + b.purchasedSeats, 0), []);
-  const initialActiveTotal = useMemo(() => initialOrgs.reduce((a, b) => a + b.activeUsers, 0), []);
+  // Totals include organizations outside this list: the baseline is the seeded list plus every change made since
+  const initialOrgTotal = useMemo(() => seedOrgs.reduce((a, b) => a + b.purchasedSeats, 0), []);
+  const initialActiveTotal = useMemo(() => seedOrgs.reduce((a, b) => a + b.activeUsers, 0), []);
 
   const currentOrgPurchasedTotal = useMemo(
     () => organizations.reduce((a, b) => a + b.purchasedSeats, 0),
@@ -519,6 +519,22 @@ export function PlatformSeatManagementScreen() {
     setBulkUpdateModalOpen(false);
   };
 
+  if (dataStatus !== "ready") {
+    return (
+      <AppShell
+        screenLabel="Screen 6"
+        searchPlaceholder="Search organizations, users, courses, or anything..."
+        navVariant="platform"
+        showHeaderTitle={false}
+        showFooter={false}
+        sidebarFooter={["Empowering People Building Brighter Tomorrows", "Learn · Grow · Perform"]}
+        user={{ name: "Platform Admin", org: "Super Administrator", avatarUrl: null }}
+      >
+        <PlatformDataState status={dataStatus} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       screenLabel="Screen 6"
@@ -552,6 +568,7 @@ export function PlatformSeatManagementScreen() {
         badgeAbove
         heading="License / Seat Management"
         description="Allocate and monitor organization seat licenses, track usage, and ensure smooth learning experiences for all your organizations."
+        sideTone="light"
         sideLines={["More Learners.", "A Brighter Tomorrow."]}
         sideLinesAccentFrom={1}
         sideDescription="Transforming organizations through continuous learning."
@@ -560,17 +577,17 @@ export function PlatformSeatManagementScreen() {
       {/* 5 Top KPI Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {/* Card 1: Total Allocated Seats */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-card">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
             <Users2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Total Allocated Seats</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[25px] font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="text-[22px] font-extrabold leading-tight text-[#0f1b3d]">
                 {totalAllocated.toLocaleString()}
               </span>
-              <span className="inline-flex items-center text-xs font-bold text-emerald-600">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-emerald-600">
                 ↑ +12%
               </span>
             </div>
@@ -579,17 +596,17 @@ export function PlatformSeatManagementScreen() {
         </div>
 
         {/* Card 2: Active Learners */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#dcfce7] text-[#15803d]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-card">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#dcfce7] text-[#15803d]">
             <User className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Active Learners</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[25px] font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="text-[22px] font-extrabold leading-tight text-[#0f1b3d]">
                 {totalActive.toLocaleString()}
               </span>
-              <span className="inline-flex items-center text-xs font-bold text-emerald-600">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-emerald-600">
                 ↑ +8%
               </span>
             </div>
@@ -598,17 +615,17 @@ export function PlatformSeatManagementScreen() {
         </div>
 
         {/* Card 3: Available Seats */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-card">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0284c7]">
             <Armchair className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Available Seats</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[25px] font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="text-[22px] font-extrabold leading-tight text-[#0f1b3d]">
                 {totalAvailable.toLocaleString()}
               </span>
-              <span className="inline-flex items-center text-xs font-bold text-slate-400">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-slate-400">
                 -
               </span>
             </div>
@@ -617,17 +634,17 @@ export function PlatformSeatManagementScreen() {
         </div>
 
         {/* Card 4: Expiring Plans */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#fef3c7] text-[#d97706]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-card">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#fef3c7] text-[#d97706]">
             <Clock className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Expiring Plans</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[25px] font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="text-[22px] font-extrabold leading-tight text-[#0f1b3d]">
                 2
               </span>
-              <span className="inline-flex items-center text-xs font-bold text-rose-600">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-rose-600">
                 ↑ +1
               </span>
             </div>
@@ -636,17 +653,17 @@ export function PlatformSeatManagementScreen() {
         </div>
 
         {/* Card 5: Monthly Recurring License Revenue */}
-        <div className="flex items-start gap-3.5 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#dcfce7] text-[#15803d]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-white p-3.5 shadow-card">
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#dcfce7] text-[#15803d]">
             <Coins className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-500">Monthly Recurring License Revenue</p>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[25px] font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="text-[22px] font-extrabold leading-tight text-[#0f1b3d]">
                 ${monthlyRev.toLocaleString()}
               </span>
-              <span className="inline-flex items-center text-xs font-bold text-emerald-600">
+              <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-emerald-600">
                 ↑ +6%
               </span>
             </div>
@@ -663,13 +680,13 @@ export function PlatformSeatManagementScreen() {
             <div className="p-5 pb-3">
               {/* Header with Title and 3 Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <h3 className="text-lg font-bold text-[#0f1b3d]">Organization Seat Allocation</h3>
                   <p className="mt-0.5 text-xs text-slate-500">
                     Manage seat licenses for each organization. Search, filter or update allocations.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-none items-center gap-2">
                   {/* Export Button */}
                   <button
                     type="button"

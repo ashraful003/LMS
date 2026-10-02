@@ -1,15 +1,47 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { accountExists, authenticate, importLegacyAccount, lookupAccount, registerAccount, setPassword, type RegistrationInput } from "@/lib/server/authRepository";
-import { USER_COOKIE, type SessionUser } from "@/lib/session";
+import { accountExists, authenticate, hasOwnPassword, lookupAccount, registerAccount, setPassword, type RegistrationInput } from "@/lib/server/authRepository";
+import {
+  clearFailures,
+  clearSessionCookies,
+  clientIp,
+  consumeResetToken,
+  createResetToken,
+  createSession,
+  getSession,
+  lockedUntil,
+  peekResetToken,
+  recordFailure,
+  revokeAllSessions,
+  revokeSession,
+  setSessionCookies,
+} from "@/lib/server/authSession";
+import { passwordProblem } from "@/lib/passwordPolicy";
+import type { SessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 type Body = Record<string, unknown>;
 const text = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
-const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
+const bad = (error: string, status = 400, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
+const GENERIC_LOGIN_ERROR = "Invalid email or password.";
 
-/** Server-side accounts: sign-in, sign-up, password reset and change. */
+function signedIn(user: SessionUser, mustChangePassword: boolean, status = 200) {
+  const { token, expires } = createSession(user.email, user.role, mustChangePassword);
+  const res = NextResponse.json({ user, mustChangePassword }, { status });
+  setSessionCookies(res, token, expires, user.role);
+  return res;
+}
+
+const maskEmail = (email: string) => email.replace(/^(.)(.*)(.@.*)$/, (_m, a: string, mid: string, b: string) => a + "*".repeat(Math.min(mid.length, 6)) + b);
+
+/** Who is signed in (used by the app to resync after reloads). */
+export function GET() {
+  const session = getSession();
+  if (!session) return NextResponse.json({ user: null }, { status: 401 });
+  return NextResponse.json({ user: lookupAccount(session.email), mustChangePassword: session.mustChangePassword });
+}
+
+/** Server-side accounts: sign-in, sign-out, sign-up, password reset and change. */
 export async function POST(request: Request) {
   let body: Body;
   try {
@@ -22,37 +54,90 @@ export async function POST(request: Request) {
 
   switch (action) {
     case "login": {
+      const ip = clientIp();
+      const until = lockedUntil(email, ip);
+      if (until) {
+        const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60_000));
+        return bad(`Too many failed sign-in attempts. Try again in ${minutes} minute${minutes > 1 ? "s" : ""}.`, 429);
+      }
       const user = authenticate(email, text(body.password, 200));
-      return user ? NextResponse.json({ user }) : bad("Invalid email or password.", 401);
+      if (!user) {
+        recordFailure(email, ip);
+        return bad(GENERIC_LOGIN_ERROR, 401);
+      }
+      clearFailures(email);
+      return signedIn(user, !hasOwnPassword(email));
     }
-    case "exists":
-      return NextResponse.json({ exists: accountExists(email), user: lookupAccount(email) });
+
+    case "logout": {
+      const session = getSession();
+      if (session) revokeSession(session.sid);
+      const res = NextResponse.json({ ok: true });
+      clearSessionCookies(res);
+      return res;
+    }
+
     case "register": {
       const result = registerAccount(body as unknown as RegistrationInput);
-      return result.ok ? NextResponse.json({ user: result.user }, { status: 201 }) : NextResponse.json(result, { status: 400 });
+      return result.ok ? signedIn(result.user, false, 201) : NextResponse.json(result, { status: 400 });
     }
-    case "import": {
-      const legacy = body.user as SessionUser | undefined;
-      if (!legacy || typeof legacy.email !== "string") return bad("Invalid account.");
-      const user = importLegacyAccount(legacy, text(body.password, 200));
-      return user ? NextResponse.json({ user }) : bad("Account could not be imported.", 409);
+
+    // Step 1 of "forgot password": always the same answer, so the form can't be used to discover accounts.
+    case "reset-request": {
+      const response: Record<string, unknown> = { ok: true, message: "If an account exists for that email, a password reset link has been sent. It expires in 30 minutes." };
+      if (/^\S+@\S+\.\S+$/.test(email) && accountExists(email)) {
+        const token = createResetToken(email);
+        const link = `/reset-password?token=${token}`;
+        // There is no mail server yet. Development builds hand the link back so the flow can be tested;
+        // production must email it instead (and never log or return it).
+        if (process.env.NODE_ENV !== "production") {
+          console.info(`[auth] dev password reset link for ${email}: ${link}`);
+          response.devResetLink = link;
+        }
+      }
+      return NextResponse.json(response);
     }
+
+    case "reset-check": {
+      const owner = peekResetToken(text(body.token, 100));
+      return owner ? NextResponse.json({ valid: true, email: maskEmail(owner) }) : bad("This reset link is invalid or has expired. Request a new one.", 410);
+    }
+
+    // Step 2: a valid one-time link + a strong new password. Signs the account out everywhere.
     case "reset": {
+      const token = text(body.token, 100);
       const password = text(body.password, 200);
-      if (!accountExists(email)) return bad("We couldn't find an account with that email address.", 404);
-      if (password.length < 8) return bad("Use at least 8 characters for your password.");
-      setPassword(email, password);
+      const owner = peekResetToken(token);
+      if (!owner) return bad("This reset link is invalid or has expired. Request a new one.", 410);
+      const weak = passwordProblem(password, owner);
+      if (weak) return bad(weak);
+      if (!consumeResetToken(token)) return bad("This reset link is invalid or has expired. Request a new one.", 410);
+      setPassword(owner, password);
+      revokeAllSessions(owner);
+      clearFailures(owner);
       return NextResponse.json({ ok: true });
     }
+
     case "change": {
-      const signedIn = decodeURIComponent(cookies().get(USER_COOKIE)?.value ?? "").toLowerCase();
-      if (!signedIn || signedIn !== email) return bad("Please sign in again.", 401);
-      if (!authenticate(email, text(body.current, 200))) return bad("Your current password is incorrect.", 403);
+      const session = getSession();
+      if (!session) return bad("Please sign in again.", 401);
+      if (email && email !== session.email) return bad("Please sign in again.", 401);
+      if (!authenticate(session.email, text(body.current, 200))) {
+        recordFailure(session.email, clientIp());
+        return bad("Your current password is incorrect.", 403);
+      }
       const password = text(body.password, 200);
-      if (password.length < 8) return bad("Use at least 8 characters for your password.");
-      setPassword(email, password);
-      return NextResponse.json({ ok: true });
+      const weak = passwordProblem(password, session.email);
+      if (weak) return bad(weak);
+      if (password === text(body.current, 200)) return bad("Choose a password different from your current one.");
+      setPassword(session.email, password);
+      // every other device is signed out; this one gets a fresh session without the "must change" flag
+      revokeAllSessions(session.email);
+      const user = lookupAccount(session.email);
+      if (!user) return bad("Account not found.", 404);
+      return signedIn(user, false);
     }
+
     default:
       return bad("Unknown action.");
   }

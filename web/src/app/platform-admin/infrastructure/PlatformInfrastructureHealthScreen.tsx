@@ -41,159 +41,25 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHero } from "@/components/layout/PageHero";
 import { cn } from "@/lib/utils";
-
-// =========================================================================
-// Types & Initial Mock Data (Exact Screen 8 Matching)
-// =========================================================================
-export interface ServiceItem {
-  id: string;
-  name: string;
-  iconName: "network" | "lock" | "database" | "folder" | "mail" | "barchart" | "playcircle" | "link";
-  status: "Healthy" | "Degraded" | "Incident" | "Maintenance";
-  responseTime: string;
-  responseMs: number;
-  region: string;
-  lastChecked: string;
-}
-
-export interface RegionItem {
-  id: string;
-  region: string;
-  code: "US" | "EU" | "SG";
-  location: string;
-  uptime: string;
-  status: "Healthy" | "Degraded";
-  latency: string;
-  latencyMs: number;
-}
-
-export interface IncidentItem {
-  id: string;
-  severity: "High" | "Medium" | "Low";
-  service: string;
-  description: string;
-  started: string;
-  status: "Investigating" | "Monitoring" | "Open" | "Resolved";
-  impactDetail?: string;
-  assignedTo?: string;
-}
-
-export interface MaintenanceItem {
-  id: string;
-  date: string;
-  timeWindow: string;
-  service: string;
-  description: string;
-  impact: "Minimal" | "Partial" | "Full";
-}
-
-export interface InfrastructureEventItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  type: "success" | "info" | "warning" | "neutral";
-  timeAgo: string;
-}
-
-const INITIAL_SERVICES: ServiceItem[] = [
-  { id: "srv-1", name: "API Gateway", iconName: "network", status: "Healthy", responseTime: "145 ms", responseMs: 145, region: "Global", lastChecked: "2 minutes ago" },
-  { id: "srv-2", name: "Authentication", iconName: "lock", status: "Healthy", responseTime: "98 ms", responseMs: 98, region: "Global", lastChecked: "2 minutes ago" },
-  { id: "srv-3", name: "Database Cluster", iconName: "database", status: "Degraded", responseTime: "320 ms", responseMs: 320, region: "US East", lastChecked: "3 minutes ago" },
-  { id: "srv-4", name: "File Storage", iconName: "folder", status: "Healthy", responseTime: "112 ms", responseMs: 112, region: "Global", lastChecked: "2 minutes ago" },
-  { id: "srv-5", name: "Notification Service", iconName: "mail", status: "Healthy", responseTime: "186 ms", responseMs: 186, region: "Global", lastChecked: "4 minutes ago" },
-  { id: "srv-6", name: "Analytics Engine", iconName: "barchart", status: "Healthy", responseTime: "205 ms", responseMs: 205, region: "US East", lastChecked: "2 minutes ago" },
-  { id: "srv-7", name: "Learning Delivery", iconName: "playcircle", status: "Incident", responseTime: "1.2 s", responseMs: 1200, region: "Global", lastChecked: "1 minute ago" },
-  { id: "srv-8", name: "SSO Service", iconName: "link", status: "Maintenance", responseTime: "—", responseMs: 0, region: "Global", lastChecked: "6 minutes ago" },
-];
-
-const INITIAL_REGIONS: RegionItem[] = [
-  { id: "reg-1", region: "US East", code: "US", location: "N. Virginia (us-east-1)", uptime: "99.99%", status: "Healthy", latency: "28 ms", latencyMs: 28 },
-  { id: "reg-2", region: "Europe West", code: "EU", location: "Frankfurt (eu-west-1)", uptime: "99.97%", status: "Healthy", latency: "86 ms", latencyMs: 86 },
-  { id: "reg-3", region: "Asia South", code: "SG", location: "Singapore (ap-southeast-1)", uptime: "99.96%", status: "Degraded", latency: "142 ms", latencyMs: 142 },
-];
-
-const INITIAL_INCIDENTS: IncidentItem[] = [
-  {
-    id: "inc-1",
-    severity: "High",
-    service: "Learning Delivery",
-    description: "Video delivery latency elevated",
-    started: "Oct 31, 10:24 AM",
-    status: "Investigating",
-    impactDetail: "CDN edge buffer time increased by 38% for streaming video playback in Europe and APAC regions.",
-    assignedTo: "DevOps Team (Sarah Jenkins)",
-  },
-  {
-    id: "inc-2",
-    severity: "Medium",
-    service: "Database Cluster",
-    description: "Read replica lag detected",
-    started: "Oct 31, 08:17 AM",
-    status: "Monitoring",
-    impactDetail: "US-East secondary replica running 4.2 seconds behind primary node due to bulk seat allocation export.",
-    assignedTo: "Database Reliability (David Chen)",
-  },
-  {
-    id: "inc-3",
-    severity: "Low",
-    service: "Analytics Engine",
-    description: "High memory usage (76%)",
-    started: "Oct 31, 06:03 AM",
-    status: "Open",
-    impactDetail: "Batch aggregation jobs holding heap memory. Auto-scaling instance queued to scale cluster.",
-    assignedTo: "Platform Infra (Unassigned)",
-  },
-];
-
-const INITIAL_MAINTENANCE: MaintenanceItem[] = [
-  {
-    id: "maint-1",
-    date: "Nov 02, 2024",
-    timeWindow: "01:00 AM – 03:00 AM",
-    service: "SSO Service",
-    description: "Version upgrade to v2.4.0",
-    impact: "Minimal",
-  },
-  {
-    id: "maint-2",
-    date: "Nov 05, 2024",
-    timeWindow: "02:00 AM – 04:00 AM",
-    service: "Database Cluster",
-    description: "Planned maintenance",
-    impact: "Partial",
-  },
-  {
-    id: "maint-3",
-    date: "Nov 10, 2024",
-    timeWindow: "01:00 AM – 05:00 AM",
-    service: "File Storage",
-    description: "Infrastructure scaling",
-    impact: "Minimal",
-  },
-];
-
-const INITIAL_EVENTS: InfrastructureEventItem[] = [
-  { id: "ev-1", title: "Deployment completed", subtitle: "Learning Service v3.2.1", type: "success", timeAgo: "12 minutes ago" },
-  { id: "ev-2", title: "Auto-scaling triggered", subtitle: "Increased 3 instances", type: "info", timeAgo: "28 minutes ago" },
-  { id: "ev-3", title: "Failover recovered", subtitle: "US East (auto-recovery)", type: "warning", timeAgo: "1 hour ago" },
-  { id: "ev-4", title: "Backup completed", subtitle: "Database (2.4 GB)", type: "neutral", timeAgo: "3 hours ago" },
-  { id: "ev-5", title: "Security scan completed", subtitle: "No vulnerabilities", type: "success", timeAgo: "5 hours ago" },
-];
-
-// 30 Days Uptime Points matching the target chart
-const BASE_UPTIME_POINTS = [
-  98.6, 99.2, 99.8, 99.7, 99.85, 99.9, 99.85, 99.92, 99.94, 99.91,
-  99.95, 99.92, 99.96, 99.94, 99.97, 99.95, 99.96, 99.98, 99.97, 99.95,
-  99.97, 99.98, 99.96, 99.98, 99.97, 99.99, 99.97, 99.98, 99.99, 99.98,
-];
+import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
+import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
+import {
+  BASE_UPTIME_POINTS,
+  type ServiceItem,
+  type RegionItem,
+  type IncidentItem,
+  type MaintenanceItem,
+  type InfrastructureEventItem,
+} from "@/lib/data/platform/infrastructure";
 
 export function PlatformInfrastructureHealthScreen() {
   // Live State
-  const [services, setServices] = useState<ServiceItem[]>(INITIAL_SERVICES);
-  const [regions, setRegions] = useState<RegionItem[]>(INITIAL_REGIONS);
-  const [incidents, setIncidents] = useState<IncidentItem[]>(INITIAL_INCIDENTS);
-  const [maintenanceList, setMaintenanceList] = useState<MaintenanceItem[]>(INITIAL_MAINTENANCE);
-  const [eventsList, setEventsList] = useState<InfrastructureEventItem[]>(INITIAL_EVENTS);
+  const [services, setServices, servicesStatus] = usePlatformCollection<ServiceItem>("infrastructure.services");
+  const [regions, setRegions, regionsStatus] = usePlatformCollection<RegionItem>("infrastructure.regions");
+  const [incidents, setIncidents, incidentsStatus] = usePlatformCollection<IncidentItem>("infrastructure.incidents");
+  const [maintenanceList, setMaintenanceList, maintenanceListStatus] = usePlatformCollection<MaintenanceItem>("infrastructure.maintenance");
+  const [eventsList, setEventsList, eventsListStatus] = usePlatformCollection<InfrastructureEventItem>("infrastructure.events");
+  const dataStatus = combineStatus(servicesStatus, regionsStatus, incidentsStatus, maintenanceListStatus, eventsListStatus);
   const [uptimeTimeRange, setUptimeTimeRange] = useState("Last 30 Days");
 
   // Selected Incident for investigation modal
@@ -403,6 +269,22 @@ export function PlatformInfrastructureHealthScreen() {
     showToast("Support session ticket created! On-call engineer notified.", "success");
   };
 
+  if (dataStatus !== "ready") {
+    return (
+      <AppShell
+        screenLabel="Screen 8"
+        searchPlaceholder="Search organizations, users, courses, or anything..."
+        navVariant="platform"
+        showHeaderTitle={false}
+        sidebarFooter={["Empowering People Building Brighter Tomorrows", "Learn · Grow · Perform"]}
+        user={{ name: "Platform Admin", org: "Super Administrator" }}
+        showFooter={false}
+      >
+        <PlatformDataState status={dataStatus} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       screenLabel="Screen 8"
@@ -435,6 +317,7 @@ export function PlatformInfrastructureHealthScreen() {
         breadcrumb="Platform Admin — Screen 8"
         heading="Infrastructure Health"
         description="Monitor platform uptime, services, incidents, and infrastructure performance across all organizations."
+        sideTone="light"
         sideLines={["Reliable systems power", "continuous learning."]}
         sideLinesAccentFrom={99}
         sideDescription="Scalable. Secure. Always On. For a brighter tomorrow."
@@ -518,9 +401,9 @@ export function PlatformInfrastructureHealthScreen() {
       </div>
 
       {/* Row 2: Two Columns (Service Status Left 58%, Uptime Trend + System Load Right 42%) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-start">
         {/* Col 1 (Left 58%): Service Status Card */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-base font-bold text-slate-900">Service Status</h3>
@@ -538,56 +421,56 @@ export function PlatformInfrastructureHealthScreen() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-t border-slate-100 bg-[#fbfcfe] text-xs font-semibold text-slate-500">
+                <tr className="whitespace-nowrap border-b border-t border-slate-100 bg-[#fbfcfe] text-[11px] font-semibold text-slate-500">
                   <th className="py-2.5 pl-2 pr-3">Service</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">Response Time</th>
-                  <th className="py-2.5 px-3">Region</th>
-                  <th className="py-2.5 px-3">Last Checked</th>
-                  <th className="py-2.5 pl-3 pr-2 text-right"></th>
+                  <th className="py-2.5 px-2">Status</th>
+                  <th className="py-2.5 px-2">Response Time</th>
+                  <th className="py-2.5 px-2">Region</th>
+                  <th className="py-2.5 px-2">Last Checked</th>
+                  <th className="py-2.5 pl-1 pr-1 text-right"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-slate-100 whitespace-nowrap text-[11.5px] text-slate-700">
                 {services.map((srv) => (
                   <tr key={srv.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 pl-2 pr-3 font-semibold text-slate-900">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2">
                         <span className="flex-none">
                           {renderServiceIcon(srv.iconName)}
                         </span>
-                        <span className="truncate">{srv.name}</span>
+                        <span className="max-w-[118px] truncate" title={srv.name}>{srv.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-2.5 px-2">
                       {srv.status === "Healthy" && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Healthy
                         </span>
                       )}
                       {srv.status === "Degraded" && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                           Degraded
                         </span>
                       )}
                       {srv.status === "Incident" && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                           Incident
                         </span>
                       )}
                       {srv.status === "Maintenance" && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
                           Maintenance
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-slate-600 font-medium">{srv.responseTime}</td>
-                    <td className="py-3 px-3 text-slate-500">{srv.region}</td>
-                    <td className="py-3 px-3 text-slate-500">{srv.lastChecked}</td>
-                    <td className="py-3 pl-3 pr-2 text-right relative">
+                    <td className="py-2.5 px-2 text-slate-600 font-medium">{srv.responseTime}</td>
+                    <td className="py-2.5 px-2 text-slate-500">{srv.region}</td>
+                    <td className="py-2.5 px-2 text-slate-500">{srv.lastChecked}</td>
+                    <td className="py-2.5 pl-1 pr-1 text-right relative">
                       <button
                         type="button"
                         onClick={() => setActiveMenuId(activeMenuId === srv.id ? null : srv.id)}
@@ -647,7 +530,7 @@ export function PlatformInfrastructureHealthScreen() {
         </div>
 
         {/* Col 2 (Right 42% Stacked): Uptime Trend & System Load Cards */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="min-w-0 space-y-5">
           {/* Card 1: Uptime Trend */}
           <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between">
@@ -887,9 +770,9 @@ export function PlatformInfrastructureHealthScreen() {
       </div>
 
       {/* Row 3: Two Columns (Regional Infrastructure Left 58%, Active Incidents / Alerts Right 42%) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] items-start">
         {/* Table 1 (Left 58%): Regional Infrastructure */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div>
             <h3 className="text-base font-bold text-slate-900">Regional Infrastructure</h3>
             <p className="text-xs text-slate-500">Data center regions and their current health status.</p>
@@ -956,7 +839,7 @@ export function PlatformInfrastructureHealthScreen() {
         </div>
 
         {/* Table 2 (Right 42%): Active Incidents / Alerts */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <div className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-base font-bold text-slate-900">Active Incidents / Alerts</h3>
@@ -975,10 +858,10 @@ export function PlatformInfrastructureHealthScreen() {
             <table className="w-full table-fixed text-left">
               <colgroup>
                 <col className="w-[66px]" />
-                <col className="w-[96px]" />
+                <col className="w-[112px]" />
                 <col className="w-auto" />
-                <col className="w-[98px]" />
-                <col className="w-[84px]" />
+                <col className="w-[88px]" />
+                <col className="w-[92px]" />
               </colgroup>
               <thead>
                 <tr className="border-b border-t border-slate-100 bg-[#fbfcfe] text-xs font-semibold text-slate-500">
@@ -989,7 +872,7 @@ export function PlatformInfrastructureHealthScreen() {
                   <th className="py-2.5 pl-1 pr-1 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-slate-100 text-[11.5px] text-slate-700">
                 {incidents.slice(0, 3).map((inc) => (
                   <tr
                     key={inc.id}
@@ -1071,7 +954,7 @@ export function PlatformInfrastructureHealthScreen() {
       </div>
 
       {/* Row 4: Three Columns (Scheduled Maintenance, Recent Infrastructure Events, Quick Actions) */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.72fr)]">
         {/* Col 1: Scheduled Maintenance */}
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm flex flex-col justify-between">
           <div>
@@ -1092,8 +975,8 @@ export function PlatformInfrastructureHealthScreen() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full table-fixed text-left text-xs">
                 <colgroup>
-                  <col className="w-[108px]" />
-                  <col className="w-[88px]" />
+                  <col className="w-[96px]" />
+                  <col className="w-[112px]" />
                   <col className="w-auto" />
                   <col className="w-[56px]" />
                 </colgroup>

@@ -1,8 +1,8 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ROLE_COOKIE, isRole, roleHome } from "@/lib/session";
+import { roleHome } from "@/lib/session";
+import { getSession } from "@/lib/server/authSession";
 
 export default function RootPage() {
-  const role = cookies().get(ROLE_COOKIE)?.value;
-  redirect(isRole(role) ? roleHome[role] : "/dashboard");
+  const session = getSession();
+  redirect(session ? roleHome[session.role] : "/login");
 }

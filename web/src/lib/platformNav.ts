@@ -9,6 +9,7 @@ import {
   BarChart3,
   Headset,
   FileText,
+  Receipt,
   Settings,
 } from "lucide-react";
 import type { NavItem } from "./nav";
@@ -25,5 +26,6 @@ export const platformNav: NavItem[] = [
   { label: "Global Reports", href: "/platform-admin/reports", icon: BarChart3 },
   { label: "Support Sessions", href: "/platform-admin/support", icon: Headset },
   { label: "Audit Logs", href: "/platform-admin/audit-logs", icon: FileText },
+  { label: "Billing & Revenue", href: "/platform-admin/billing", icon: Receipt },
   { label: "Settings", href: "/platform-admin/settings", icon: Settings },
 ];

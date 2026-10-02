@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Lock, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { LearnerPageHeader } from "@/components/layout/learner/LearnerPageHeader";
@@ -11,6 +12,7 @@ import { IconInput } from "@/components/common/IconInput";
 import { useSession } from "@/components/providers/SessionProvider";
 import { changePassword } from "@/lib/accounts";
 import { isStrongPassword } from "@/lib/password";
+import { roleHome } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const NAVY = "text-[#0d1b52]";
@@ -24,7 +26,11 @@ const tips = [
 ];
 
 export default function ChangePasswordPage() {
-  const { user } = useSession();
+  const { user, signIn } = useSession();
+  const router = useRouter();
+  /** signed in with a temporary password: changing it is required before anything else */
+  const [required, setRequired] = useState(false);
+  useEffect(() => setRequired(new URLSearchParams(window.location.search).get("required") === "1"), []);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -53,6 +59,9 @@ export default function ChangePasswordPage() {
     if (!saved.ok) return setError(saved.message);
     reset();
     setSuccess(true);
+    // the server issued a fresh session (other devices were signed out)
+    if (saved.user) signIn(saved.user.role, saved.user);
+    if (required && saved.user) router.push(roleHome[saved.user.role]);
   }
 
   return (
@@ -75,10 +84,17 @@ export default function ChangePasswordPage() {
             </div>
           </div>
 
+          {required && !success && (
+            <p role="alert" className="mt-6 flex items-start gap-2 rounded-md bg-amber-50 px-4 py-3 text-[15px] font-medium text-amber-800">
+              <AlertCircle className="mt-0.5 h-5 w-5 flex-none" />
+              You signed in with a temporary password. Set your own password to continue. Your current password is the temporary one you used to sign in.
+            </p>
+          )}
+
           {success && (
             <p role="status" className="mt-6 flex items-center gap-2 rounded-md bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-700">
               <CheckCircle2 className="h-5 w-5 flex-none" />
-              Password changed successfully.
+              Password changed successfully. You have been signed out on every other device.
             </p>
           )}
 

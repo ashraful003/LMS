@@ -22,11 +22,8 @@ interface ProfileRow {
   social_links: string;
 }
 
+/** An account that never set a photo gets its own demo default — never another account's photo. */
 function defaultAvatar(email: string) {
-  const anyRow = getDb()
-    .prepare("SELECT avatar FROM users WHERE avatar IS NOT NULL AND avatar != '' LIMIT 1")
-    .get() as { avatar?: string | null } | undefined;
-  if (anyRow?.avatar) return anyRow.avatar;
   return Object.values(demoUsers).find((u) => u.email === email)?.avatarUrl ?? null;
 }
 
@@ -88,11 +85,6 @@ export function updateProfile(email: string, update: ProfileUpdate): UserProfile
     getDb()
       .prepare(`UPDATE users SET ${entries.map(([key]) => `${columns[key]} = ?`).join(", ")} WHERE email = ?`)
       .run(...entries.map(([key, value]) => (Array.isArray(value) ? JSON.stringify(value) : key === "avatar" ? value ?? "" : value)), email);
-    if (update.avatar !== undefined) {
-      getDb()
-        .prepare("UPDATE users SET avatar = ?")
-        .run(update.avatar ?? "");
-    }
   }
   return getProfile(email);
 }

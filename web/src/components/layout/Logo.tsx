@@ -51,7 +51,7 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
         <span className={cn("block font-extrabold tracking-tight text-[#0f1b3d]", compact ? "text-base" : "text-[19px]")}>
           Proshikhon
         </span>
-        <span className="mt-1 block text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#2563eb]">
+        <span className="mt-1 block whitespace-nowrap text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#2563eb]">
           Learn &middot; Grow &middot; Perform
         </span>
       </span>

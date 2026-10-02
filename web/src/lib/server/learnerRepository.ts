@@ -1,19 +1,19 @@
 import "server-only";
-import { cookies } from "next/headers";
 import { getDb } from "./db";
 import { saveFileSubmission, readSubmittedFileById } from "./submissionRepository";
 import { instructorReply, onEnroll, onProgress, onReview, setSubmissionNote } from "./bridge";
-import { ROLE_COOKIE, USER_COOKIE, demoUsers } from "@/lib/session";
+import { demoUsers } from "@/lib/session";
+import { getSession } from "./authSession";
 import { allCourses, allLessons, enrolledCourseIds, findQuiz, getCourse, recommendedCourses, type Course } from "@/lib/learner/catalog";
 import { learnerNotifications, notificationPrefs, type NotificationPrefKey } from "@/lib/learner/content";
 import type { CompletionEvent, LearnerSnapshot, QuizAttemptSummary, SubmissionSummary } from "@/lib/learner/progress";
 
 /** The signed-in learner, or null when the visitor isn't signed in as a Learner. */
 export function currentLearner(): { email: string; name: string } | null {
-  const jar = cookies();
-  if (jar.get(ROLE_COOKIE)?.value !== "learner") return null;
-  const raw = jar.get(USER_COOKIE)?.value;
-  const email = raw ? decodeURIComponent(raw).toLowerCase() : demoUsers.learner.email;
+  // identity comes only from the verified session — never from editable cookies
+  const session = getSession();
+  if (!session || session.role !== "learner" || session.mustChangePassword) return null;
+  const email = session.email;
   const row = getDb().prepare("SELECT full_name FROM users WHERE email = ?").get(email) as { full_name: string } | undefined;
   return { email, name: row?.full_name ?? demoUsers.learner.name };
 }

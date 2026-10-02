@@ -23,6 +23,7 @@ import {
   Lock,
   Armchair,
   Settings,
+  Library,
 } from "lucide-react";
 
 export interface NavItem {
@@ -38,6 +39,7 @@ export const primaryNav: NavItem[] = [
   { label: "Employees", href: "/employees", icon: Users },
   { label: "Departments", href: "/departments", icon: Building2 },
   { label: "Learning Plans", href: "/learning-plans", icon: ClipboardList },
+  { label: "Training Programs", href: "/training-programs", icon: Library },
   { label: "Courses", href: "/courses", icon: BookOpen },
   { label: "Trainers", href: "/trainers", icon: GraduationCap },
   { label: "Sessions", href: "/sessions", icon: CalendarDays },
@@ -53,8 +55,22 @@ export const primaryNav: NavItem[] = [
   { label: "Vendors", href: "/vendors", icon: Handshake },
   { label: "Approvals", href: "/approvals", icon: CheckSquare },
   { label: "Reports", href: "/reports", icon: BarChart3 },
-  { label: "Seats", href: "/seats", icon: Armchair },
   { label: "Announcements", href: "/announcements", icon: Megaphone },
   { label: "Roles & Access", href: "/roles-access", icon: Lock },
+  { label: "Settings", href: "/settings", icon: Settings },
+];
+
+export const standardOrgNav: NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Employees", href: "/employees", icon: Users },
+  { label: "Departments", href: "/departments", icon: Building2 },
+  { label: "Learning Plans", href: "/learning-plans", icon: ClipboardList },
+  { label: "Courses", href: "/courses", icon: BookOpen },
+  { label: "Trainers", href: "/trainers", icon: GraduationCap },
+  { label: "Sessions", href: "/sessions", icon: CalendarDays },
+  { label: "Assessments", href: "/assessments", icon: FileCheck2 },
+  { label: "Certificates", href: "/certificates", icon: Award },
+  { label: "Reports", href: "/reports", icon: BarChart3 },
+  { label: "Announcements", href: "/announcements", icon: Megaphone },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

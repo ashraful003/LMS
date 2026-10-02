@@ -7,7 +7,8 @@ import { AccentWord, AuthCardIcon, AuthLayout, type AuthFeature } from "@/compon
 import { LockIcon, PeopleIcon, ShieldArrowIcon } from "@/components/auth/FilledIcons";
 import { IconInput } from "@/components/common/IconInput";
 import { PasswordRulesList } from "@/components/shared/PasswordRulesList";
-import { resetPassword } from "@/lib/accounts";
+import Link from "next/link";
+import { checkResetLink, resetPassword } from "@/lib/accounts";
 import { isStrongPassword } from "@/lib/password";
 
 const features: AuthFeature[] = [
@@ -40,15 +41,21 @@ export default function ResetPasswordPage() {
 
 function ResetPasswordForm() {
   const router = useRouter();
-  const email = useSearchParams().get("email");
+  const token = useSearchParams().get("token") ?? "";
+  const [link, setLink] = useState<{ state: "checking" } | { state: "valid"; email: string } | { state: "invalid"; message: string }>({ state: "checking" });
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // only a valid one-time link (from the reset email) may set a new password
   useEffect(() => {
-    if (!email) router.replace("/forgot-password");
-  }, [email, router]);
+    if (!token) {
+      setLink({ state: "invalid", message: "Open the reset link from your email, or request a new one." });
+      return;
+    }
+    void checkResetLink(token).then((r) => setLink(r.valid ? { state: "valid", email: r.email } : { state: "invalid", message: r.message }));
+  }, [token]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -61,13 +68,30 @@ function ResetPasswordForm() {
       return;
     }
     setSubmitting(true);
-    const ok = email ? await resetPassword(email, password) : false;
-    if (!ok) {
+    const result = await resetPassword(token, password);
+    if (!result.ok) {
       setSubmitting(false);
-      setError("This reset link is invalid or has expired. Please request a new one.");
+      setError(result.message);
       return;
     }
-    router.push(`/login?reset=${encodeURIComponent(email as string)}`);
+    router.push("/login?reset=1");
+  }
+
+  if (link.state !== "valid") {
+    return (
+      <div className="text-center">
+        <AuthCardIcon icon={LockIcon} />
+        <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-[#0d1b52]">{link.state === "checking" ? "Checking your link…" : "Reset link not valid"}</h2>
+        {link.state === "checking" ? (
+          <Loader2 className="mx-auto mt-6 h-6 w-6 animate-spin text-brand-600" />
+        ) : (
+          <>
+            <p className="mt-3 text-base text-[#4b5a7a]">{link.message}</p>
+            <Link href="/forgot-password" className="mt-6 inline-flex h-12 items-center justify-center rounded-lg bg-[#0d63f3] px-6 text-base font-medium text-white hover:bg-brand-700">Request a new link</Link>
+          </>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -75,7 +99,7 @@ function ResetPasswordForm() {
       <AuthCardIcon icon={LockIcon} />
       <div className="mt-5 text-center">
         <h2 className="text-[32px] font-extrabold tracking-tight text-[#0d1b52]">Reset Your Password</h2>
-        <p className="mt-2 text-base text-[#4b5a7a]">Enter a new password for your account.</p>
+        <p className="mt-2 text-base text-[#4b5a7a]">Enter a new password for <strong className="font-semibold">{link.email}</strong>.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>

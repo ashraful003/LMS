@@ -7,6 +7,7 @@ import { useSession } from "@/components/providers/SessionProvider";
 import { Menu, Bell, HelpCircle, ChevronDown, Search } from "lucide-react";
 import { Avatar } from "@/components/common/Avatar";
 import { cn } from "@/lib/utils";
+import { roleLabels } from "@/lib/session";
 
 interface HeaderProps {
   screenLabel: string;
@@ -19,11 +20,6 @@ interface HeaderProps {
   notificationCount?: number;
 }
 
-const defaultUser: NonNullable<HeaderProps["user"]> = {
-  name: "HR-L&D Manager",
-  org: "Acme Corp",
-};
-
 export function Header({
   screenLabel,
   onMenuClick,
@@ -34,7 +30,6 @@ export function Header({
   user,
   notificationCount,
 }: HeaderProps) {
-  const currentUser = user ?? defaultUser;
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -42,6 +37,13 @@ export function Header({
   const notifRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
+  // the signed-in user's profile (name, avatar, organization) comes from localStorage via the session;
+  // the page's `user.org` is only the subtitle fallback for accounts without an organization
+  const currentUser = {
+    name: user?.name ?? session.user.name,
+    org: user?.org ?? session.user.tenant ?? roleLabels[session.role],
+    avatarUrl: user?.avatarUrl ?? session.user.avatarUrl ?? null,
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,9 +71,9 @@ export function Header({
   }
 
   const isPlatform =
+    session.role === "platform_admin" ||
     badgeText?.includes("Platform") ||
-    title?.includes("Platform") ||
-    currentUser.name.includes("Platform Admin");
+    title?.includes("Platform");
   const count = notificationCount ?? (isPlatform ? 5 : 3);
 
   return (
@@ -106,10 +108,10 @@ export function Header({
             placeholder={searchPlaceholder ?? "Search organizations, users, courses, or anything..."}
             className={cn(
               "h-10 w-full rounded-full border border-slate-200/90 bg-[#f5f8fc] pl-10 text-xs text-[#0f1b3d] placeholder:text-slate-400 focus:border-[#2563eb] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563eb]/15 sm:text-[13px]",
-              isPlatform ? "pr-4" : "pr-14"
+              isPlatform || screenLabel === "Screen 7" ? "pr-4" : "pr-14"
             )}
           />
-          {!isPlatform && (
+          {!isPlatform && screenLabel !== "Screen 7" && (
             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 shadow-2xs">
               ⌘ K
             </kbd>
@@ -135,7 +137,7 @@ export function Header({
               <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
                 <span className="text-xs font-bold text-[#0f1b3d]">Platform Notifications ({count})</span>
                 <Link
-                  href="/notifications"
+                  href={isPlatform ? "/platform-admin/settings/notifications" : "/notifications"}
                   onClick={() => setNotifOpen(false)}
                   className="text-xs font-semibold text-[#1a5cff] hover:underline"
                 >
@@ -214,7 +216,7 @@ export function Header({
           >
             <Avatar
               name={currentUser.name}
-              src={currentUser.avatarUrl !== undefined ? currentUser.avatarUrl : null}
+              src={currentUser.avatarUrl}
               className={cn(
                 "h-9 w-9 ring-2 ring-slate-100",
                 isPlatform && "bg-[#1a5cff] text-white font-bold"

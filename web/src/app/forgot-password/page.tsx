@@ -2,12 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Mail, ArrowLeft, Info, AlertCircle } from "lucide-react";
+import { Mail, ArrowLeft, Info, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { AccentWord, AuthCardIcon, AuthLayout, type AuthFeature } from "@/components/auth/AuthLayout";
 import { BoltIcon, EnvelopeIcon, OutlineEnvelopeIcon, ShieldArrowIcon } from "@/components/auth/FilledIcons";
 import { IconInput } from "@/components/common/IconInput";
-import { findAccount } from "@/lib/accounts";
+import { requestPasswordReset } from "@/lib/accounts";
 
 const features: AuthFeature[] = [
   { icon: ShieldArrowIcon, tone: "bg-[#dfeafc] text-[#1f63e6]", title: "Secure", description: "Your information is always safe with us." },
@@ -16,9 +15,10 @@ const features: AuthFeature[] = [
 ];
 
 export default function ForgotPasswordPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<{ message: string; devResetLink?: string } | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -27,11 +27,10 @@ export default function ForgotPasswordPage() {
       setError("Please enter a valid email address.");
       return;
     }
-    if (!(await findAccount(value))) {
-      setError("We couldn't find an account with that email address.");
-      return;
-    }
-    router.push(`/reset-password?email=${encodeURIComponent(value.toLowerCase())}`);
+    // The answer never says whether the account exists, so this form can't be used to discover accounts.
+    setSending(true);
+    setSent(await requestPasswordReset(value));
+    setSending(false);
   }
 
   return (
@@ -84,11 +83,24 @@ export default function ForgotPasswordPage() {
             {error}
           </p>
         )}
+        {sent && (
+          <div role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-700">
+            <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-none" />{sent.message}</p>
+            {sent.devResetLink && (
+              <p className="mt-2 border-t border-emerald-200 pt-2 text-xs text-emerald-800">
+                Development only (no mail server is connected):{" "}
+                <Link href={sent.devResetLink} className="font-semibold underline">open the reset link</Link>
+              </p>
+            )}
+          </div>
+        )}
         <button
           type="submit"
-          className="mt-8 h-12 w-full rounded-lg bg-[#0d63f3] text-base font-semibold text-white shadow-sm hover:bg-brand-700"
+          disabled={sending}
+          className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0d63f3] text-base font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-70"
         >
-          Send Reset Link
+          {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {sent ? "Send Again" : "Send Reset Link"}
         </button>
       </form>
 

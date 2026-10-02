@@ -28,6 +28,7 @@ import { lectureDetails, lectureDiscussions, type Course, type CourseLesson } fr
 import { getMediaFile, type MediaFile } from "@/lib/data/mediaFiles";
 import { lessonStates, type CourseProgressResponse } from "@/lib/courseProgress";
 import { cn } from "@/lib/utils";
+import { accountStorage } from "@/lib/clientStorage";
 
 type TabId = "overview" | "notes" | "discussions" | "resources" | "transcript";
 
@@ -481,14 +482,14 @@ function LectureNotes({ storageKey }: { storageKey: string }) {
 
   useEffect(() => {
     try {
-      setText(localStorage.getItem(storageKey) ?? "");
+      setText(accountStorage.get(storageKey) ?? "");
     } catch {
     }
   }, [storageKey]);
 
   function save() {
     try {
-      localStorage.setItem(storageKey, text);
+      accountStorage.set(storageKey, text);
     } catch {
     }
     setSaved(true);

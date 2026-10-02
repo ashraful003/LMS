@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { SessionName } from "@/components/common/SessionName";
 import {
   BarChart3,
   BookOpen,
@@ -65,7 +66,7 @@ export function Dashboard({ data }: { data: StudioData }) {
   return (
     <Studio>
       <StudioHero
-        title="Welcome back, Instructor"
+        title={<>Welcome back, <SessionName /></>}
         wave
         screen="Screen 1"
         subtitle="Manage your courses, create engaging content, connect with learners, and track performance — all in one place."

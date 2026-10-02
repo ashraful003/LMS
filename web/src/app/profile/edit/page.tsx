@@ -91,7 +91,8 @@ const removeButton =
 
 export default function EditProfilePage() {
   const router = useRouter();
-  const { user, updateUser } = useSession();
+  // the form starts from the profile stored in localStorage
+  const { user, profile, profileError, refreshProfile, saveProfile } = useSession();
   const [returnTo, setReturnTo] = useState<{ label: string; href: string }>(RETURN_TARGETS.profile);
   const [saved, setSaved] = useState<UserProfile | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -110,23 +111,20 @@ export default function EditProfilePage() {
     if (from === "account-settings") setReturnTo(RETURN_TARGETS["account-settings"]);
   }, []);
 
-  const load = useCallback(async () => {
-    setLoadError(false);
-    try {
-      const res = await fetch("/api/account/profile", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const profile = (await res.json()) as UserProfile;
-      setSaved(profile);
-      setDraft(toDraft(profile));
-      setPhoto({ kind: "keep" });
-    } catch {
-      setLoadError(true);
-    }
-  }, []);
+  const loadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!profile || loadedFor.current === profile.email) return;
+    loadedFor.current = profile.email;
+    setSaved(profile);
+    setDraft(toDraft(profile));
+    setPhoto({ kind: "keep" });
+  }, [profile, user.email]);
 
   useEffect(() => {
-    void load();
-  }, [user.email, load]);
+    setLoadError(profileError && !profile);
+  }, [profileError, profile]);
+
+  const load = useCallback(async () => refreshProfile(), [refreshProfile]);
 
   useEffect(() => {
     if (!draft) return;
@@ -269,7 +267,7 @@ export default function EditProfilePage() {
       });
       const json = (await res.json().catch(() => null)) as (UserProfile & { error?: string }) | null;
       if (!res.ok || !json || json.error) throw new Error(json?.error ?? "Couldn't save your profile. Please try again.");
-      updateUser({ name: json.fullName, phone: json.phone, location: json.location, avatarUrl: json.avatarUrl });
+      saveProfile(json);
       setSaved(json);
       setDraft(toDraft(json));
       setPhoto({ kind: "keep" });

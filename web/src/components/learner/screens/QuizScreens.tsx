@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { Trophy } from "../art";
 import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, Modal, NAVY, NeedHelp, QuickAction, ResourceRow, Ring, postJson, useToast } from "../kit";
 import { Thread } from "../thread";
+import { accountSessionStorage } from "@/lib/clientStorage";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -67,7 +68,7 @@ function useQuizRun(course: Course, quiz: Quiz, enabled: boolean, onSubmitted: (
     if (!enabled || loaded.current) return;
     loaded.current = true;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
+      const saved = JSON.parse(accountSessionStorage.get(storageKey) ?? "null");
       if (saved && Array.isArray(saved.answers) && saved.answers.length === quiz.questions.length) {
         setAnswers(saved.answers);
         setFlagged(saved.flagged ?? []);
@@ -82,7 +83,7 @@ function useQuizRun(course: Course, quiz: Quiz, enabled: boolean, onSubmitted: (
   useEffect(() => {
     if (!enabled || !loaded.current || submittedRef.current) return;
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ answers, flagged, current, elapsed }));
+      accountSessionStorage.set(storageKey, JSON.stringify({ answers, flagged, current, elapsed }));
     } catch {
       /* ignore */
     }
@@ -95,7 +96,7 @@ function useQuizRun(course: Course, quiz: Quiz, enabled: boolean, onSubmitted: (
       setSubmitting(true);
       try {
         const res = await postJson<SubmitResult>("/api/learner/quizzes", { courseId: course.id, quizId: quiz.id, answers, flagged, timeTakenSeconds: Math.max(1, Math.round(elapsed)) });
-        sessionStorage.removeItem(storageKey);
+        accountSessionStorage.remove(storageKey);
         if (auto) toast("Time's up — your quiz was submitted automatically.");
         onSubmitted(res, answers);
       } catch (e) {
@@ -120,7 +121,7 @@ function useQuizRun(course: Course, quiz: Quiz, enabled: boolean, onSubmitted: (
 
   function reset() {
     submittedRef.current = false;
-    sessionStorage.removeItem(storageKey);
+    accountSessionStorage.remove(storageKey);
     setAnswers(quiz.questions.map(() => null));
     setFlagged([]);
     setCurrent(0);

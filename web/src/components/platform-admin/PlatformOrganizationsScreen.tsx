@@ -29,6 +29,9 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { OrgLogo } from "@/components/common/OrgLogo";
 import { cn } from "@/lib/utils";
+import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
+import type { LoadStatus } from "@/lib/usePlatformCollection";
+import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
 
 export type OrgPlanTier = "Enterprise" | "Business" | "Growth";
 export type OrgDirectoryStatus = "Active" | "Pending" | "Trial" | "Suspended";
@@ -97,285 +100,6 @@ export interface TenantActivityItem {
   actor: string;
 }
 
-const initialOrganizations: DirectoryOrganization[] = [
-  {
-    id: "1",
-    code: "AC",
-    name: "Acme Corp",
-    admin: "Sarah Khan",
-    adminEmail: "sarah.khan@acmecorp.com",
-    domain: "acmecorp.proshikhon.com",
-    industry: "Technology",
-    plan: "Enterprise",
-    activeLearners: 860,
-    seatsUsed: 860,
-    seatsTotal: 1000,
-    seatPercent: 86,
-    status: "Active",
-    renewalDate: "Jun 14, 2025",
-    renewalSortKey: "2025-06-14",
-    addedSortOrder: 1,
-  },
-  {
-    id: "2",
-    code: "GT",
-    name: "GlobalTech",
-    admin: "Rahul Mehta",
-    adminEmail: "rahul.mehta@globaltech.io",
-    domain: "globaltech.proshikhon.com",
-    industry: "Technology",
-    plan: "Business",
-    activeLearners: 650,
-    seatsUsed: 650,
-    seatsTotal: 1000,
-    seatPercent: 65,
-    status: "Active",
-    renewalDate: "Jun 10, 2025",
-    renewalSortKey: "2025-06-10",
-    addedSortOrder: 2,
-  },
-  {
-    id: "3",
-    code: "IS",
-    name: "InnovateSoft",
-    admin: "Amina Rahman",
-    adminEmail: "amina@innovatesoft.com",
-    domain: "innovatesoft.proshikhon.com",
-    industry: "Technology",
-    plan: "Business",
-    activeLearners: 420,
-    seatsUsed: 420,
-    seatsTotal: 500,
-    seatPercent: 84,
-    status: "Pending",
-    renewalDate: "Jul 22, 2025",
-    renewalSortKey: "2025-07-22",
-    addedSortOrder: 3,
-  },
-  {
-    id: "4",
-    code: "BL",
-    name: "BrightLearn",
-    admin: "Daniel Kim",
-    adminEmail: "daniel.kim@brightlearn.edu",
-    domain: "brightlearn.proshikhon.com",
-    industry: "Education",
-    plan: "Growth",
-    activeLearners: 310,
-    seatsUsed: 310,
-    seatsTotal: 500,
-    seatPercent: 62,
-    status: "Active",
-    renewalDate: "May 28, 2025",
-    renewalSortKey: "2025-05-28",
-    addedSortOrder: 4,
-  },
-  {
-    id: "5",
-    code: "NS",
-    name: "NextStep Ltd.",
-    admin: "Fatima Noor",
-    adminEmail: "fatima.noor@nextstep.co",
-    domain: "nextstep.proshikhon.com",
-    industry: "Education",
-    plan: "Growth",
-    activeLearners: 280,
-    seatsUsed: 280,
-    seatsTotal: 500,
-    seatPercent: 56,
-    status: "Trial",
-    renewalDate: "Aug 15, 2025",
-    renewalSortKey: "2025-08-15",
-    addedSortOrder: 5,
-  },
-  {
-    id: "6",
-    code: "AM",
-    name: "Apex Manufacturing",
-    admin: "James Wilson",
-    adminEmail: "j.wilson@apexmfg.com",
-    domain: "apexmfg.proshikhon.com",
-    industry: "Manufacturing",
-    plan: "Enterprise",
-    activeLearners: 520,
-    seatsUsed: 520,
-    seatsTotal: 1000,
-    seatPercent: 52,
-    status: "Suspended",
-    renewalDate: "Jun 30, 2025",
-    renewalSortKey: "2025-06-30",
-    addedSortOrder: 6,
-  },
-  {
-    id: "7",
-    code: "CW",
-    name: "CareWell Health",
-    admin: "Dr. Maria Ali",
-    adminEmail: "maria.ali@carewell.org",
-    domain: "carewell.proshikhon.com",
-    industry: "Healthcare",
-    plan: "Business",
-    activeLearners: 360,
-    seatsUsed: 360,
-    seatsTotal: 500,
-    seatPercent: 72,
-    status: "Active",
-    renewalDate: "Jul 08, 2025",
-    renewalSortKey: "2025-07-08",
-    addedSortOrder: 7,
-  },
-];
-
-const initialRecentlyAdded: RecentlyAddedOrgItem[] = [
-  {
-    id: "ra-1",
-    code: "NG",
-    name: "NovaGen Solutions",
-    admin: "Liam Carter",
-    plan: "Growth",
-    addedDate: "Jun 12, 2024",
-    status: "Active",
-    industry: "Technology",
-    seatsTotal: 500,
-  },
-  {
-    id: "ra-2",
-    code: "ED",
-    name: "EduBridge",
-    admin: "Sana Malik",
-    plan: "Business",
-    addedDate: "Jun 08, 2024",
-    status: "Active",
-    industry: "Education",
-    seatsTotal: 500,
-  },
-  {
-    id: "ra-3",
-    code: "HC",
-    name: "HealthSync",
-    admin: "Dr. Ahmed Rizvi",
-    plan: "Business",
-    addedDate: "Jun 05, 2024",
-    status: "Trial",
-    industry: "Healthcare",
-    seatsTotal: 500,
-  },
-  {
-    id: "ra-4",
-    code: "SF",
-    name: "SkillForge",
-    admin: "Nina Patel",
-    plan: "Growth",
-    addedDate: "May 28, 2024",
-    status: "Active",
-    industry: "Education",
-    seatsTotal: 300,
-  },
-];
-
-const initialRequests: TenantRequestItem[] = [
-  {
-    id: "req-1",
-    orgCode: "GT",
-    orgName: "GlobalTech",
-    title: "Seat increase request",
-    subtitle: "GlobalTech · +200 seats",
-    meta: "2h ago",
-    badgeLabel: "Pending",
-    badgeTone: "warning",
-    iconType: "users",
-    description: "GlobalTech requested an additional 200 learner seats for their Q3 engineering onboarding cohort.",
-    actionType: "seat_increase",
-  },
-  {
-    id: "req-2",
-    orgCode: "IS",
-    orgName: "InnovateSoft",
-    title: "Branding setup pending",
-    subtitle: "InnovateSoft · Custom domain",
-    meta: "5h ago",
-    badgeLabel: "Medium",
-    badgeTone: "warning",
-    iconType: "palette",
-    description: "InnovateSoft submitted DNS CNAME verification and custom brand palette for learn.innovatesoft.com.",
-    actionType: "branding",
-  },
-  {
-    id: "req-3",
-    orgCode: "CW",
-    orgName: "CareWell Health",
-    title: "Plan upgrade request",
-    subtitle: "CareWell Health · Business → Enterprise",
-    meta: "1d ago",
-    badgeLabel: "Low",
-    badgeTone: "success",
-    iconType: "chart",
-    description: "CareWell Health requested an upgrade from Business to Enterprise tier with SSO and dedicated compliance reporting.",
-    actionType: "plan_upgrade",
-  },
-  {
-    id: "req-4",
-    orgCode: "AM",
-    orgName: "Apex Manufacturing",
-    title: "Organization access review",
-    subtitle: "Apex Manufacturing",
-    meta: "1d ago",
-    badgeLabel: "High",
-    badgeTone: "danger",
-    iconType: "doc",
-    description: "Billing and security compliance review required to restore Apex Manufacturing tenant access.",
-    actionType: "access_review",
-  },
-];
-
-const initialActivities: TenantActivityItem[] = [
-  {
-    id: "act-1",
-    orgName: "Acme Corp",
-    actionText: "updated seat allocation",
-    meta: "2h ago",
-    iconType: "user_green",
-    actor: "Sarah Khan (Org Admin)",
-    details: "Allocated 45 additional seats to the Cloud Engineering department (860 / 1,000 seats in use).",
-  },
-  {
-    id: "act-2",
-    orgName: "GlobalTech",
-    actionText: "renewed their subscription",
-    meta: "5h ago",
-    iconType: "doc_blue",
-    actor: "Rahul Mehta (Org Admin)",
-    details: "Renewed Business annual subscription for 1,000 seats through June 10, 2025.",
-  },
-  {
-    id: "act-3",
-    orgName: "InnovateSoft",
-    actionText: "submitted a new request",
-    meta: "8h ago",
-    iconType: "users_purple",
-    actor: "Amina Rahman (Org Admin)",
-    details: "Submitted custom domain and tenant branding configuration request (#REQ-2048).",
-  },
-  {
-    id: "act-4",
-    orgName: "BrightLearn",
-    actionText: "updated organization settings",
-    meta: "1d ago",
-    iconType: "gear_orange",
-    actor: "Daniel Kim (Org Admin)",
-    details: "Enabled automated course completion certificates and weekly learner digest emails.",
-  },
-  {
-    id: "act-5",
-    orgName: "Apex Manufacturing",
-    actionText: "account suspended",
-    meta: "1d ago",
-    iconType: "minus_red",
-    actor: "System Billing Guard",
-    details: "Tenant access suspended automatically due to overdue invoice #INV-9821. Pending access review.",
-  },
-];
-
 const planPillStyles: Record<OrgPlanTier, string> = {
   Enterprise: "bg-[#ede9fe] text-[#6d28d9]",
   Business: "bg-[#dbeafe] text-[#1d4ed8]",
@@ -391,13 +115,14 @@ const statusPillStyles: Record<OrgDirectoryStatus, string> = {
 
 export function PlatformOrganizationsScreen() {
   const router = useRouter();
-  const [orgs, setOrgs] = useState<DirectoryOrganization[]>(initialOrganizations);
-  const [requests, setRequests] = useState<TenantRequestItem[]>(initialRequests);
-  const [activities, setActivities] = useState<TenantActivityItem[]>(initialActivities);
+  const [orgs, setOrgs] = useState<DirectoryOrganization[]>([]);
+  const [requests, setRequests] = useState<TenantRequestItem[]>([]);
+  const [activities, setActivities] = useState<TenantActivityItem[]>([]);
+  const [dataStatus, setDataStatus] = useState<LoadStatus>("loading");
 
   // Derive recently added dynamically from the organizations list
   const recentAdded: RecentlyAddedOrgItem[] = useMemo(() => {
-    if (orgs.length > 0) {
+    {
       return orgs.slice(0, 4).map((o) => ({
         id: o.id,
         code: o.code,
@@ -410,30 +135,34 @@ export function PlatformOrganizationsScreen() {
         seatsTotal: o.seatsTotal,
       }));
     }
-    return initialRecentlyAdded;
   }, [orgs]);
+
+  const tenantHealth = useMemo(
+    () =>
+      (["Active", "Trial", "Pending", "Suspended"] as const).map((label) => ({
+        label,
+        count: orgs.filter((o) => o.status === label).length,
+        stroke: label === "Active" ? "#10b981" : label === "Trial" ? "#2563eb" : label === "Pending" ? "#f59e0b" : "#ef4444",
+      })),
+    [orgs],
+  );
 
   // Fetch live organizations from local SQLite server database
   useEffect(() => {
     let mounted = true;
     async function loadServerData() {
       try {
-        const res = await fetch("/api/platform/organizations");
-        if (!res.ok) return;
+        const res = await fetch("/api/platform/organizations", { cache: "no-store" });
         const data = await res.json();
-        if (data.ok && mounted) {
-          if (Array.isArray(data.organizations) && data.organizations.length > 0) {
-            setOrgs(data.organizations);
-          }
-          if (Array.isArray(data.activities) && data.activities.length > 0) {
-            setActivities(data.activities);
-          }
-          if (Array.isArray(data.requests) && data.requests.length > 0) {
-            setRequests(data.requests);
-          }
-        }
+        if (!res.ok || !data.ok) throw new Error(data.error ?? "load failed");
+        if (!mounted) return;
+        setOrgs(Array.isArray(data.organizations) ? data.organizations : []);
+        setActivities(Array.isArray(data.activities) ? data.activities : []);
+        setRequests(Array.isArray(data.requests) ? data.requests : []);
+        setDataStatus("ready");
       } catch (err) {
         console.error("Failed to load organizations from server:", err);
+        if (mounted) setDataStatus("error");
       }
     }
 
@@ -712,6 +441,22 @@ export function PlatformOrganizationsScreen() {
     industryFilter !== "All Industries" ||
     expiringOnly;
 
+  if (dataStatus !== "ready") {
+    return (
+      <AppShell
+        screenLabel="Screen 2"
+        searchPlaceholder="Search organizations, users, courses, or anything..."
+        navVariant="platform"
+        sidebarFooter={["Building a smarter workforce together.", "Learn · Grow · Perform"]}
+        headerTitle="Platform Admin"
+        headerBadge="Platform Admin — Screen 2"
+        user={{ name: "Platform Admin", org: "Proshikhon" }}
+      >
+        <PlatformDataState status={dataStatus} />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       screenLabel="Screen 2"
@@ -725,20 +470,7 @@ export function PlatformOrganizationsScreen() {
       <div className="flex flex-col gap-5">
         {/* HERO BANNER — Matches Screen 2 Reference Image */}
         <section className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8 sm:py-6">
-          {/* Reference Alpine Mountain Background Image */}
-          <div
-            className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-            }}
-            aria-hidden="true"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/platform-hero-bg.jpg" alt="" className="block h-full w-full max-w-none" />
-          </div>
+          <HeroBackdrop />
 
           <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="max-w-xl">
@@ -1007,15 +739,15 @@ export function PlatformOrganizationsScreen() {
         </div>
 
         {/* ROW 3: MAIN 2-COLUMN GRID (Left 8 cols: Directory + Recently Added | Right 4 cols: Health + Requests + Activity) */}
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-4">
           {/* LEFT COLUMN (8 cols) */}
-          <div className="flex flex-col gap-5 lg:col-span-8">
+          <div className="flex flex-col gap-5 lg:col-span-8 xl:col-span-1">
             {/* Card: Organizations (24) */}
-            <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <h2 className="text-base font-bold text-[#0f1b3d]">
-                    Organizations ({hasActiveFilters ? filteredOrgs.length : 24})
+                    Organizations ({hasActiveFilters ? filteredOrgs.length : orgs.length})
                   </h2>
                   {hasActiveFilters && (
                     <button
@@ -1057,9 +789,9 @@ export function PlatformOrganizationsScreen() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] border-collapse text-sm">
+                <table className="w-full min-w-[690px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 text-left text-xs font-medium text-slate-500">
+                    <tr className="whitespace-nowrap border-b border-slate-100 text-left text-[11px] font-medium text-slate-500">
                       <th className="w-9 py-3 pr-2">
                         <input
                           type="checkbox"
@@ -1069,17 +801,17 @@ export function PlatformOrganizationsScreen() {
                           className="h-4 w-4 rounded border-slate-300 text-[#1a5cff] focus:ring-[#1a5cff]"
                         />
                       </th>
-                      <th className="py-3 pr-3 font-medium">Organization Name</th>
-                      <th className="py-3 pr-3 font-medium">Admin</th>
-                      <th className="py-3 pr-3 font-medium">Plan</th>
-                      <th className="py-3 pr-3 font-medium">Active Learners</th>
-                      <th className="py-3 pr-3 font-medium">Seat Usage</th>
-                      <th className="py-3 pr-3 font-medium">Status</th>
-                      <th className="py-3 pr-3 font-medium">Renewal Date</th>
-                      <th className="w-12 py-3 text-center font-medium">Actions</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Organization Name</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Admin</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Plan</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Active Learners</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Seat Usage</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Status</th>
+                      <th className="py-2.5 pr-1.5 font-medium">Renewal Date</th>
+                      <th className="w-10 py-2.5 text-center font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100/90 text-[13px]">
+                  <tbody className="divide-y divide-slate-100/90 whitespace-nowrap text-[12px]">
                     {filteredOrgs.length === 0 ? (
                       <tr>
                         <td colSpan={9} className="py-10 text-center text-sm text-slate-400">
@@ -1089,7 +821,7 @@ export function PlatformOrganizationsScreen() {
                     ) : (
                       filteredOrgs.map((org) => (
                         <tr key={org.id} className="transition-colors hover:bg-slate-50/70">
-                          <td className="py-3 pr-2">
+                          <td className="py-2.5 pr-1.5">
                             <input
                               type="checkbox"
                               checked={selectedIds.has(org.id)}
@@ -1098,17 +830,17 @@ export function PlatformOrganizationsScreen() {
                               className="h-4 w-4 rounded border-slate-300 text-[#1a5cff] focus:ring-[#1a5cff]"
                             />
                           </td>
-                          <td className="py-3 pr-3">
+                          <td className="py-2.5 pr-1.5">
                             <Link
                               href={`/platform-admin/organizations/${org.id}`}
                               className="flex items-center gap-2.5 text-left font-semibold text-[#0f1b3d] hover:text-[#1a5cff]"
                             >
                               <OrgLogo code={org.code} name={org.name} size="sm" />
-                              <span>{org.name}</span>
+                              <span className="max-w-[118px] truncate" title={org.name}>{org.name}</span>
                             </Link>
                           </td>
-                          <td className="py-3 pr-3 text-slate-600">{org.admin}</td>
-                          <td className="py-3 pr-3">
+                          <td className="max-w-[100px] truncate py-2.5 pr-1.5 text-slate-600" title={org.admin}>{org.admin}</td>
+                          <td className="py-2.5 pr-1.5">
                             <span
                               className={cn(
                                 "inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold",
@@ -1118,10 +850,10 @@ export function PlatformOrganizationsScreen() {
                               {org.plan}
                             </span>
                           </td>
-                          <td className="py-3 pr-3 font-medium text-slate-700">{org.activeLearners}</td>
-                          <td className="py-3 pr-3">
+                          <td className="py-2.5 pr-1.5 font-medium text-slate-700">{org.activeLearners}</td>
+                          <td className="py-2.5 pr-1.5">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-24">
+                              <div className="w-[60px]">
                                 <p className="mb-1 text-xs font-medium text-slate-600">
                                   {org.seatsUsed.toLocaleString()} / {org.seatsTotal.toLocaleString()}
                                 </p>
@@ -1135,7 +867,7 @@ export function PlatformOrganizationsScreen() {
                               <span className="mt-3.5 text-xs font-medium text-slate-600">{org.seatPercent}%</span>
                             </div>
                           </td>
-                          <td className="py-3 pr-3">
+                          <td className="py-2.5 pr-1.5">
                             <span
                               className={cn(
                                 "inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-semibold",
@@ -1145,8 +877,8 @@ export function PlatformOrganizationsScreen() {
                               {org.status}
                             </span>
                           </td>
-                          <td className="py-3 pr-3 whitespace-nowrap text-slate-600">{org.renewalDate}</td>
-                          <td className="relative py-3 text-center" data-org-row-menu>
+                          <td className="py-2.5 pr-1.5 whitespace-nowrap text-slate-600">{org.renewalDate}</td>
+                          <td className="relative py-2.5 text-center" data-org-row-menu>
                             <button
                               type="button"
                               onClick={() => setOpenMenuId(openMenuId === org.id ? null : org.id)}
@@ -1293,7 +1025,7 @@ export function PlatformOrganizationsScreen() {
           </div>
 
           {/* RIGHT COLUMN (4 cols) */}
-          <div className="flex flex-col gap-5 lg:col-span-4">
+          <div className="flex flex-col gap-5 lg:col-span-4 xl:col-span-1">
             {/* Card: Tenant Health Overview */}
             <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
               <div className="mb-4 flex items-center justify-between gap-2">
@@ -1310,7 +1042,7 @@ export function PlatformOrganizationsScreen() {
                 </button>
               </div>
 
-              <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+              <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
                 {/* Donut Chart */}
                 <div className="relative h-[138px] w-[138px] flex-none">
                   <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
@@ -1322,65 +1054,44 @@ export function PlatformOrganizationsScreen() {
                       </linearGradient>
                     </defs>
                     <circle cx="70" cy="70" r="54" fill="none" stroke="#f1f5f9" strokeWidth="18" />
-                    {/* Active arc (76% of ring) */}
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="54"
-                      fill="none"
-                      stroke="url(#th-active-grad)"
-                      strokeWidth="18"
-                      strokeDasharray="258 339.3"
-                      strokeDashoffset="0"
-                    />
-                    {/* Trial arc (6% of ring) */}
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="54"
-                      fill="none"
-                      stroke="#60a5fa"
-                      strokeWidth="18"
-                      strokeDasharray="20 339.3"
-                      strokeDashoffset="-258"
-                    />
-                    {/* Pending arc (11% of ring) */}
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="54"
-                      fill="none"
-                      stroke="#f59e0b"
-                      strokeWidth="18"
-                      strokeDasharray="38 339.3"
-                      strokeDashoffset="-278"
-                    />
-                    {/* Suspended arc (7% of ring) */}
-                    <circle
-                      cx="70"
-                      cy="70"
-                      r="54"
-                      fill="none"
-                      stroke="#ef4444"
-                      strokeWidth="18"
-                      strokeDasharray="23.3 339.3"
-                      strokeDashoffset="-316"
-                    />
+                    {(() => {
+                      const C = 2 * Math.PI * 54;
+                      let offset = 0;
+                      return tenantHealth.map((row) => {
+                        if (!row.count) return null;
+                        const len = (row.count / Math.max(1, orgs.length)) * C;
+                        const el = (
+                          <circle
+                            key={row.label}
+                            cx="70"
+                            cy="70"
+                            r="54"
+                            fill="none"
+                            stroke={row.stroke}
+                            strokeWidth="18"
+                            strokeDasharray={`${Math.max(len - 1.5, 0.5)} ${C}`}
+                            strokeDashoffset={-offset}
+                            className="cursor-pointer"
+                            opacity={statusFilter !== "All Statuses" && statusFilter !== row.label ? 0.35 : 1}
+                            onClick={() => setStatusFilter((prev) => (prev === row.label ? "All Statuses" : row.label))}
+                          >
+                            <title>{`${row.label}: ${row.count}`}</title>
+                          </circle>
+                        );
+                        offset += len;
+                        return el;
+                      });
+                    })()}
                   </svg>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-[26px] font-extrabold leading-none text-[#0f1b3d]">24</span>
+                    <span className="text-[26px] font-extrabold leading-none text-[#0f1b3d]">{orgs.length}</span>
                     <span className="mt-1 text-xs font-medium text-slate-500">Tenants</span>
                   </div>
                 </div>
 
                 {/* Vertical Legend List */}
-                <ul className="w-full flex-1 space-y-2.5 text-[13.5px]">
-                  {[
-                    { label: "Active" as const, count: 22, percent: "92%", color: "bg-emerald-500" },
-                    { label: "Trial" as const, count: 1, percent: "4%", color: "bg-[#2563eb]" },
-                    { label: "Pending" as const, count: 3, percent: "12%", color: "bg-amber-500" },
-                    { label: "Suspended" as const, count: 1, percent: "4%", color: "bg-rose-500" },
-                  ].map((row) => {
+                <ul className="w-full min-w-0 flex-1 space-y-2.5 text-[12.5px]">
+                  {tenantHealth.map((row) => {
                     const isSelected = statusFilter === row.label;
                     return (
                       <li key={row.label}>
@@ -1395,12 +1106,12 @@ export function PlatformOrganizationsScreen() {
                           )}
                         >
                           <span className="flex items-center gap-2.5 text-slate-700">
-                            <span className={cn("h-2.5 w-2.5 rounded-full", row.color)} />
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: row.stroke }} />
                             <span className="font-medium">{row.label}</span>
                           </span>
                           <span className="flex items-center gap-3">
                             <span className="font-extrabold text-[#0f1b3d]">{row.count}</span>
-                            <span className="w-9 text-right text-xs font-medium text-slate-400">{row.percent}</span>
+                            <span className="w-9 text-right text-xs font-medium text-slate-400">{orgs.length ? Math.round((row.count / orgs.length) * 100) : 0}%</span>
                           </span>
                         </button>
                       </li>

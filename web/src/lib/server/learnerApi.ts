@@ -1,13 +1,11 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { ROLE_COOKIE } from "@/lib/session";
+import { getSession } from "./authSession";
 import { currentLearner } from "./learnerRepository";
 
 /** The signed-in learner for an API route, or the error response to return (401 signed out, 403 other roles). */
 export function requireLearner(): { learner: { email: string; name: string }; error?: undefined } | { learner?: undefined; error: NextResponse } {
-  const role = cookies().get(ROLE_COOKIE)?.value;
-  if (!role) return { error: NextResponse.json({ error: "Please sign in as a learner." }, { status: 401 }) };
+  if (!getSession()) return { error: NextResponse.json({ error: "Please sign in as a learner." }, { status: 401 }) };
   const learner = currentLearner();
   if (!learner) return { error: NextResponse.json({ error: "Only learners can use this." }, { status: 403 }) };
   return { learner };

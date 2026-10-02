@@ -9,6 +9,8 @@ import { IconInput } from "@/components/common/IconInput";
 import { PasswordRulesList } from "@/components/shared/PasswordRulesList";
 import { organizationCodes, registerAccount, type RegistrationInput } from "@/lib/accounts";
 import { isStrongPassword } from "@/lib/password";
+import { roleHome } from "@/lib/session";
+import { useSession } from "@/components/providers/SessionProvider";
 
 const features: AuthFeature[] = [
   { icon: Building2, tone: "bg-blue-100 text-brand-600", title: "Join Your Organization", description: "Use the code your admin shared with you" },
@@ -20,6 +22,7 @@ type Errors = Partial<Record<keyof RegistrationInput | "confirm" | "terms", stri
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { signIn } = useSession();
   const [form, setForm] = useState<RegistrationInput>({ fullName: "", email: "", phone: "", orgCode: "", password: "" });
   const [confirm, setConfirm] = useState("");
   const [terms, setTerms] = useState(false);
@@ -55,7 +58,9 @@ export default function SignUpPage() {
       setErrors({ [result.field]: result.message });
       return;
     }
-    router.push(`/login?registered=${encodeURIComponent(result.user.email)}`);
+    // the server has already signed the new account in
+    signIn(result.user.role, result.user);
+    router.push(roleHome[result.user.role]);
   }
 
   return (

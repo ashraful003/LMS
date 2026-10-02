@@ -1,60 +1,65 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { X, UserPlus, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
-import { Avatar } from "@/components/common/Avatar";
-import { findAccount, listAccounts } from "@/lib/accounts";
-import { roleLabels, type SessionUser } from "@/lib/session";
+import { X, Loader2, AlertCircle, Lock } from "lucide-react";
+import { authenticate } from "@/lib/accounts";
+import type { SessionUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export type SsoProvider = "google" | "microsoft";
 
-const providerCopy: Record<SsoProvider, { name: string; title: string; subtitle: string; accent: string }> = {
-  google: { name: "Google", title: "Choose an account", subtitle: "to continue to Proshikhon", accent: "bg-[#1a73e8] hover:bg-[#1765cc]" },
-  microsoft: { name: "Microsoft", title: "Pick an account", subtitle: "to sign in to Proshikhon", accent: "bg-[#0067b8] hover:bg-[#005da6]" },
+const providerCopy: Record<SsoProvider, { name: string; accent: string }> = {
+  google: { name: "Google", accent: "bg-[#1a73e8] hover:bg-[#1765cc]" },
+  microsoft: { name: "Microsoft", accent: "bg-[#0067b8] hover:bg-[#005da6]" },
 };
 
 interface SsoAccountPickerProps {
   provider: SsoProvider;
   onClose: () => void;
-  onSignedIn: (user: SessionUser) => void;
+  onSignedIn: (user: SessionUser, mustChangePassword: boolean) => void;
 }
 
+/**
+ * "Continue with Google / Microsoft". Real single sign-on isn't configured for this workspace, so the
+ * account is verified with its Proshikhon password — choosing an account alone never signs anyone in,
+ * and no list of the accounts used on this browser is shown.
+ */
 export function SsoAccountPicker({ provider, onClose, onSignedIn }: SsoAccountPickerProps) {
   const copy = providerCopy[provider];
-  const [accounts] = useState(listAccounts);
-  const [mode, setMode] = useState<"pick" | "email">("pick");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<SessionUser | null>(null);
+  const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !pending && onClose();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && !busy && onClose();
     window.addEventListener("keydown", onKey);
-    dialog.current?.querySelector<HTMLElement>("button, input")?.focus();
+    dialog.current?.querySelector<HTMLElement>("input")?.focus();
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, pending, mode]);
+  }, [onClose, busy]);
 
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setTimeout(() => onSignedIn(pending), 900);
-    return () => clearTimeout(timer);
-  }, [pending, onSignedIn]);
-
-  async function submitEmail(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const account = await findAccount(email);
-    if (!account) {
-      setError(`No Proshikhon account is linked to this ${copy.name} account. Ask your organization admin for an invite, or sign up with an organization code.`);
+    if (!email.trim() || !password) {
+      setError("Enter your email address and password.");
       return;
     }
-    setError(null);
-    setPending(account);
+    setBusy(true);
+    const result = await authenticate(email, password);
+    if (!result.ok) {
+      setBusy(false);
+      setPassword("");
+      setError(result.message);
+      return;
+    }
+    onSignedIn(result.user, result.mustChangePassword);
   }
 
+  const input = "mt-3 h-12 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" onClick={() => !pending && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" onClick={() => !busy && onClose()}>
       <div
         ref={dialog}
         role="dialog"
@@ -63,109 +68,37 @@ export function SsoAccountPicker({ provider, onClose, onSignedIn }: SsoAccountPi
         onClick={(e) => e.stopPropagation()}
         className={cn("relative w-full max-w-[440px] bg-white shadow-popover", provider === "google" ? "rounded-2xl" : "rounded-none")}
       >
-        {!pending && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
-            aria-label="Close"
-          >
+        {!busy && (
+          <button type="button" onClick={onClose} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="Close">
             <X className="h-4 w-4" />
           </button>
         )}
-
-        <div className="px-6 pb-6 pt-7 sm:px-8">
+        <form onSubmit={submit} noValidate className="px-6 pb-6 pt-7 sm:px-8">
           <div className="flex items-center gap-2 text-sm text-slate-600">
             {provider === "google" ? <GoogleIcon className="h-5 w-5" /> : <MicrosoftIcon className="h-5 w-5" />}
             <span className="font-medium">Sign in with {copy.name}</span>
           </div>
-
-          {pending ? (
-            <div className="flex flex-col items-center py-10 text-center" role="status">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
-              <p className="mt-4 font-medium text-ink-900">Signing you in as {pending.name}</p>
-              <p className="mt-1 text-sm text-slate-500">{pending.email}</p>
-            </div>
-          ) : mode === "pick" ? (
-            <>
-              <h2 className="mt-5 text-2xl font-normal text-ink-900">{copy.title}</h2>
-              <p className="mt-1 text-sm text-slate-600">{copy.subtitle}</p>
-              <ul className="mt-5 max-h-[340px] divide-y divide-slate-100 overflow-y-auto border-y border-slate-100">
-                {accounts.map((account) => (
-                  <li key={account.email}>
-                    <button
-                      type="button"
-                      onClick={() => setPending(account)}
-                      className="flex w-full items-center gap-3 px-1 py-3 text-left hover:bg-slate-50"
-                    >
-                      <Avatar name={account.name} size="sm" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink-900">{account.name}</span>
-                        <span className="block truncate text-xs text-slate-500">{account.email}</span>
-                      </span>
-                      <span className="flex-none rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                        {roleLabels[account.role]}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setMode("email")}
-                    className="flex w-full items-center gap-3 px-1 py-3 text-left text-sm font-medium text-ink-900 hover:bg-slate-50"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                      <UserPlus className="h-4 w-4" />
-                    </span>
-                    Use another account
-                  </button>
-                </li>
-              </ul>
-            </>
-          ) : (
-            <form onSubmit={submitEmail} noValidate>
-              <h2 className="mt-5 text-2xl font-normal text-ink-900">Sign in</h2>
-              <p className="mt-1 text-sm text-slate-600">Use your {copy.name} account</p>
-              <label htmlFor="sso-email" className="sr-only">
-                Email
-              </label>
-              <input
-                id="sso-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
-                className="mt-5 h-12 w-full rounded-md border border-slate-300 px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              />
-              {error && (
-                <p role="alert" className="mt-3 flex gap-2 text-sm text-rose-600">
-                  <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
-                  {error}
-                </p>
-              )}
-              <div className="mt-6 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("pick");
-                    setError(null);
-                  }}
-                  className="flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
-                <button type="submit" className={cn("h-10 rounded-md px-6 text-sm font-semibold text-white", copy.accent)}>
-                  Next
-                </button>
-              </div>
-            </form>
+          <h2 className="mt-5 text-2xl font-normal text-ink-900">Sign in</h2>
+          <p className="mt-1 text-sm text-slate-600">Confirm it&apos;s you with your Proshikhon password.</p>
+          <label htmlFor="sso-email" className="sr-only">Email</label>
+          <input id="sso-email" type="email" autoComplete="username" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} placeholder="Email address" className={cn(input, "mt-5")} />
+          <label htmlFor="sso-password" className="sr-only">Password</label>
+          <input id="sso-password" type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} placeholder="Password" className={input} />
+          {error && (
+            <p role="alert" className="mt-3 flex gap-2 text-sm text-rose-600">
+              <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />
+              {error}
+            </p>
           )}
-        </div>
+          <div className="mt-6 flex items-center justify-end">
+            <button type="submit" disabled={busy} className={cn("inline-flex h-10 items-center gap-2 rounded-md px-6 text-sm font-semibold text-white disabled:opacity-70", copy.accent)}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </div>
+        </form>
         <p className="border-t border-slate-100 px-6 py-3 text-center text-[11px] text-slate-400 sm:px-8">
-          Demo sign-in — simulates the {copy.name} consent screen.
+          {copy.name} single sign-on isn&apos;t connected yet — your Proshikhon password is required.
         </p>
       </div>
     </div>

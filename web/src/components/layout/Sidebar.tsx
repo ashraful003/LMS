@@ -3,19 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { primaryNav, type NavItem } from "@/lib/nav";
+import { primaryNav, standardOrgNav, type NavItem } from "@/lib/nav";
 import { platformNav } from "@/lib/platformNav";
 import { learnerNav, trainerNav } from "@/lib/sharedNav";
 import { cn } from "@/lib/utils";
 import { Logo, ProshikhonCapMark } from "./Logo";
 
-export type NavVariant = "org" | "platform" | "learner" | "trainer";
+export type NavVariant = "org" | "platform" | "learner" | "trainer" | "standardOrg";
 
 const navByVariant: Record<NavVariant, NavItem[]> = {
   org: primaryNav,
   platform: platformNav,
   learner: learnerNav,
   trainer: trainerNav,
+  standardOrg: standardOrgNav,
 };
 
 interface SidebarProps {
@@ -25,9 +26,10 @@ interface SidebarProps {
   footer?: [string, string];
 }
 
-function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
+function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pathname: string; onNavigate?: () => void; dense?: boolean }) {
+  const isLightPill = items === standardOrgNav && pathname !== "/trainers";
   return (
-    <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+    <nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", dense ? "px-2.5" : "px-3")}>
       {items.map((item) => {
         const isActive = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         const Icon = item.icon;
@@ -37,14 +39,17 @@ function NavLinks({ items, pathname, onNavigate }: { items: NavItem[]; pathname:
             href={item.href}
             onClick={onNavigate}
             className={cn(
-              "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium transition-all",
+              "flex items-center rounded-xl py-2 font-medium transition-all",
+              dense ? "gap-2.5 px-3 text-[13px]" : "gap-3 px-3.5 text-[13.5px]",
               isActive
-                ? "bg-[#1a5cff] font-semibold text-white shadow-sm"
+                ? isLightPill
+                  ? "bg-[#e8f0fe] font-bold text-[#1a5cff]"
+                  : "bg-[#1a5cff] font-semibold text-white shadow-sm"
                 : "text-[#334155] hover:bg-slate-50 hover:text-[#0f1b3d]",
             )}
             aria-current={isActive ? "page" : undefined}
           >
-            <Icon className={cn("h-[18px] w-[18px] flex-none", isActive ? "text-white" : "text-[#64748b]")} />
+            <Icon className={cn("h-[18px] w-[18px] flex-none", isActive ? (isLightPill ? "text-[#1a5cff]" : "text-white") : "text-[#64748b]")} />
             <span className="flex-1 truncate">{item.label}</span>
             {item.badge !== undefined && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">
@@ -88,7 +93,7 @@ function SidebarFooter({ footer, navVariant }: { footer: [string, string]; navVa
     );
   }
 
-  if (navVariant === "platform" || title.includes("Empowering People")) {
+  if (title.includes("Empowering People")) {
     return (
       <div className="relative mt-auto overflow-hidden p-5 pt-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -107,6 +112,30 @@ function SidebarFooter({ footer, navVariant }: { footer: [string, string]; navVa
           </h4>
           <p className="mt-3 text-[11px] font-semibold text-[#1a5cff]">
             {subtitle}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (title.includes("People Learn")) {
+    return (
+      <div className="relative mt-auto overflow-hidden p-4 pt-12 text-left">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/sidebar-mountain.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-1 -left-2 w-[115%] opacity-35 select-none object-cover"
+        />
+        <div className="relative z-10">
+          <p className="text-[13px] font-bold text-[#1a5cff] leading-tight">
+            People Learn<br />
+            Organizations Grow
+          </p>
+          <p className="mt-3 text-[10.5px] text-slate-400 leading-snug">
+            © 2024 Proshikhon<br />
+            All rights reserved.
           </p>
         </div>
       </div>
@@ -149,11 +178,11 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-[var(--sidebar-width)] flex-none flex-col border-r border-slate-100 bg-white lg:flex">
-        <div className="flex h-16 flex-none items-center px-5">
+      <aside className={cn("sticky top-0 hidden h-screen flex-none flex-col border-r border-slate-100 bg-white lg:flex", navVariant === "platform" || navVariant === "org" || navVariant === "standardOrg" ? "w-[216px]" : "w-[var(--sidebar-width)]")}>
+        <div className={cn("flex h-16 flex-none items-center", navVariant === "platform" || navVariant === "org" || navVariant === "standardOrg" ? "px-4" : "px-5")}>
           <Logo />
         </div>
-        <NavLinks items={items} pathname={pathname} />
+        <NavLinks items={items} pathname={pathname} dense={navVariant === "platform" || navVariant === "org" || navVariant === "standardOrg"} />
         <SidebarFooter footer={footer} navVariant={navVariant} />
       </aside>
 

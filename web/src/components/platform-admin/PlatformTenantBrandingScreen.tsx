@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
+import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
 import type { DirectoryOrganization } from "@/components/platform-admin/PlatformOrganizationsScreen";
 import type { TenantBrandingConfig } from "@/lib/server/platformOrgRepository";
 
@@ -1116,6 +1117,17 @@ function EnterpriseCertificate({
   );
 }
 
+interface BrandStats {
+  brandedTenants: { value: string; helperText: string };
+  pendingReviews: { value: string; note: string };
+  defaultThemeUsage: { value: string; note: string };
+  customDomainsActive: { value: string; helperText: string };
+  brandedOrgIds: string[];
+  pendingOrgIds: string[];
+  domainOrgIds: string[];
+  assetStatus: { label: string; used: number; total: number; percent: number }[];
+}
+
 export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBrandingScreenProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1161,42 +1173,33 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   const [emailLogoCustomUrl, setEmailLogoCustomUrl] = useState<string | null>(null);
   const [certLogoCustomUrl, setCertLogoCustomUrl] = useState<string | null>(null);
 
-  // Client-side LocalStorage Management for Uploaded Assets
-  const getStorageKey = (key: string, orgId?: string) => {
+  // Uploaded assets are stored on the local server, in the organization's branding record
+  const ASSET_FIELDS: Record<string, string> = {
+    logo: "logoUrl",
+    favicon: "faviconUrl",
+    wallpaper: "loginBgImage",
+    email_logo: "emailLogoUrl",
+    cert_logo: "certificateLogoUrl",
+    signature: "signatureImageUrl",
+  };
+
+  const saveAssetOnServer = (key: string, value: string, orgId?: string) => {
     const id = orgId || selectedOrg?.id || currentOrgId || "1";
-    return `proshikhon_branding_${id}_${key}`;
+    const field = ASSET_FIELDS[key];
+    if (!field) return;
+    fetch("/api/platform/branding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orgId: id, action: "assets", branding: { [field]: value } }),
+    }).catch((err) => console.warn("Could not save brand asset on the server:", err));
   };
 
-  const storeLocalAsset = (key: string, dataUrl: string, orgId?: string) => {
-    try {
-      if (typeof window !== "undefined") {
-        localStorage.setItem(getStorageKey(key, orgId), dataUrl);
-      }
-    } catch (err) {
-      console.warn("Could not save asset to localStorage:", err);
-    }
-  };
+  const storeLocalAsset = (key: string, dataUrl: string, orgId?: string) => saveAssetOnServer(key, dataUrl, orgId);
 
-  const getLocalAsset = (key: string, orgId?: string): string | null => {
-    try {
-      if (typeof window !== "undefined") {
-        return localStorage.getItem(getStorageKey(key, orgId));
-      }
-    } catch (err) {
-      console.warn("Could not read asset from localStorage:", err);
-    }
-    return null;
-  };
+  // assets are read from the server branding record in loadBrandingForOrg
+  const getLocalAsset = (_key: string, _orgId?: string): string | null => null;
 
-  const removeLocalAsset = (key: string, orgId?: string) => {
-    try {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(getStorageKey(key, orgId));
-      }
-    } catch (err) {
-      console.warn("Could not remove asset from localStorage:", err);
-    }
-  };
+  const removeLocalAsset = (key: string, orgId?: string) => saveAssetOnServer(key, "", orgId);
 
   const applyFaviconToDocument = (url: string) => {
     try {
@@ -1360,6 +1363,14 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // KPI / asset stats calculated by the server from saved branding records
+  const [brandStats, setBrandStats] = useState<BrandStats | null>(null);
+  const refreshBrandStats = (orgId?: string) =>
+    fetch(`/api/platform/branding?orgId=${orgId || selectedOrg?.id || "1"}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => d.ok && d.stats && setBrandStats(d.stats))
+      .catch(() => {});
+
   // Fetch initial branding & orgs from server
   const loadBrandingForOrg = async (orgId: string) => {
     try {
@@ -1386,6 +1397,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
       const data = await res.json();
       if (data.ok) {
         setOrganizations(data.organizations || []);
+        if (data.stats) setBrandStats(data.stats);
         const foundOrg = (data.organizations || []).find((o: any) => o.id === orgId) || data.organizations?.[0];
         setSelectedOrg(foundOrg || null);
 
@@ -1510,6 +1522,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
       });
 
       const data = await res.json();
+      void refreshBrandStats();
       if (data.ok) {
         showToast("Draft saved successfully to local database!");
       } else {
@@ -1568,6 +1581,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
       });
 
       const data = await res.json();
+      void refreshBrandStats();
       if (data.ok) {
         showToast(`Branding successfully published for ${selectedOrg.name}!`);
       } else {
@@ -1595,6 +1609,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
         }),
       });
       const data = await res.json();
+      void refreshBrandStats();
       if (data.ok) {
         removeLocalAsset("logo", selectedOrg.id);
         removeLocalAsset("favicon", selectedOrg.id);
@@ -1818,10 +1833,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
 
       {/* 1. HERO BANNER - LIGHT THEMED WITH MOUNTAIN SILHOUETTE (MATCHING REFERENCE IMAGE EXACTLY) */}
       <section className="relative mb-6 overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-[#eef5ff] via-[#f4f8ff] to-[#e8f1fd] text-[#0f1b3d] shadow-2xs">
-        <div
-          className="absolute inset-0 bg-cover bg-right opacity-35 mix-blend-multiply pointer-events-none"
-          style={{ backgroundImage: `url('/images/platform-hero-bg.jpg')` }}
-        />
+        <HeroBackdrop />
 
         <div className="relative z-10 flex flex-col justify-between gap-4 p-6 sm:p-7 lg:flex-row lg:items-center">
           <div>
@@ -1845,11 +1857,11 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
             </p>
           </div>
 
-          <div className="hidden lg:block lg:text-right">
-            <p className="text-xs font-semibold text-[#0f1b3d]">
+          <div className="hidden max-w-[190px] lg:block">
+            <p className="text-[14px] font-medium leading-snug text-[#2c4370]">
               Empowering organizations through continuous learning.
             </p>
-            <div className="mt-2 h-1 w-12 rounded-full bg-[#1a5cff] lg:ml-auto" />
+            <div className="mt-2 h-1 w-12 rounded-full bg-[#1a5cff] " />
           </div>
         </div>
       </section>
@@ -1938,10 +1950,10 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
           <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-slate-500">Branded Tenants</span>
             <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
-              18 / 24
+              {brandStats?.brandedTenants.value ?? "—"}
             </p>
             <p className="mt-1 text-[11.5px] font-medium text-[#1a5cff]">
-              75% of organizations
+              {brandStats?.brandedTenants.helperText ?? ""}
             </p>
           </div>
         </div>
@@ -1957,7 +1969,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
           <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-slate-500">Pending Brand Reviews</span>
             <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
-              3
+              {brandStats?.pendingReviews.value ?? "—"}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-medium text-amber-600">
               <span className="flex items-end gap-0.5 h-3">
@@ -1965,7 +1977,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
                 <span className="w-1 h-2.5 rounded-full bg-amber-500" />
                 <span className="w-1 h-3 rounded-full bg-amber-500" />
               </span>
-              Needs approval
+              {brandStats?.pendingReviews.note ?? "Needs approval"}
             </p>
           </div>
         </div>
@@ -1981,7 +1993,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
           <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-slate-500">Default Theme Usage</span>
             <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
-              6
+              {brandStats?.defaultThemeUsage.value ?? "—"}
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-medium text-slate-500">
               <span className="flex items-end gap-0.5 h-3">
@@ -2005,10 +2017,10 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
           <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-slate-500">Custom Domains Active</span>
             <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
-              12
+              {brandStats?.customDomainsActive.value ?? "—"}
             </p>
             <p className="mt-1 text-[11.5px] font-medium text-[#1a5cff]">
-              50% of branded tenants
+              {brandStats?.customDomainsActive.helperText ?? ""}
             </p>
           </div>
         </div>
@@ -3205,13 +3217,13 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
             </div>
 
             <div className="space-y-3">
-              {[
-                { label: "Logos", used: "18 / 24", percent: "75%", color: "#2563eb", barWidth: "75%" },
-                { label: "Favicons", used: "16 / 24", percent: "67%", color: "#06b6d4", barWidth: "67%" },
-                { label: "Custom Domains", used: "12 / 24", percent: "50%", color: "#10b981", barWidth: "50%" },
-                { label: "Email Templates", used: "14 / 24", percent: "58%", color: "#8b5cf6", barWidth: "58%" },
-                { label: "Certificate Templates", used: "10 / 24", percent: "42%", color: "#f97316", barWidth: "42%" },
-              ].map((item) => (
+              {(brandStats?.assetStatus ?? []).map((a, i) => ({
+                label: a.label,
+                used: `${a.used} / ${a.total}`,
+                percent: `${a.percent}%`,
+                color: ["#2563eb", "#06b6d4", "#10b981", "#8b5cf6", "#f97316"][i % 5],
+                barWidth: `${a.percent}%`,
+              })).map((item) => (
                 <div
                   key={item.label}
                   onClick={() => setAssetStatusModalOpen(true)}
@@ -3763,14 +3775,14 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-[#1a5cff]" />
-                <h3 className="text-base font-bold text-[#0f1b3d]">Branded Tenants (18 / 24)</h3>
+                <h3 className="text-base font-bold text-[#0f1b3d]">Branded Tenants ({brandStats?.brandedTenants.value ?? ""})</h3>
               </div>
               <button type="button" onClick={() => setBrandedTenantsModalOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-4 max-h-80 overflow-y-auto space-y-2 text-xs">
-              {organizations.slice(0, 18).map((org) => (
+              {organizations.filter((o) => brandStats?.brandedOrgIds.includes(o.id)).map((org) => (
                 <div key={org.id} className="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:bg-slate-50">
                   <div className="flex items-center gap-2.5">
                     <div className="h-7 w-7 rounded-full bg-blue-50 text-blue-600 font-bold flex items-center justify-center text-xs">

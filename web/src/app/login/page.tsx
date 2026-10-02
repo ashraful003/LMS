@@ -49,14 +49,19 @@ function LoginForm() {
   const { signIn } = useSession();
   const registeredEmail = params.get("registered");
   const resetEmail = params.get("reset");
-  const [email, setEmail] = useState(registeredEmail ?? resetEmail ?? "");
+  const [email, setEmail] = useState(registeredEmail ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sso, setSso] = useState<SsoProvider | null>(null);
 
-  function finishSignIn(user: SessionUser) {
+  function finishSignIn(user: SessionUser, mustChangePassword = false) {
     signIn(user.role, user);
+    // still on the temporary password: changing it comes first
+    if (mustChangePassword) {
+      router.push("/account-settings/change-password?required=1");
+      return;
+    }
     // Back to the page that asked for sign-in, when it's a same-site page this role may open.
     const next = params.get("next");
     const safeNext = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && canAccess(user.role, new URL(next, "http://x").pathname) ? next : null;
@@ -70,13 +75,14 @@ function LoginForm() {
       return;
     }
     setSubmitting(true);
-    const user = await authenticate(email, password);
-    if (!user) {
+    const result = await authenticate(email, password);
+    if (!result.ok) {
       setSubmitting(false);
-      setError("Invalid email or password.");
+      setPassword("");
+      setError(result.message);
       return;
     }
-    finishSignIn(user);
+    finishSignIn(result.user, result.mustChangePassword);
   }
 
   return (

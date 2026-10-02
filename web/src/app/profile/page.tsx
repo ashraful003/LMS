@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Caveat } from "next/font/google";
 import { AlertCircle, CheckCircle2, ExternalLink, Loader2, Plus, X } from "lucide-react";
@@ -32,28 +32,11 @@ import { cn } from "@/lib/utils";
 const handwriting = Caveat({ subsets: ["latin"], weight: ["500"], display: "swap" });
 
 export default function ProfilePage() {
-  const { role, user } = useSession();
+  // profile details come from localStorage (kept up to date from the server by SessionProvider)
+  const { role, user, profile, profileError: loadError, refreshProfile } = useSession();
   const roleProfile = roleProfiles[role];
   const [tab, setTab] = useState<ProfileSectionId>("personal");
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const [justUpdated, setJustUpdated] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoadError(false);
-    try {
-      const res = await fetch("/api/account/profile", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      setProfile((await res.json()) as UserProfile);
-    } catch {
-      setLoadError(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    setProfile(null);
-    void load();
-  }, [user.email, load]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -170,7 +153,7 @@ export default function ProfilePage() {
                 <p role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-600">
                   <AlertCircle className="h-4 w-4" />
                   Couldn&apos;t load your profile.
-                  <button type="button" onClick={() => void load()} className="font-medium text-[#1a5cff] hover:underline">
+                  <button type="button" onClick={refreshProfile} className="font-medium text-[#1a5cff] hover:underline">
                     Try again
                   </button>
                 </p>

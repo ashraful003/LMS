@@ -1,5 +1,8 @@
+import type { UserProfile } from "@/lib/profile";
+
 export type Role = "learner" | "trainer" | "org_admin" | "platform_admin";
 
+/** Readable role hint for the UI, set by the server at sign-in. Never trusted for access decisions. */
 export const ROLE_COOKIE = "proshikhon_role";
 
 export const roles: Role[] = ["learner", "trainer", "org_admin", "platform_admin"];
@@ -85,82 +88,105 @@ export function readRoleCookie(): Role | null {
   return isRole(value) ? value : null;
 }
 
-export function writeRoleCookie(role: Role | null) {
-  if (role) {
-    document.cookie = `${ROLE_COOKIE}=${role}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
-  } else {
-    document.cookie = `${ROLE_COOKIE}=; path=/; max-age=0; samesite=lax`;
-  }
-}
-
+/** Old, forgeable identity cookie — no longer set; only cleared at sign-in/out. */
 export const USER_COOKIE = "proshikhon_user";
 export const ACCOUNT_STORAGE_KEY = "proshikhon_session_account";
+
+/**
+ * Profile photo and full profile are cached in localStorage per account
+ * (`<key>:<email>`) so one account's changes never show up in another account.
+ */
 export const AVATAR_STORAGE_KEY = "proshikhon_profile_avatar";
 export const AVATAR_CHANGE_EVENT = "proshikhon-avatar-changed";
+/** Full profile (personal info, education, skills, interests, social links) of an account. */
+export const PROFILE_STORAGE_KEY = "proshikhon_profile";
 
-export function writeUserCookie(email: string | null) {
-  if (email) {
-    document.cookie = `${USER_COOKIE}=${encodeURIComponent(email)}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
-  } else {
-    document.cookie = `${USER_COOKIE}=; path=/; max-age=0; samesite=lax`;
-  }
+export interface AvatarChangeDetail {
+  email: string;
+  avatarUrl: string | null;
 }
 
-export function readStoredAvatar(): string | null {
+const accountKey = (base: string, email: string) => `${base}:${email.trim().toLowerCase()}`;
+/** true for this module's per-account keys, e.g. in a "storage" event */
+export const isAccountKey = (key: string | null, base: string) => !!key && key.startsWith(`${base}:`);
+
+/** Email of the account signed in on this browser, if any. */
+export function currentAccountEmail(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    const direct = localStorage.getItem(AVATAR_STORAGE_KEY);
-    if (direct === "__none__") return null;
-    if (direct && direct !== "/images/niloy-avatar.png") return direct;
-
-    const rawAccount = localStorage.getItem(ACCOUNT_STORAGE_KEY);
-    if (rawAccount) {
-      const parsed = JSON.parse(rawAccount) as Partial<SessionUser>;
-      if (parsed?.avatarUrl && parsed.avatarUrl !== "/images/niloy-avatar.png") {
-        localStorage.setItem(AVATAR_STORAGE_KEY, parsed.avatarUrl);
-        return parsed.avatarUrl;
-      }
-    }
-
-    const rawKnown = localStorage.getItem("proshikhon_known_accounts");
-    if (rawKnown) {
-      const list = JSON.parse(rawKnown) as Partial<SessionUser>[];
-      const match = Array.isArray(list)
-        ? list.find((item) => item?.avatarUrl && item.avatarUrl !== "/images/niloy-avatar.png")
-        : undefined;
-      if (match?.avatarUrl) {
-        localStorage.setItem(AVATAR_STORAGE_KEY, match.avatarUrl);
-        return match.avatarUrl;
-      }
-    }
-
-    return direct || null;
+    const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<SessionUser>) : null;
+    return parsed?.email ?? null;
   } catch {
     return null;
   }
 }
 
-export function writeStoredAvatar(avatarUrl: string | null | undefined) {
+/** Remove the old browser-wide photo/profile caches, which were shared by every account. */
+export function clearLegacyProfileCache() {
   if (typeof window === "undefined") return;
   try {
-    if (avatarUrl === null) {
-      localStorage.setItem(AVATAR_STORAGE_KEY, "__none__");
-    } else if (typeof avatarUrl === "string" && avatarUrl.length > 0) {
-      localStorage.setItem(AVATAR_STORAGE_KEY, avatarUrl);
-    }
+    localStorage.removeItem(AVATAR_STORAGE_KEY);
+    localStorage.removeItem(PROFILE_STORAGE_KEY);
+  } catch {
+    // storage unavailable
+  }
+}
+
+/** An account's cached photo: a URL, null when the photo was removed, undefined when nothing is cached. */
+export function readStoredAvatar(email: string | null | undefined = currentAccountEmail()): string | null | undefined {
+  if (typeof window === "undefined" || !email) return undefined;
+  try {
+    const value = localStorage.getItem(accountKey(AVATAR_STORAGE_KEY, email));
+    if (value === null) return undefined;
+    return value === "__none__" ? null : value;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeStoredAvatar(avatarUrl: string | null | undefined, email: string | null | undefined = currentAccountEmail()) {
+  if (typeof window === "undefined" || !email || avatarUrl === undefined) return;
+  try {
+    localStorage.setItem(accountKey(AVATAR_STORAGE_KEY, email), avatarUrl === null || avatarUrl === "" ? "__none__" : avatarUrl);
 
     const rawAccount = localStorage.getItem(ACCOUNT_STORAGE_KEY);
     if (rawAccount) {
       const parsed = JSON.parse(rawAccount) as SessionUser;
-      if (parsed && typeof parsed === "object") {
-        parsed.avatarUrl = avatarUrl ?? null;
+      if (parsed && typeof parsed === "object" && parsed.email === email) {
+        parsed.avatarUrl = avatarUrl || null;
         localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(parsed));
       }
     }
 
-    window.dispatchEvent(new CustomEvent(AVATAR_CHANGE_EVENT, { detail: avatarUrl ?? null }));
+    const detail: AvatarChangeDetail = { email, avatarUrl: avatarUrl || null };
+    window.dispatchEvent(new CustomEvent(AVATAR_CHANGE_EVENT, { detail }));
   } catch {
-    // ignore storage errors
+    // storage full or blocked
   }
 }
 
+/** An account's full profile as cached in localStorage (null when nothing is cached for that account). */
+export function readStoredProfile(email: string | null | undefined): UserProfile | null {
+  if (typeof window === "undefined" || !email) return null;
+  try {
+    const raw = localStorage.getItem(accountKey(PROFILE_STORAGE_KEY, email));
+    if (!raw) return null;
+    const profile = JSON.parse(raw) as UserProfile;
+    if (!profile || typeof profile !== "object" || profile.email?.toLowerCase() !== email.toLowerCase()) return null;
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
+/** Cache a profile under its own account; `writeStoredProfile(null, email)` clears that account's cache. */
+export function writeStoredProfile(profile: UserProfile | null, email?: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (profile) localStorage.setItem(accountKey(PROFILE_STORAGE_KEY, profile.email), JSON.stringify(profile));
+    else if (email) localStorage.removeItem(accountKey(PROFILE_STORAGE_KEY, email));
+  } catch {
+    // storage full or blocked
+  }
+}

@@ -4,19 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/providers/SessionProvider";
-import { Menu, Bell, ChevronDown } from "lucide-react";
-import { SearchInput } from "@/components/common/SearchInput";
+import { roleLabels } from "@/lib/session";
+import { Bell, ChevronDown } from "lucide-react";
 import { Avatar } from "@/components/common/Avatar";
 
-interface MinimalHeaderProps {
-  onMenuClick: () => void;
-}
-
-export function MinimalHeader({ onMenuClick }: MinimalHeaderProps) {
+export function MinimalHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
   const session = useSession();
-  const currentUser = { name: session.user.name, role: "HR-L&D Admin", org: session.user.tenant ?? "Acme Corp", avatarUrl: session.user.avatarUrl };
+  const currentUser = { name: session.user.name, role: roleLabels[session.role], org: session.user.tenant ?? roleLabels[session.role], avatarUrl: session.user.avatarUrl };
   function signOut() {
     session.signOut();
     router.push("/login");
@@ -24,19 +20,6 @@ export function MinimalHeader({ onMenuClick }: MinimalHeaderProps) {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 flex-none items-center gap-3 border-b border-slate-100 bg-white/95 px-4 backdrop-blur sm:px-6">
-      <button
-        type="button"
-        onClick={onMenuClick}
-        className="flex h-9 w-9 flex-none items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-        aria-label="Open menu"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
-      <form action="/search" role="search" className="min-w-0 max-w-md flex-1">
-        <SearchInput name="q" placeholder="Search anything..." containerClassName="max-w-md" />
-      </form>
-
       <div className="ml-auto flex flex-none items-center gap-3">
         <Link
           href="/notifications"

@@ -5,7 +5,10 @@ import {
   ACCOUNT_STORAGE_KEY,
   AVATAR_CHANGE_EVENT,
   AVATAR_STORAGE_KEY,
+  currentAccountEmail,
+  isAccountKey,
   readStoredAvatar,
+  type AvatarChangeDetail,
 } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -52,8 +55,8 @@ const knownPhotos: Record<string, string> = {
   "dr. ahmad rahman": "/images/niloy-avatar.png",
 };
 
-function isCurrentPersonaName(normalizedName: string): boolean {
-  if (normalizedName in knownPhotos) return true;
+/** Is this the person signed in on this browser? Only they get the locally cached photo. */
+function isSignedInPerson(normalizedName: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
@@ -66,19 +69,20 @@ function isCurrentPersonaName(normalizedName: string): boolean {
 }
 
 export function Avatar({ name, src, size = "md", className }: AvatarProps) {
-  const [storedAvatar, setStoredAvatar] = useState<string | null>(null);
+  /** the signed-in account's cached photo (undefined = nothing cached) */
+  const [storedAvatar, setStoredAvatar] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     setStoredAvatar(readStoredAvatar());
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key === AVATAR_STORAGE_KEY || event.key === ACCOUNT_STORAGE_KEY) {
+      if (isAccountKey(event.key, AVATAR_STORAGE_KEY) || event.key === ACCOUNT_STORAGE_KEY) {
         setStoredAvatar(readStoredAvatar());
       }
     };
     const onAvatarChange = (event: Event) => {
-      const detail = (event as CustomEvent<string | null>).detail;
-      setStoredAvatar(detail ?? readStoredAvatar());
+      const detail = (event as CustomEvent<AvatarChangeDetail>).detail;
+      if (detail && detail.email === currentAccountEmail()) setStoredAvatar(detail.avatarUrl);
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
@@ -89,12 +93,15 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
   }, []);
 
   const normalizedName = name.trim().toLowerCase();
-  const useLocalProfilePhoto = src !== null && (src !== undefined || isCurrentPersonaName(normalizedName));
   const customSrc = src && src !== "/images/niloy-avatar.png" ? src : undefined;
+  // the cached photo belongs to the signed-in account only; everyone else keeps their own picture
+  const mine = src !== null && isSignedInPerson(normalizedName) && storedAvatar !== undefined;
   const photo =
     src === null
       ? undefined
-      : customSrc ?? (useLocalProfilePhoto ? storedAvatar : null) ?? src ?? knownPhotos[normalizedName];
+      : mine
+        ? storedAvatar ?? undefined
+        : customSrc ?? src ?? knownPhotos[normalizedName];
 
   if (photo) {
     return (

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ForestIllustration } from "./ForestIllustration";
+import { HeroBackdrop } from "./HeroBackdrop";
 import type { BannerStat } from "./PageBanner";
 
 interface PageHeroProps {
@@ -16,6 +16,8 @@ interface PageHeroProps {
   sideLines?: string[];
   sideLinesAccentFrom?: number;
   sideDescription?: string;
+  /** "light": blue, medium-weight, left-aligned side lines (Platform Admin screens 6–11) */
+  sideTone?: "bold" | "light";
   actions?: ReactNode;
 }
 
@@ -33,23 +35,12 @@ export function PageHero({
   sideLines,
   sideLinesAccentFrom = 3,
   sideDescription,
+  sideTone = "bold",
   actions,
 }: PageHeroProps) {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8 sm:py-6">
-      <div
-        className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
-        style={{
-          WebkitMaskImage:
-            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-          maskImage:
-            "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-        }}
-        aria-hidden="true"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/images/platform-hero-bg.jpg" alt="" className="block h-full w-full max-w-none" />
-      </div>
+      <HeroBackdrop />
 
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
@@ -99,14 +90,16 @@ export function PageHero({
           </div>
         )}
         {sideLines && (
-          <div className="max-w-[240px] flex-none text-right leading-tight">
+          <div className={sideTone === "light" ? "max-w-[220px] flex-none text-left leading-tight" : "max-w-[240px] flex-none text-right leading-tight"}>
             {sideLines.map((line, i) => (
               <p
                 key={line}
                 className={
-                  i < sideLinesAccentFrom
-                    ? "text-lg font-bold text-ink-900 sm:text-xl"
-                    : "text-lg font-bold text-brand-600 sm:text-xl"
+                  sideTone === "light"
+                    ? "text-[17px] font-medium text-[#1d4ed8]"
+                    : i < sideLinesAccentFrom
+                      ? "text-lg font-bold text-ink-900 sm:text-xl"
+                      : "text-lg font-bold text-brand-600 sm:text-xl"
                 }
               >
                 {line}
@@ -115,7 +108,7 @@ export function PageHero({
             {sideDescription && (
               <>
                 <span className="mt-2 inline-block h-0.5 w-10 rounded-full bg-brand-300" />
-                <p className="mt-2 text-sm leading-snug text-slate-500">{sideDescription}</p>
+                <p className={sideTone === "light" ? "mt-2 text-[12.5px] leading-snug text-[#33476b]" : "mt-2 text-sm leading-snug text-slate-500"}>{sideDescription}</p>
               </>
             )}
           </div>

@@ -5,16 +5,22 @@ import {
   ACCOUNT_STORAGE_KEY,
   AVATAR_CHANGE_EVENT,
   AVATAR_STORAGE_KEY,
+  PROFILE_STORAGE_KEY,
+  clearLegacyProfileCache,
   demoUsers,
+  isAccountKey,
   readRoleCookie,
   readStoredAvatar,
-  writeRoleCookie,
+  readStoredProfile,
   writeStoredAvatar,
-  writeUserCookie,
+  writeStoredProfile,
+  type AvatarChangeDetail,
   type Role,
   type SessionUser,
 } from "@/lib/session";
 import type { UserProfile } from "@/lib/profile";
+import { fetchSessionUser, signOutOnServer } from "@/lib/accounts";
+import { clearAccountInformation, purgeLegacyStorage } from "@/lib/clientStorage";
 
 interface SessionContextValue {
   role: Role;
@@ -23,11 +29,20 @@ interface SessionContextValue {
   signIn: (role: Role, account?: SessionUser) => void;
   signOut: () => void;
   updateUser: (patch: Partial<SessionUser>) => void;
+  /** Full profile of the signed-in user, read from localStorage (null until it has been stored once). */
+  profile: UserProfile | null;
+  /** True once the profile has been refreshed from the server (or the refresh failed). */
+  profileChecked: boolean;
+  profileError: boolean;
+  /** Store a saved profile in localStorage and update every place that shows it. */
+  saveProfile: (profile: UserProfile) => void;
+  refreshProfile: () => void;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 const fallbackRole: Role = "learner";
+const sameEmail = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function readAccount(): SessionUser | null {
   try {
@@ -68,29 +83,63 @@ function mergeProfile(base: SessionUser, profile: UserProfile): SessionUser {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [signedInRole, setSignedInRole] = useState<Role | null>(null);
   const [account, setAccount] = useState<SessionUser | null>(null);
-  const [storedAvatar, setStoredAvatar] = useState<string | null>(null);
+  /** the signed-in account's cached photo (undefined = nothing cached for this account) */
+  const [storedAvatar, setStoredAvatar] = useState<string | null | undefined>(undefined);
   const [loaded, setLoaded] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+  const [profileError, setProfileError] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
+    // the old caches were shared by every account on this browser (and one held other accounts' details)
+    clearLegacyProfileCache();
+    purgeLegacyStorage();
+
     const role = readRoleCookie();
-    const initialAvatar = readStoredAvatar();
     const initialAccount = storedFor(role);
+    const email = (initialAccount ?? demoUsers[role ?? fallbackRole]).email;
     setSignedInRole(role);
-    setStoredAvatar(initialAvatar);
-    setAccount(initialAccount ? { ...initialAccount, avatarUrl: initialAvatar ?? initialAccount.avatarUrl } : null);
+    setStoredAvatar(readStoredAvatar(email));
+    setAccount(initialAccount);
+    setProfile(readStoredProfile(email));
     setLoaded(true);
 
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === ACCOUNT_STORAGE_KEY || event.key === AVATAR_STORAGE_KEY) {
-        const nextAvatar = readStoredAvatar();
-        const nextAccount = storedFor(readRoleCookie());
-        setStoredAvatar(nextAvatar);
-        setAccount(nextAccount ? { ...nextAccount, avatarUrl: nextAvatar ?? nextAccount.avatarUrl } : null);
+    // The server session is the truth: drop local account data that no longer matches it.
+    void fetchSessionUser().then((server) => {
+      const local = readAccount();
+      if (!server) {
+        if (local || readRoleCookie()) {
+          clearAccountInformation(local?.email);
+          setSignedInRole(null);
+          setAccount(null);
+          setStoredAvatar(undefined);
+          setProfile(null);
+        }
+        return;
       }
+      if (!local || !sameEmail(local.email, server.user.email)) {
+        if (local) clearAccountInformation(local.email);
+        writeAccount(server.user);
+        setAccount(server.user);
+        setSignedInRole(server.user.role);
+        setStoredAvatar(readStoredAvatar(server.user.email));
+        setProfile(readStoredProfile(server.user.email));
+      }
+    });
+
+    const currentEmail = () => (storedFor(readRoleCookie()) ?? demoUsers[readRoleCookie() ?? fallbackRole]).email;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ACCOUNT_STORAGE_KEY || isAccountKey(event.key, AVATAR_STORAGE_KEY)) {
+        setStoredAvatar(readStoredAvatar(currentEmail()));
+        setAccount(storedFor(readRoleCookie()));
+      }
+      if (isAccountKey(event.key, PROFILE_STORAGE_KEY)) setProfile(readStoredProfile(currentEmail()));
     };
     const onAvatarChange = (event: Event) => {
-      const detail = (event as CustomEvent<string | null>).detail;
-      setStoredAvatar(detail ?? readStoredAvatar());
+      const detail = (event as CustomEvent<AvatarChangeDetail>).detail;
+      // only the signed-in account's photo is relevant here
+      if (detail && sameEmail(detail.email, currentEmail())) setStoredAvatar(detail.avatarUrl);
     };
     window.addEventListener("storage", onStorage);
     window.addEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
@@ -102,19 +151,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const role = signedInRole ?? fallbackRole;
   const baseUser = account ?? demoUsers[role];
-  const resolvedAvatar =
-    storedAvatar !== null
-      ? storedAvatar
-      : baseUser.avatarUrl && baseUser.avatarUrl !== "/images/niloy-avatar.png"
-        ? baseUser.avatarUrl
-        : baseUser.avatarUrl;
   const user: SessionUser = {
     ...baseUser,
-    avatarUrl: resolvedAvatar,
+    avatarUrl: storedAvatar === undefined ? baseUser.avatarUrl : storedAvatar,
   };
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !signedInRole) return;
     let cancelled = false;
     const base = baseUser;
     (async () => {
@@ -128,70 +171,111 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         });
         res = await fetch(`/api/account/profile${query}`, { cache: "no-store" });
       }
-      if (!res.ok || cancelled) return;
-      const profile = (await res.json()) as UserProfile;
+      if (!res.ok) throw new Error("profile load failed");
       if (cancelled) return;
+      const fetched = (await res.json()) as UserProfile;
+      if (cancelled) return;
+      // never adopt another account's profile (the API falls back to the cookie's account)
+      if (!sameEmail(fetched.email, base.email)) throw new Error("profile belongs to another account");
 
-      writeStoredAvatar(profile.avatarUrl);
-      setStoredAvatar(profile.avatarUrl);
-
-      if (profile.email === base.email) {
-        const next = mergeProfile(base, profile);
-        setAccount(next);
-        writeAccount(next);
-      } else {
-        const next = { ...base, avatarUrl: profile.avatarUrl };
-        setAccount(next);
-        writeAccount(next);
-      }
-    })().catch(() => undefined);
+      // the server keeps the profile; localStorage is what every screen reads it from
+      writeStoredProfile(fetched);
+      setProfile(fetched);
+      setProfileError(false);
+      setProfileChecked(true);
+      writeStoredAvatar(fetched.avatarUrl, base.email);
+      setStoredAvatar(fetched.avatarUrl);
+      const next = mergeProfile(base, fetched);
+      setAccount(next);
+      if (signedInRole) writeAccount(next);
+    })().catch(() => {
+      if (cancelled) return;
+      setProfileError(true);
+      setProfileChecked(true);
+    });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, signedInRole, baseUser.email]);
+  }, [loaded, signedInRole, baseUser.email, refreshTick]);
 
+  /** Call after the server has signed the account in (it sets the session cookie). */
   const signIn = useCallback((nextRole: Role, signedInAccount?: SessionUser) => {
-    const base = signedInAccount ?? demoUsers[nextRole];
-    const currentAvatar =
-      base.avatarUrl && base.avatarUrl !== "/images/niloy-avatar.png"
-        ? base.avatarUrl
-        : readStoredAvatar() ?? base.avatarUrl ?? null;
-    const next: SessionUser = { ...base, avatarUrl: currentAvatar };
-    writeRoleCookie(nextRole);
-    writeUserCookie(next.email);
+    const next: SessionUser = signedInAccount ?? demoUsers[nextRole];
+    const previous = readAccount();
+    if (previous && !sameEmail(previous.email, next.email)) clearAccountInformation(previous.email);
     writeAccount(next);
-    if (currentAvatar) writeStoredAvatar(currentAvatar);
     setSignedInRole(nextRole);
-    setStoredAvatar(currentAvatar);
+    // this account's own cached photo/profile only — nothing carries over from the previous account
+    setStoredAvatar(readStoredAvatar(next.email));
     setAccount(next);
+    setProfile(readStoredProfile(next.email));
+    setProfileChecked(false);
   }, []);
 
   const signOut = useCallback(() => {
-    writeRoleCookie(null);
-    writeUserCookie(null);
-    writeAccount(null);
+    const email = readAccount()?.email;
+    void signOutOnServer();
+    clearAccountInformation(email);
     setSignedInRole(null);
     setAccount(null);
+    setStoredAvatar(undefined);
+    setProfile(null);
   }, []);
 
   const updateUser = useCallback(
     (patch: Partial<SessionUser>) => {
-      if ("avatarUrl" in patch) {
-        writeStoredAvatar(patch.avatarUrl ?? null);
-        setStoredAvatar(patch.avatarUrl ?? null);
-      }
       setAccount((prev) => {
         const next = { ...(prev ?? demoUsers[role]), ...patch };
         writeAccount(next);
+        if ("avatarUrl" in patch) {
+          writeStoredAvatar(patch.avatarUrl ?? null, next.email);
+          setStoredAvatar(patch.avatarUrl ?? null);
+        }
         return next;
       });
     },
     [role],
   );
 
+  const saveProfile = useCallback(
+    (next: UserProfile) => {
+      writeStoredProfile(next);
+      setProfile(next);
+      updateUser({
+        name: next.fullName,
+        phone: next.phone,
+        location: next.location,
+        avatarUrl: next.avatarUrl,
+        ...(next.memberSince ? { memberSince: next.memberSince } : {}),
+      });
+    },
+    [updateUser],
+  );
+
+  const refreshProfile = useCallback(() => {
+    setProfileError(false);
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  const currentProfile = profile && sameEmail(profile.email, user.email) ? profile : null;
+
   return (
-    <SessionContext.Provider value={{ role, user, isSignedIn: signedInRole !== null, signIn, signOut, updateUser }}>
+    <SessionContext.Provider
+      value={{
+        role,
+        user,
+        isSignedIn: signedInRole !== null,
+        signIn,
+        signOut,
+        updateUser,
+        profile: currentProfile,
+        profileChecked,
+        profileError,
+        saveProfile,
+        refreshProfile,
+      }}
+    >
       {children}
     </SessionContext.Provider>
   );

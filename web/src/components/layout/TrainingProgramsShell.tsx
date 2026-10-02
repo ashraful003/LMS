@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { DarkSidebar } from "./DarkSidebar";
+import type { ReactNode } from "react";
+import { Sidebar } from "./Sidebar";
 import { MinimalHeader } from "./MinimalHeader";
 
+// Same organization sidebar as the Dashboard / Employees screens, so opening
+// Training Programs from the sidebar keeps the navigation unchanged.
 export function TrainingProgramsShell({ children }: { children: ReactNode }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <DarkSidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+    <div className="flex min-h-screen bg-[#f6f8fc]">
+      <Sidebar mobileOpen={false} onClose={() => {}} navVariant="org" footer={["People develop people. Together.", "Learn · Grow · Perform"]} />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <MinimalHeader onMenuClick={() => setMobileOpen(true)} />
+        <MinimalHeader />
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5">{children}</div>
         </main>

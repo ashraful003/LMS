@@ -1,128 +1,258 @@
-import { AlertTriangle } from "lucide-react";
-import type { StatCardData, LegendDatum, StatusTone } from "@/lib/types";
-import type { FeedItem } from "@/components/cards/FeedCard";
+// Platform Admin — Screen 12 (Audit Logs) dataset.
+// Entries are generated deterministically (seeded PRNG) so every widget on the
+// screen can be derived from the same filtered list and stay in sync.
 
 export type AuditSeverity = "Low" | "Medium" | "High";
 export type AuditEntryStatus = "Success" | "Failed";
 
-export const auditSeverityTone: Record<AuditSeverity, StatusTone> = {
-  Low: "info",
-  Medium: "warning",
-  High: "danger",
-};
+export type AuditCategory =
+  | "Authentication"
+  | "User Management"
+  | "Tenant Settings"
+  | "Seat Management"
+  | "Content Management"
+  | "Content Security"
+  | "Reporting"
+  | "Security";
 
-export const auditEntryStatusTone: Record<AuditEntryStatus, StatusTone> = {
-  Success: "success",
-  Failed: "danger",
-};
+/** Groups shown in the Event Distribution donut and the event-type filter. */
+export type AuditEventGroup =
+  | "Authentication"
+  | "User Management"
+  | "Tenant Settings"
+  | "Content Management"
+  | "Reporting"
+  | "Security"
+  | "Others";
 
-export const platformAuditStats: StatCardData[] = [
-  { id: "total-events", label: "Total Events", value: "12,486", icon: "FileText", iconTone: "info", trend: { direction: "up", label: "+18%" }, helperText: "vs last 7 days" },
-  { id: "security-alerts", label: "Security Alerts", value: "28", icon: "ShieldAlert", iconTone: "danger", trend: { direction: "down", label: "-36%" }, helperText: "vs last 7 days" },
-  { id: "admin-actions-today", label: "Admin Actions Today", value: "214", icon: "Users", iconTone: "neutral", trend: { direction: "up", label: "+12%" }, helperText: "vs yesterday" },
-  { id: "failed-login-attempts", label: "Failed Login Attempts", value: "47", icon: "AlertTriangle", iconTone: "warning", trend: { direction: "down", label: "-24%" }, helperText: "vs last 7 days" },
-  { id: "data-export-events", label: "Data Export Events", value: "19", icon: "Download", iconTone: "neutral", trend: { direction: "up", label: "+73%" }, helperText: "vs last 7 days" },
+export const AUDIT_EVENT_GROUPS: { id: AuditEventGroup; color: string }[] = [
+  { id: "Authentication", color: "#2563eb" },
+  { id: "User Management", color: "#1d4ed8" },
+  { id: "Tenant Settings", color: "#22c55e" },
+  { id: "Content Management", color: "#facc15" },
+  { id: "Reporting", color: "#fb923c" },
+  { id: "Security", color: "#ef4444" },
+  { id: "Others", color: "#94a3b8" },
 ];
+
+export function groupOfCategory(category: AuditCategory): AuditEventGroup {
+  if (category === "Seat Management" || category === "Content Security") return "Others";
+  return category;
+}
+
+export type AuditContext = "ip" | "email" | "org";
 
 export interface PlatformAuditLogEntry {
   id: string;
-  timestamp: string;
+  /** epoch ms */
+  time: number;
   user: string;
+  email: string;
   organization: string;
   action: string;
-  category: string;
+  category: AuditCategory;
   ipAddress: string;
+  location: string;
   severity: AuditSeverity;
   status: AuditEntryStatus;
+  isLogin: boolean;
+  isExport: boolean;
+  suspicious: boolean;
+  /** what to show under the title in "Recent Critical Events" */
+  context: AuditContext;
+  detail: string;
+  detailSub: string;
 }
 
-export const TOTAL_AUDIT_ENTRIES = 1248;
+/** The dataset's "now" — all relative times and date presets anchor here. */
+export const AUDIT_NOW = new Date(2024, 10, 16, 10, 30, 0).getTime();
+export const DAY_MS = 24 * 60 * 60 * 1000;
+/** Oldest day with data. */
+export const AUDIT_DATA_START = new Date(2024, 8, 18).getTime();
 
-export const platformAuditLogEntries: PlatformAuditLogEntry[] = [
-  { id: "al-1", timestamp: "Nov 16, 2024 10:24:18", user: "Sarah Khan", organization: "Acme Corp", action: "User login (SSO)", category: "Authentication", ipAddress: "203.0.113.24", severity: "Low", status: "Success" },
-  { id: "al-2", timestamp: "Nov 16, 2024 09:42:07", user: "Daniel Kim", organization: "GlobalTech", action: "Updated branding", category: "Tenant Settings", ipAddress: "198.51.100.12", severity: "Medium", status: "Success" },
-  { id: "al-3", timestamp: "Nov 16, 2024 08:17:32", user: "Priya Sharma", organization: "InnovateSoft", action: "Added seats (25)", category: "Seat Management", ipAddress: "192.0.2.56", severity: "Medium", status: "Success" },
-  { id: "al-4", timestamp: "Nov 15, 2024 21:03:11", user: "Aisha Rahman", organization: "CareWell Health", action: "Exported user report", category: "Reporting", ipAddress: "203.0.113.77", severity: "Low", status: "Success" },
-  { id: "al-5", timestamp: "Nov 15, 2024 18:41:55", user: "James Wilson", organization: "BrightLearn", action: "User suspended", category: "User Management", ipAddress: "198.51.100.91", severity: "High", status: "Success" },
-  { id: "al-6", timestamp: "Nov 15, 2024 16:27:18", user: "System", organization: "Platform", action: "Failed login attempt", category: "Security", ipAddress: "203.0.113.201", severity: "High", status: "Failed" },
-  { id: "al-7", timestamp: "Nov 15, 2024 14:12:06", user: "Michael Chen", organization: "NextStep Ltd.", action: "SSO configuration", category: "Security", ipAddress: "192.0.2.18", severity: "Medium", status: "Success" },
-  { id: "al-8", timestamp: "Nov 15, 2024 11:09:33", user: "Sophia Lee", organization: "GlobalTech", action: "Certificate verified", category: "Content Security", ipAddress: "198.51.100.33", severity: "Low", status: "Success" },
-  { id: "al-9", timestamp: "Nov 14, 2024 19:56:27", user: "Rahul Das", organization: "Apex Manufacturing", action: "Changed user role", category: "User Management", ipAddress: "203.0.113.45", severity: "Medium", status: "Success" },
-  { id: "al-10", timestamp: "Nov 14, 2024 16:12:14", user: "Emma Davis", organization: "Acme Corp", action: "Deleted course", category: "Content Management", ipAddress: "198.51.100.72", severity: "High", status: "Success" },
-];
+export const AUDIT_ORGANIZATIONS = [
+  "Acme Corp",
+  "GlobalTech",
+  "InnovateSoft",
+  "CareWell Health",
+  "BrightLearn",
+  "NextStep Ltd.",
+  "Apex Manufacturing",
+  "Platform",
+] as const;
 
-export const auditEventDistribution: LegendDatum[] = [
-  { id: "authentication", label: "Authentication", value: 3996, percent: 32, color: "#3b82f6" },
-  { id: "user-management", label: "User Management", value: 2997, percent: 24, color: "#22c55e" },
-  { id: "tenant-settings", label: "Tenant Settings", value: 1748, percent: 14, color: "#8b5cf6" },
-  { id: "content-management", label: "Content Management", value: 1498, percent: 12, color: "#f59e0b" },
-  { id: "reporting", label: "Reporting", value: 1249, percent: 10, color: "#06b6d4" },
-  { id: "security", label: "Security", value: 749, percent: 6, color: "#ef4444" },
-  { id: "others", label: "Others", value: 250, percent: 2, color: "#94a3b8" },
-];
-
-export const recentCriticalEvents: FeedItem[] = [
-  { id: "rce-1", title: "Multiple failed login attempts", subtitle: "203.0.113.201", meta: "18 min ago", icon: AlertTriangle, iconTone: "danger" },
-  { id: "rce-2", title: "Suspicious login from new location", subtitle: "daniel@globaltech.com", meta: "42 min ago", icon: AlertTriangle, iconTone: "danger" },
-  { id: "rce-3", title: "Mass user export detected", subtitle: "Apex Manufacturing", meta: "2 hours ago", icon: AlertTriangle, iconTone: "danger" },
-  { id: "rce-4", title: "Unauthorized access attempt", subtitle: "198.51.100.91", meta: "5 hours ago", icon: AlertTriangle, iconTone: "danger" },
-  { id: "rce-5", title: "Admin role changed", subtitle: "rahul@apexmfg.com", meta: "6 hours ago", icon: AlertTriangle, iconTone: "danger" },
-];
-
-export interface RecentLoginActivityRow {
-  id: string;
-  time: string;
-  user: string;
-  organization: string;
-  ipAddress: string;
-  status: AuditEntryStatus;
+interface Actor {
+  name: string;
+  email: string;
+  org: (typeof AUDIT_ORGANIZATIONS)[number];
+  ip: string;
+  location: string;
 }
 
-export const recentLoginActivity: RecentLoginActivityRow[] = [
-  { id: "rla-1", time: "12 min ago", user: "Sarah Khan", organization: "Acme Corp", ipAddress: "203.0.113.24", status: "Success" },
-  { id: "rla-2", time: "28 min ago", user: "Daniel Kim", organization: "GlobalTech", ipAddress: "198.51.100.12", status: "Success" },
-  { id: "rla-3", time: "1 hour ago", user: "Aisha Rahman", organization: "CareWell Health", ipAddress: "203.0.113.77", status: "Success" },
-  { id: "rla-4", time: "2 hours ago", user: "Michael Chen", organization: "NextStep Ltd.", ipAddress: "192.0.2.18", status: "Success" },
-  { id: "rla-5", time: "3 hours ago", user: "Emma Davis", organization: "Acme Corp", ipAddress: "198.51.100.72", status: "Failed" },
+const ACTORS: Actor[] = [
+  { name: "Sarah Khan", email: "sarah@acmecorp.com", org: "Acme Corp", ip: "203.0.113.24", location: "Dhaka, Bangladesh" },
+  { name: "Emma Davis", email: "emma@acmecorp.com", org: "Acme Corp", ip: "198.51.100.72", location: "London, UK" },
+  { name: "Omar Faruk", email: "omar@acmecorp.com", org: "Acme Corp", ip: "203.0.113.31", location: "Dhaka, Bangladesh" },
+  { name: "Daniel Kim", email: "daniel@globaltech.com", org: "GlobalTech", ip: "198.51.100.12", location: "Seoul, South Korea" },
+  { name: "Sophia Lee", email: "sophia@globaltech.com", org: "GlobalTech", ip: "198.51.100.33", location: "Singapore" },
+  { name: "Priya Sharma", email: "priya@innovatesoft.io", org: "InnovateSoft", ip: "192.0.2.56", location: "Bengaluru, India" },
+  { name: "Lucas Martin", email: "lucas@innovatesoft.io", org: "InnovateSoft", ip: "192.0.2.61", location: "Paris, France" },
+  { name: "Aisha Rahman", email: "aisha@carewell.org", org: "CareWell Health", ip: "203.0.113.77", location: "Chattogram, Bangladesh" },
+  { name: "Nadia Islam", email: "nadia@carewell.org", org: "CareWell Health", ip: "203.0.113.80", location: "Sylhet, Bangladesh" },
+  { name: "James Wilson", email: "james@brightlearn.edu", org: "BrightLearn", ip: "198.51.100.91", location: "Boston, USA" },
+  { name: "Olivia Brown", email: "olivia@brightlearn.edu", org: "BrightLearn", ip: "198.51.100.95", location: "Toronto, Canada" },
+  { name: "Michael Chen", email: "michael@nextstep.co", org: "NextStep Ltd.", ip: "192.0.2.18", location: "Hong Kong" },
+  { name: "Grace Park", email: "grace@nextstep.co", org: "NextStep Ltd.", ip: "192.0.2.22", location: "Sydney, Australia" },
+  { name: "Rahul Das", email: "rahul@apexmfg.com", org: "Apex Manufacturing", ip: "203.0.113.45", location: "Kolkata, India" },
+  { name: "Tanvir Ahmed", email: "tanvir@apexmfg.com", org: "Apex Manufacturing", ip: "203.0.113.49", location: "Dhaka, Bangladesh" },
 ];
 
-export interface SuspiciousActivityRow {
-  id: string;
-  time: string;
-  event: string;
-  detailsTitle: string;
-  detailsSubtitle: string;
+const SYSTEM_ACTOR: Actor = { name: "System", email: "system@proshikhon.com", org: "Platform", ip: "10.0.0.1", location: "Proshikhon Cloud" };
+
+const SUSPICIOUS_IPS = ["203.0.113.201", "198.51.100.91", "185.220.101.7", "45.83.64.12", "91.240.118.3"];
+const FOREIGN_LOCATIONS = ["Tokyo, Japan", "Moscow, Russia", "São Paulo, Brazil", "Lagos, Nigeria", "Frankfurt, Germany"];
+
+interface Template {
+  action: string;
+  category: AuditCategory;
+  weight: number;
+  severity: AuditSeverity;
+  failRate?: number;
+  isLogin?: boolean;
+  isExport?: boolean;
+  suspicious?: boolean;
+  system?: boolean;
+  context?: AuditContext;
+  /** builds suspicious-activity details */
+  build?: (rnd: () => number, actor: Actor, ip: string) => { detail: string; detailSub: string; location?: string };
 }
 
-export const suspiciousActivity: SuspiciousActivityRow[] = [
-  { id: "sa-1", time: "18 min ago", event: "Multiple failed logins", detailsTitle: "5 attempts from 203.0.113.201", detailsSubtitle: "" },
-  { id: "sa-2", time: "42 min ago", event: "New location login", detailsTitle: "daniel@globaltech.com", detailsSubtitle: "From Tokyo, Japan" },
-  { id: "sa-3", time: "3 hours ago", event: "Unusual data export", detailsTitle: "Large export (1,024 records)", detailsSubtitle: "" },
-  { id: "sa-4", time: "5 hours ago", event: "Unknown IP access", detailsTitle: "198.51.100.91", detailsSubtitle: "Attempted admin access" },
-  { id: "sa-5", time: "7 hours ago", event: "Off-hours activity", detailsTitle: "Login at 02:14 AM", detailsSubtitle: "sophia@globaltech.com" },
+const TEMPLATES: Template[] = [
+  // Authentication (~32%)
+  { action: "User login (SSO)", category: "Authentication", weight: 190, severity: "Low", isLogin: true },
+  { action: "User login (password)", category: "Authentication", weight: 90, severity: "Low", isLogin: true, failRate: 0.08 },
+  { action: "Password reset", category: "Authentication", weight: 24, severity: "Low" },
+  { action: "MFA enabled", category: "Authentication", weight: 14, severity: "Low" },
+  { action: "User logout", category: "Authentication", weight: 40, severity: "Low" },
+  // User Management (~24%)
+  { action: "User invited", category: "User Management", weight: 110, severity: "Low" },
+  { action: "Bulk user import", category: "User Management", weight: 40, severity: "Low" },
+  { action: "Changed user role", category: "User Management", weight: 60, severity: "Medium" },
+  { action: "User deactivated", category: "User Management", weight: 50, severity: "Medium" },
+  { action: "User suspended", category: "User Management", weight: 6, severity: "High" },
+  { action: "Admin role changed", category: "User Management", weight: 3, severity: "High", context: "email" },
+  // Tenant Settings (~14%)
+  { action: "Updated branding", category: "Tenant Settings", weight: 70, severity: "Medium" },
+  { action: "Updated domain", category: "Tenant Settings", weight: 30, severity: "Medium" },
+  { action: "Updated notifications", category: "Tenant Settings", weight: 75, severity: "Low" },
+  // Content Management (~12%)
+  { action: "Published course", category: "Content Management", weight: 70, severity: "Low" },
+  { action: "Edited course content", category: "Content Management", weight: 65, severity: "Low" },
+  { action: "Deleted course", category: "Content Management", weight: 10, severity: "High" },
+  // Reporting (~10%)
+  { action: "Exported user report", category: "Reporting", weight: 18, severity: "Low", isExport: true },
+  { action: "Compliance report run", category: "Reporting", weight: 40, severity: "Low" },
+  { action: "Viewed analytics", category: "Reporting", weight: 60, severity: "Low" },
+  { action: "Scheduled report", category: "Reporting", weight: 7, severity: "Low" },
+  // Security (~6%)
+  { action: "SSO configuration", category: "Security", weight: 22, severity: "Medium" },
+  { action: "API key rotated", category: "Security", weight: 18, severity: "Medium" },
+  { action: "Failed login attempt", category: "Security", weight: 20, severity: "Medium", failRate: 1, isLogin: true, system: true },
+  {
+    action: "Multiple failed login attempts", category: "Security", weight: 3, severity: "High", failRate: 1, isLogin: true, suspicious: true, system: true, context: "ip",
+    build: (rnd, _a, ip) => ({ detail: `${3 + Math.floor(rnd() * 6)} attempts from ${ip}`, detailSub: "" }),
+  },
+  {
+    action: "Suspicious login from new location", category: "Security", weight: 3, severity: "High", isLogin: true, suspicious: true, context: "email",
+    build: (rnd, a) => {
+      const location = FOREIGN_LOCATIONS[Math.floor(rnd() * FOREIGN_LOCATIONS.length)];
+      return { detail: a.email, detailSub: `From ${location}`, location };
+    },
+  },
+  {
+    action: "Mass user export detected", category: "Security", weight: 2, severity: "High", isExport: true, suspicious: true, context: "org",
+    build: (rnd) => ({ detail: `Large export (${(800 + Math.floor(rnd() * 900)).toLocaleString("en-US")} records)`, detailSub: "" }),
+  },
+  {
+    action: "Unauthorized access attempt", category: "Security", weight: 2, severity: "High", failRate: 1, suspicious: true, context: "ip",
+    build: (_r, _a, ip) => ({ detail: ip, detailSub: "Attempted admin access" }),
+  },
+  {
+    action: "Off-hours activity", category: "Security", weight: 2, severity: "Medium", isLogin: true, suspicious: true, context: "email",
+    build: (rnd, a) => ({ detail: `Login at 0${1 + Math.floor(rnd() * 4)}:${String(Math.floor(rnd() * 60)).padStart(2, "0")} AM`, detailSub: a.email }),
+  },
+  // Others (~2%)
+  { action: "Added seats", category: "Seat Management", weight: 9, severity: "Medium" },
+  { action: "Certificate verified", category: "Content Security", weight: 8, severity: "Low" },
 ];
 
-export type ComplianceItemStatus = "Compliant" | "Active" | "Healthy" | "Up to date";
+const TOTAL_WEIGHT = TEMPLATES.reduce((s, t) => s + t.weight, 0);
 
-export const complianceItemStatusTone: Record<ComplianceItemStatus, StatusTone> = {
-  Compliant: "success",
-  Active: "success",
-  Healthy: "success",
-  "Up to date": "success",
-};
-
-export interface ComplianceSnapshotItem {
-  id: string;
-  icon: string;
-  title: string;
-  value: string;
-  subtitle: string;
-  status: ComplianceItemStatus;
+function mulberry32(seed: number) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-export const complianceSnapshot: ComplianceSnapshotItem[] = [
-  { id: "cs-1", icon: "Database", title: "Audit Log Retention", value: "365 days", subtitle: "retention period", status: "Compliant" },
-  { id: "cs-2", icon: "FileText", title: "Data Export Monitoring", value: "19 events", subtitle: "in last 7 days", status: "Active" },
-  { id: "cs-3", icon: "ShieldCheck", title: "Security Event Coverage", value: "100%", subtitle: "All critical events logged", status: "Healthy" },
-  { id: "cs-4", icon: "Clock", title: "Last Audit Review", value: "Nov 1, 2024", subtitle: "By System", status: "Up to date" },
-];
+function pickTemplate(rnd: () => number): Template {
+  let r = rnd() * TOTAL_WEIGHT;
+  for (const t of TEMPLATES) {
+    r -= t.weight;
+    if (r <= 0) return t;
+  }
+  return TEMPLATES[0];
+}
+
+function buildEntry(id: string, time: number, rnd: () => number): PlatformAuditLogEntry {
+  const t = pickTemplate(rnd);
+  const actor = t.system ? SYSTEM_ACTOR : ACTORS[Math.floor(rnd() * ACTORS.length)];
+  const ip = t.suspicious || t.system ? SUSPICIOUS_IPS[Math.floor(rnd() * SUSPICIOUS_IPS.length)] : actor.ip;
+  const failed = t.failRate ? rnd() < t.failRate : false;
+  const built = t.build?.(rnd, actor, ip);
+  const action = t.action === "Added seats" ? `Added seats (${5 * (1 + Math.floor(rnd() * 10))})` : t.action;
+  return {
+    id,
+    time,
+    user: actor.name,
+    email: actor.email,
+    organization: actor.org,
+    action,
+    category: t.category,
+    ipAddress: ip,
+    location: built?.location ?? (t.system ? "Unknown" : actor.location),
+    severity: t.severity,
+    status: failed ? "Failed" : "Success",
+    isLogin: Boolean(t.isLogin),
+    isExport: Boolean(t.isExport),
+    suspicious: Boolean(t.suspicious),
+    context: t.context ?? "ip",
+    detail: built?.detail ?? action,
+    detailSub: built?.detailSub ?? actor.email,
+  };
+}
+
+function generate(): PlatformAuditLogEntry[] {
+  const rnd = mulberry32(20241116);
+  const entries: PlatformAuditLogEntry[] = [];
+  const lastDayStart = new Date(2024, 10, 16).getTime();
+  let n = 0;
+  for (let day = AUDIT_DATA_START; day <= lastDayStart; day += DAY_MS) {
+    const inCurrentWeek = day > lastDayStart - 7 * DAY_MS;
+    // the current week has ~18% more traffic than the weeks before it
+    const base = inCurrentWeek ? 178 : 151;
+    const count = Math.round(base * (0.88 + rnd() * 0.24));
+    const dayEnd = Math.min(day + DAY_MS, AUDIT_NOW);
+    for (let i = 0; i < count; i++) {
+      const time = day + Math.floor(rnd() * (dayEnd - day));
+      entries.push(buildEntry(`al-${++n}`, time, rnd));
+    }
+  }
+  return entries.sort((a, b) => b.time - a.time);
+}
+
+export const platformAuditLogEntries: PlatformAuditLogEntry[] = generate();

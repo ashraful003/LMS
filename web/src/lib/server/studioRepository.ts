@@ -1,9 +1,9 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { cookies } from "next/headers";
 import { getDb } from "./db";
-import { ROLE_COOKIE, USER_COOKIE, demoUsers } from "@/lib/session";
+import { demoUsers } from "@/lib/session";
+import { getSession } from "./authSession";
 import { buildSeed } from "@/lib/studio/seed";
 import type { ActivityEntry, StudioData, StudioKind } from "@/lib/studio/types";
 
@@ -12,10 +12,10 @@ const UPLOAD_ROOT = path.join(process.cwd(), "data", "uploads");
 
 /** The signed-in trainer, or null when the visitor isn't signed in as a Trainer. */
 export function currentTrainer(): { email: string; name: string } | null {
-  const jar = cookies();
-  if (jar.get(ROLE_COOKIE)?.value !== "trainer") return null;
-  const raw = jar.get(USER_COOKIE)?.value;
-  const email = raw ? decodeURIComponent(raw).toLowerCase() : demoUsers.trainer.email;
+  // identity comes only from the verified session — never from editable cookies
+  const session = getSession();
+  if (!session || session.role !== "trainer" || session.mustChangePassword) return null;
+  const email = session.email;
   const row = getDb().prepare("SELECT full_name FROM users WHERE email = ?").get(email) as { full_name: string } | undefined;
   return { email, name: row?.full_name ?? demoUsers.trainer.name };
 }

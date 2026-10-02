@@ -52,6 +52,8 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { OrgLogo } from "@/components/common/OrgLogo";
 import { cn } from "@/lib/utils";
+import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
+import { usePlatformCollection } from "@/lib/usePlatformCollection";
 import { getOrganizationDetail, type OrganizationDetail, type TeamMember, type SupportTicket } from "@/lib/data/organizationDetail";
 
 interface PlatformOrganizationDetailScreenProps {
@@ -153,7 +155,21 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
   const [allocSeats, setAllocSeats] = useState<number>(initialData.seatsTotal);
 
   // Team members & tickets interactive state
-  const [members, setMembers] = useState<TeamMember[]>(initialData.teamMembers);
+  // members live on the local server (one collection for all organizations)
+  const [allMembers, setAllMembers] = usePlatformCollection<TeamMember & { orgId: string }>("organizations.members");
+  const members = useMemo<TeamMember[]>(() => {
+    const mine = allMembers.filter((m) => m.orgId === orgId);
+    if (mine.length) return mine;
+    // organizations without stored members show their primary admin
+    return [
+      { id: `${orgId}-admin`, name: adminName, email: adminEmail, role: "Org Admin", department: adminDepartment || "Administration", status: "Active", lastActive: "Today" },
+    ];
+  }, [allMembers, orgId, adminName, adminEmail, adminDepartment]);
+  const setMembers = (update: (prev: TeamMember[]) => TeamMember[]) =>
+    setAllMembers((prev) => [
+      ...prev.filter((m) => m.orgId !== orgId),
+      ...update(members).map((m) => ({ ...m, orgId })),
+    ]);
   const [tickets, setTickets] = useState<SupportTicket[]>(initialData.supportTickets);
 
   // Toast feedback
@@ -245,7 +261,7 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
               setBrandSubdomain(sub);
             }
             if (match.brandColor) {
-              setBrandPrimaryColor(match.brandColor);
+              setBrandColor(match.brandColor);
             }
             if (match.admin) setAdminName(match.admin);
             if (match.adminEmail) setAdminEmail(match.adminEmail);
@@ -389,7 +405,7 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           id: org.id,
           patch: {
             domain: `${brandSubdomain}.proshikhon.com`,
-            brandColor: brandPrimaryColor,
+            brandColor,
           },
         }),
       });
@@ -516,20 +532,7 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
       <div className="flex flex-col gap-5">
         {/* HERO BANNER — Matching Screen 4 Reference Image */}
         <section className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-5 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8 sm:py-6">
-          {/* Alpine Mountain Background Image */}
-          <div
-            className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-            }}
-            aria-hidden="true"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/platform-hero-bg.jpg" alt="" className="block h-full w-full max-w-none" />
-          </div>
+          <HeroBackdrop />
 
           <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="max-w-xl">
@@ -660,13 +663,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
         {/* TOP ROW: 6 KPI METRIC CARDS */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {/* KPI 1: Plan Type */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
               <ClipboardList className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Plan Type</span>
-              <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Plan Type</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.planType}
               </p>
               <p className="mt-1 text-[11.5px] font-medium text-slate-400">{org.planNote}</p>
@@ -674,13 +677,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           </div>
 
           {/* KPI 2: Active Learners */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
               <Users className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Active Learners</span>
-              <p className="mt-0.5 text-xl font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Active Learners</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.activeLearners.toLocaleString()}
               </p>
               <p className="mt-1 flex items-center gap-1 text-[11.5px] font-semibold text-emerald-600">
@@ -691,13 +694,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           </div>
 
           {/* KPI 3: Seats (Used / Allocated) */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
               <Armchair className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Seats (Used / Allocated)</span>
-              <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Seats (Used / Allocated)</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.seatsUsed.toLocaleString()} / {org.seatsTotal.toLocaleString()}
               </p>
               <p className="mt-1 text-xs font-semibold text-[#1a5cff]">
@@ -713,13 +716,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           </div>
 
           {/* KPI 4: Renewal Date */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
               <Calendar className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Renewal Date</span>
-              <p className="mt-0.5 text-lg font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Renewal Date</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.renewalDate}
               </p>
               <p className="mt-1 flex items-center gap-1 text-[11.5px] font-semibold text-amber-600">
@@ -730,8 +733,8 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           </div>
 
           {/* KPI 5: Organization Status */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff]">
               {org.status === "Active" ? (
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#16a34a] text-white">
                   <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -743,8 +746,8 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Organization Status</span>
-              <p className="mt-0.5 text-xl font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Organization Status</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.status}
               </p>
               <p
@@ -765,13 +768,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
           </div>
 
           {/* KPI 6: Monthly Revenue */}
-          <div className="flex items-start gap-3.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
-            <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(15,27,61,0.04)]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#edf5ff] text-[#1a5cff]">
               <BarChart3 className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500">Monthly Revenue</span>
-              <p className="mt-0.5 text-xl font-extrabold leading-tight text-[#0f1b3d]">
+              <span className="block text-[11.5px] font-medium leading-tight text-slate-500">Monthly Revenue</span>
+              <p className="mt-0.5 whitespace-nowrap text-[17px] font-extrabold leading-tight text-[#0f1b3d]">
                 {org.monthlyRevenue}
               </p>
               <p className="mt-1 text-[11.5px] font-medium text-slate-400">{org.revenueNote}</p>
@@ -1395,9 +1398,9 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[480px] border-collapse text-left text-[11.5px]">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-medium pb-2">
+                  <tr className="whitespace-nowrap border-b border-slate-100 text-slate-400 font-medium pb-2">
                     <th className="py-2.5 pr-2 font-medium">Name</th>
                     <th className="py-2.5 pr-2 font-medium">Email</th>
                     <th className="py-2.5 pr-2 font-medium">Role</th>
@@ -1428,7 +1431,7 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
                           <span>{member.name}</span>
                         </div>
                       </td>
-                      <td className="py-2.5 pr-2 text-slate-600">{member.email}</td>
+                      <td className="max-w-[140px] truncate py-2.5 pr-2 text-slate-600" title={member.email}>{member.email}</td>
                       <td className="py-2.5 pr-2 text-slate-600">{member.role}</td>
                       <td className="py-2.5 pr-2 text-slate-600">{member.department}</td>
                       <td className="py-2.5 pr-2">
@@ -1503,9 +1506,9 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[520px] border-collapse text-left text-[11.5px]">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-medium pb-2">
+                  <tr className="whitespace-nowrap border-b border-slate-100 text-slate-400 font-medium pb-2">
                     <th className="py-2.5 pr-2 font-medium">ID</th>
                     <th className="py-2.5 pr-2 font-medium">Subject</th>
                     <th className="py-2.5 pr-2 font-medium">Category</th>

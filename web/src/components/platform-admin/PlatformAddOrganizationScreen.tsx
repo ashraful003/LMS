@@ -30,7 +30,9 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { cn } from "@/lib/utils";
+import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
 import type { DirectoryOrganization, OrgIndustry, OrgPlanTier } from "./PlatformOrganizationsScreen";
+import { accountStorage } from "@/lib/clientStorage";
 
 const wizardSteps = [
   { id: 0, label: "Basic Info", stepNumber: 1 },
@@ -137,7 +139,8 @@ export function PlatformAddOrganizationScreen() {
   // Form Fields - Organization Admin
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
-  const [adminPassword, setAdminPassword] = useState("Admin@Pass2025!");
+  // optional temporary password (must be changed at first sign-in); never pre-filled, never saved in drafts
+  const [adminPassword, setAdminPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState("Organization Admin");
 
@@ -201,7 +204,7 @@ export function PlatformAddOrganizationScreen() {
 
       if (!draftData) {
         try {
-          const saved = localStorage.getItem("proshikhon_new_org_draft");
+          const saved = accountStorage.get("proshikhon_new_org_draft");
           if (saved) draftData = JSON.parse(saved);
         } catch {
           // ignore
@@ -218,7 +221,6 @@ export function PlatformAddOrganizationScreen() {
         if (draftData.country) setCountry(draftData.country);
         if (draftData.adminName) setAdminName(draftData.adminName);
         if (draftData.adminEmail) setAdminEmail(draftData.adminEmail);
-        if (draftData.adminPassword) setAdminPassword(draftData.adminPassword);
         if (draftData.role) setRole(draftData.role);
         if (draftData.plan) setPlan(draftData.plan);
         if (typeof draftData.seats === "number") setSeats(draftData.seats);
@@ -283,12 +285,17 @@ export function PlatformAddOrganizationScreen() {
     setTags(tags.filter((t) => t !== tagToRemove));
   }
 
+  /** 16 characters from the browser's cryptographic RNG, with every character type the password policy needs. */
   function generateRandomPassword() {
-    const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*";
-    let pwd = "";
-    for (let i = 0; i < 14; i++) {
-      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    const sets = ["abcdefghjkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!@#$%&*?"];
+    const all = sets.join("");
+    const rand = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+    const chars = [...sets.map((set) => set[rand(set.length)]), ...Array.from({ length: 12 }, () => all[rand(all.length)])];
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
     }
+    const pwd = chars.join("");
     setAdminPassword(pwd);
     notify("Secure temporary password generated!", "info");
   }
@@ -320,7 +327,6 @@ export function PlatformAddOrganizationScreen() {
       country,
       adminName,
       adminEmail,
-      adminPassword,
       role,
       plan,
       seats,
@@ -336,7 +342,7 @@ export function PlatformAddOrganizationScreen() {
       activeStep,
     };
     try {
-      localStorage.setItem("proshikhon_new_org_draft", JSON.stringify(draft));
+      accountStorage.set("proshikhon_new_org_draft", JSON.stringify(draft));
       const res = await fetch("/api/platform/organizations/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -405,60 +411,42 @@ export function PlatformAddOrganizationScreen() {
             name: adminName.trim() || "Organization Admin",
             email: adminEmail.trim() || contactEmail.trim(),
             role: "org_admin",
-            password: adminPassword,
+            ...(adminPassword ? { password: adminPassword } : {}),
           },
         }),
       });
 
       if (!res.ok) {
-        throw new Error("Server rejected organization creation");
+        // e.g. the admin email already belongs to an account, or the password is too weak — nothing was created
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        notify(body.error ?? "The organization could not be created.", "warning");
+        return;
       }
 
       // 2. Clear draft from server database
       await fetch("/api/platform/organizations/draft", { method: "DELETE" }).catch(() => {});
 
-      // 3. Clear draft from local storage
-      localStorage.removeItem("proshikhon_new_org_draft");
+      // 3. Clear this admin's draft from local storage
+      accountStorage.remove("proshikhon_new_org_draft");
 
-      // 4. Update localStorage as client fallback cache
-      try {
-        const existing = localStorage.getItem("proshikhon_admin_orgs");
-        const list = existing ? JSON.parse(existing) : [];
-        list.unshift(orgRecord);
-        localStorage.setItem("proshikhon_admin_orgs", JSON.stringify(list));
-      } catch {
-        // ignore
-      }
-
-      // 5. Notify all open platform admin screens
+      // 4. Notify all open platform admin screens
       window.dispatchEvent(
         new CustomEvent("proshikhon-organizations-changed", { detail: { organization: orgRecord } }),
       );
 
-      notify(`Organization "${orgName}" created and saved to server database! Redirecting...`, "success");
+      notify(
+        adminPassword
+          ? `Organization "${orgName}" created. Share the temporary password securely — the admin must change it at first sign-in.`
+          : `Organization "${orgName}" created. The admin sets a password with "Forgot password" on the sign-in page.`,
+        "success",
+      );
       setTimeout(() => {
         router.push("/platform-admin/organizations");
       }, 1000);
     } catch (err) {
+      // never pretend it worked: the organization only exists once the server has saved it
       console.error("Failed to create organization on server:", err);
-
-      // Client fallback in case of connection issue
-      try {
-        const existing = localStorage.getItem("proshikhon_admin_orgs");
-        const list = existing ? JSON.parse(existing) : [];
-        list.unshift(orgRecord);
-        localStorage.setItem("proshikhon_admin_orgs", JSON.stringify(list));
-        localStorage.removeItem("proshikhon_new_org_draft");
-      } catch {}
-
-      window.dispatchEvent(
-        new CustomEvent("proshikhon-organizations-changed", { detail: { organization: orgRecord } }),
-      );
-
-      notify(`Organization "${orgName}" created! Redirecting...`, "success");
-      setTimeout(() => {
-        router.push("/platform-admin/organizations");
-      }, 1000);
+      notify("Couldn't reach the server — the organization was not created. Your draft is kept; try again.", "warning");
     }
   }
 
@@ -511,23 +499,7 @@ export function PlatformAddOrganizationScreen() {
 
       {/* Hero Banner (Exact 1:1 match with Alpine Mountain artwork & Tagline) */}
       <section className="relative overflow-hidden rounded-2xl border border-[#dce8fd] bg-[linear-gradient(90deg,#e8f2ff_0%,#ecf4ff_45%,#e3effe_100%)] px-6 py-6 shadow-[0_1px_3px_rgba(15,27,61,0.04)] sm:px-8">
-        <div
-          className="pointer-events-none absolute left-[30.2%] top-[-59%] h-[210%] w-[59.5%] select-none"
-          style={{
-            WebkitMaskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-            maskImage:
-              "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.55) 12%, black 22%, black 88%, rgba(0,0,0,0.5) 95%, transparent 100%)",
-          }}
-          aria-hidden="true"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/platform-hero-bg.jpg"
-            alt=""
-            className="block h-full w-full max-w-none object-cover"
-          />
-        </div>
+        <HeroBackdrop />
 
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
@@ -776,7 +748,7 @@ export function PlatformAddOrganizationScreen() {
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <label className="block text-xs font-semibold text-[#0f1b3d]">
-                    Temporary Password <span className="text-rose-500">*</span>
+                    Temporary Password <span className="font-normal text-slate-400">(optional)</span>
                   </label>
                   <button
                     type="button"
@@ -792,7 +764,7 @@ export function PlatformAddOrganizationScreen() {
                     type={showPassword ? "text" : "password"}
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="••••••••••••"
+                    placeholder="Leave empty: admin sets it via Forgot password"
                     className="h-10 w-full rounded-lg border border-[#cbd5e1] bg-white pl-3 pr-10 text-[13px] text-[#0f1b3d] placeholder:text-[#94a3b8] focus:border-[#1a5cff] focus:outline-none focus:ring-2 focus:ring-[#1a5cff]/15"
                   />
                   <button

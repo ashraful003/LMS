@@ -3,8 +3,12 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { getDb } from "./db";
 import { ensureAccount } from "./accountRepository";
 import { demoUsers, isRole, type SessionUser } from "@/lib/session";
+import { passwordProblem } from "@/lib/passwordPolicy";
 
-/** Every built-in demo account signs in with this password until it's changed. */
+/**
+ * Built-in demo accounts and admin-invited users start with this temporary password.
+ * Signing in with it only allows changing the password (see the session's mustChangePassword).
+ */
 export const DEMO_PASSWORD = "Demo@1234";
 
 export const organizationCodes: Record<string, string> = {
@@ -29,12 +33,6 @@ interface UserRow {
 
 function toSessionUser(row: UserRow): SessionUser {
   const demo = Object.values(demoUsers).find((u) => u.email === row.email);
-  const fallbackRow =
-    row.avatar === null
-      ? (getDb()
-          .prepare("SELECT avatar FROM users WHERE avatar IS NOT NULL AND avatar != '' LIMIT 1")
-          .get() as { avatar?: string | null } | undefined)
-      : undefined;
   return {
     role: isRole(row.role) ? row.role : "learner",
     name: row.full_name,
@@ -44,7 +42,8 @@ function toSessionUser(row: UserRow): SessionUser {
     department: row.department,
     location: row.location || "Bangladesh",
     memberSince: row.member_since,
-    avatarUrl: row.avatar === null ? fallbackRow?.avatar ?? demo?.avatarUrl ?? null : row.avatar || null,
+    // no photo yet: the account's own demo default only
+    avatarUrl: row.avatar === null ? demo?.avatarUrl ?? null : row.avatar || null,
   };
 }
 
@@ -58,17 +57,18 @@ function hashPassword(password: string, salt = randomBytes(16).toString("hex")) 
 }
 
 function credentials(email: string) {
-  return getDb().prepare("SELECT salt, hash FROM auth_credentials WHERE email = ?").get(email) as { salt: string; hash: string } | undefined;
+  return getDb().prepare("SELECT salt, hash, temporary FROM auth_credentials WHERE email = ?").get(email) as { salt: string; hash: string; temporary: number } | undefined;
 }
 
-export function setPassword(email: string, password: string) {
+/** `temporary`: set by an admin for someone else — the owner must replace it at first sign-in. */
+export function setPassword(email: string, password: string, temporary = false) {
   const { salt, hash } = hashPassword(password);
   getDb()
     .prepare(
-      `INSERT INTO auth_credentials (email, salt, hash) VALUES (?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET salt = excluded.salt, hash = excluded.hash, updated_at = datetime('now')`,
+      `INSERT INTO auth_credentials (email, salt, hash, temporary) VALUES (?, ?, ?, ?)
+       ON CONFLICT(email) DO UPDATE SET salt = excluded.salt, hash = excluded.hash, temporary = excluded.temporary, updated_at = datetime('now')`,
     )
-    .run(normalize(email), salt, hash);
+    .run(normalize(email), salt, hash, temporary ? 1 : 0);
 }
 
 export function accountExists(email: string) {
@@ -80,18 +80,31 @@ export function lookupAccount(email: string): SessionUser | null {
   return row ? toSessionUser(row) : null;
 }
 
+/** Has the owner chosen their own password (not the demo password or an admin-set temporary one)? */
+export function hasOwnPassword(email: string) {
+  const cred = credentials(normalize(email));
+  return !!cred && !cred.temporary;
+}
+
+const isBuiltInDemo = (email: string) => Object.values(demoUsers).some((u) => u.email === email);
+
+const DUMMY_SALT = randomBytes(16).toString("hex");
+
 export function authenticate(email: string, password: string): SessionUser | null {
   const normalized = normalize(email);
   const row = userRow(normalized);
-  if (!row) return null;
-  const cred = credentials(normalized);
-  if (cred) {
-    const attempt = Buffer.from(hashPassword(password, cred.salt).hash, "hex");
-    const stored = Buffer.from(cred.hash, "hex");
-    return attempt.length === stored.length && timingSafeEqual(attempt, stored) ? toSessionUser(row) : null;
+  const cred = row ? credentials(normalized) : undefined;
+  if (!row || !cred) {
+    // same hashing cost whether or not the account exists (no timing hint about valid emails)
+    hashPassword(password, DUMMY_SALT);
+    if (!row) return null;
+    // Only the built-in demo accounts start with the shared demo password (and must change it).
+    // Any other account without a password sets one through a one-time reset link.
+    return isBuiltInDemo(normalized) && password === DEMO_PASSWORD ? toSessionUser(row) : null;
   }
-  // Built-in demo accounts (and admin-invited users) start with the demo password.
-  return password === DEMO_PASSWORD ? toSessionUser(row) : null;
+  const attempt = Buffer.from(hashPassword(password, cred.salt).hash, "hex");
+  const stored = Buffer.from(cred.hash, "hex");
+  return attempt.length === stored.length && timingSafeEqual(attempt, stored) ? toSessionUser(row) : null;
 }
 
 export interface RegistrationInput {
@@ -109,7 +122,8 @@ export function registerAccount(input: RegistrationInput): RegistrationResult {
   const name = (input.fullName ?? "").trim();
   if (!name) return { ok: false, field: "fullName", message: "Please enter your full name." };
   if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, field: "email", message: "Please enter a valid email address." };
-  if (!input.password || input.password.length < 8) return { ok: false, field: "password", message: "Use at least 8 characters for your password." };
+  const weak = passwordProblem(input.password ?? "", email);
+  if (weak) return { ok: false, field: "password", message: weak };
   if (accountExists(email)) return { ok: false, field: "email", message: "An account with this email already exists. Try logging in." };
   const tenant = organizationCodes[(input.orgCode ?? "").trim().toUpperCase()];
   if (!tenant) return { ok: false, field: "orgCode", message: "This organization code isn't valid. Ask your organization admin for your code." };
@@ -126,16 +140,6 @@ export function registerAccount(input: RegistrationInput): RegistrationResult {
   ensureAccount(user);
   setPassword(email, input.password);
   return { ok: true, user };
-}
-
-/** Accounts created before sign-up moved to the server: bring them over on their next sign-in. */
-export function importLegacyAccount(user: SessionUser, password: string): SessionUser | null {
-  const email = normalize(user.email);
-  if (accountExists(email)) return null;
-  if (!password || password.length < 6) return null;
-  ensureAccount({ ...user, email, role: "learner" });
-  setPassword(email, password);
-  return lookupAccount(email);
 }
 
 /** Admin-created user: signs in with the demo password until they change it. */

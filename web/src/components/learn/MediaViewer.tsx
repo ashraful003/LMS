@@ -40,10 +40,12 @@ import { VideoPlayer } from "./VideoPlayer";
 import { getMediaFile, getSlideForPage, relatedFileIds, type MediaFile } from "@/lib/data/mediaFiles";
 import { triggerMediaFileDownload } from "@/lib/fileDownload";
 import { cn } from "@/lib/utils";
+import { accountStorage } from "@/lib/clientStorage";
 
 const ZOOM_STEPS = [50, 75, 100, 125, 150];
 const THUMBS_VISIBLE = 5;
-const FAVORITES_STORAGE_KEY = "proshikhon:favorite-files";
+/** per-account (see lib/clientStorage) */
+const FAVORITES_STORAGE_KEY = "proshikhon-favorite-files";
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
@@ -78,7 +80,7 @@ export function MediaViewer({ file }: { file: MediaFile }) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      const raw = accountStorage.get(FAVORITES_STORAGE_KEY);
       if (raw) {
         const ids: string[] = JSON.parse(raw);
         setFavorite(ids.includes(file.id));
@@ -105,12 +107,12 @@ export function MediaViewer({ file }: { file: MediaFile }) {
     const next = !favorite;
     setFavorite(next);
     try {
-      const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+      const raw = accountStorage.get(FAVORITES_STORAGE_KEY);
       const current: string[] = raw ? JSON.parse(raw) : [];
       const updated = next
         ? Array.from(new Set([...current, file.id]))
         : current.filter((id) => id !== file.id);
-      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
+      accountStorage.set(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
     } catch {
     }
     setStatus(next ? `Added "${file.name}" to your favorites.` : `Removed "${file.name}" from your favorites.`);
