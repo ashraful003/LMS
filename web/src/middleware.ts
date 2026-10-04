@@ -25,6 +25,8 @@ const apiRoles: { prefix: string; roles: Role[] }[] = [
   // Organization Admin screens keep their data in the "org.*" store collections
   { prefix: "/api/platform/store/org.", roles: ["org_admin"] },
   { prefix: "/api/platform/", roles: ["platform_admin"] },
+  // only admins create sign-in accounts for other people (learners also self-register at /signup)
+  { prefix: "/api/accounts", roles: ["org_admin", "platform_admin"] },
 ];
 
 const inArea = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix.endsWith("/") || prefix.endsWith(".") ? prefix : `${prefix}/`);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BarChart3, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Clock, Download, FileText, Lightbulb, ListChecks, Lock, MessageSquareText, Play, Target } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { getCourse, getModule, learnerHref, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
+import { seedDiscussion } from "@/lib/learner/content";
 import {
   bestAttempt,
   isLessonDone,
@@ -70,6 +71,17 @@ function ModuleDetailedLayout({ course, mod, snap }: { course: Course; mod: Modu
     const t = new URLSearchParams(window.location.search).get("tab");
     if (t === "lessons" || t === "overview" || t === "resources" || t === "discussion") setTab(t);
   }, []);
+  // show the Discussion count on the tab right away (the thread refreshes it once opened)
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/learner/posts?key=${encodeURIComponent(`${course.id}~${mod.id}`)}&kind=discussion`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { posts: [] }))
+      .then((j: { posts?: unknown[] }) => live && setDiscussionCount((c) => c ?? (j.posts?.length ?? 0) + seedDiscussion.length))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [course.id, mod.id]);
   const index = course.modules.indexOf(mod);
   const prev = course.modules[index - 1];
   const next = course.modules[index + 1];
@@ -134,14 +146,14 @@ function ModuleDetailedLayout({ course, mod, snap }: { course: Course; mod: Modu
                 { id: "resources" as const, label: `Resources (${mod.resources.length})` },
                 { id: "discussion" as const, label: `Discussion${discussionCount !== null ? ` (${discussionCount})` : ""}` },
               ].map((t) => (
-                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("whitespace-nowrap border-b-[3px] px-5 py-3 text-[16px]", tab === t.id ? "border-[#1a5cff] font-semibold text-[#1a3fb8]" : "border-transparent text-[#3d4b6b] hover:text-[#0d1b52]")}>
+                <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("whitespace-nowrap border-b-[3px] px-6 py-3 text-[16px]", tab === t.id ? "border-[#1a5cff] font-semibold text-[#1a3fb8]" : "border-transparent font-medium text-[#3d4b6b] hover:text-[#0d1b52]")}>
                   {t.label}
                 </button>
               ))}
             </div>
 
             {tab === "lessons" && (
-              <ul className="mt-2 divide-y divide-[#eef2f8]">
+              <ul className="mt-2 space-y-1 divide-y divide-[#eef2f8]">
                 {mod.lessons.map((l, i) => (
                   <LessonRow key={l.id} course={course} mod={mod} lesson={l} index={i + 1} state={lessonState(snap, course, mod, l)} />
                 ))}
@@ -290,11 +302,22 @@ function NavButton({ href, dir, label, title }: { href?: string; dir: "prev" | "
   );
 }
 
+/** Solid padlock: filled body with a keyhole and an open-stroke shackle (lucide's filled Lock blobs the shackle). */
+function PadlockGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M7.5 10.5V7.5a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor" />
+      <circle cx="12" cy="15.5" r="1.6" fill="#fff" />
+    </svg>
+  );
+}
+
 function LessonIcon({ lesson, state }: { lesson: Lesson; state: LessonState }) {
   if (state === "locked")
     return (
       <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-[#ece7fb] text-[#312e81]">
-        <Lock className="h-6 w-6 fill-current" />
+        <PadlockGlyph className="h-6 w-6" />
       </span>
     );
   if (lesson.kind === "reading" || lesson.kind === "quiz")
@@ -335,19 +358,19 @@ function LessonRow({ course, mod, lesson, index, state }: { course: Course; mod:
         {state === "current" && <span className={cn(BTN_PRIMARY, "h-10 w-full text-[15px]")}>Continue</span>}
         {state === "locked" && (
           <Pill tone="gray" className="w-full justify-center py-2">
-            <Lock className="h-4 w-4 fill-current" /> Locked
+            <PadlockGlyph className="h-4 w-4" /> Locked
           </Pill>
         )}
         {state === "available" && (
           <Pill tone="gray" className="w-full justify-center py-2">
-            <Clock className="h-4 w-4" /> Not Started
+            <Clock className="h-4 w-4" strokeWidth={2.4} /> Not Started
           </Pill>
         )}
       </span>
-      <ChevronRight className={cn("h-5 w-5 flex-none", state === "locked" ? "text-[#9aa6bd]" : "text-[#1a5cff]")} />
+      <ChevronRight className="h-5 w-5 flex-none text-[#1a5cff]" strokeWidth={2.4} />
     </>
   );
-  const cls = cn("flex items-center gap-4 px-2 py-4", state === "current" ? "rounded-lg bg-[#eef3fd]" : "hover:bg-[#f8faff]");
+  const cls = cn("flex items-center gap-4 rounded-xl px-3 py-4 transition-colors", state === "current" ? "bg-[#e9f1fe] ring-1 ring-[#d3e1fb]" : "hover:bg-[#f7f9fe]");
   return (
     <li>
       {state === "locked" ? (

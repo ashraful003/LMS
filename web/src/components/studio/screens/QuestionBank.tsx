@@ -55,16 +55,11 @@ import {
   MUTED,
   Modal,
   NAVY,
-  Pagination,
   ProgressBar,
   SCARD,
-  SearchBox,
-  Select,
   Studio,
   StudioHero,
-  Tabs,
   Toggle,
-  UnderlineTabs,
   ViewAll,
   inputCls,
   pickFile,
@@ -74,7 +69,6 @@ import {
 const TYPE_COLORS: Record<QuestionType, string> = { MCQ: "#1a5cff", "True/False": "#14b8a6", "Short Answer": "#f59e0b", Essay: "#a855f7", "Multiple Select": "#ec4899" };
 const TYPES: QuestionType[] = ["MCQ", "True/False", "Short Answer", "Essay", "Multiple Select"];
 const TYPE_LABEL: Record<QuestionType, string> = { MCQ: "Multiple Choice (Single Answer)", "Multiple Select": "Multiple Select (Multiple Answers)", "True/False": "True / False", "Short Answer": "Short Answer", Essay: "Essay" };
-const diffTone = { Easy: "bg-[#dcf5e6] text-[#15803d]", Medium: "bg-[#fff1d6] text-[#b45309]", Hard: "bg-[#fde6e6] text-[#dc2626]" } as const;
 const PILL_DIFF = { Easy: "border-[#d3f1de] bg-[#dcf5e5] text-[#15803d]", Medium: "border-[#ffe6b3] bg-[#ffedc7] text-[#d97706]", Hard: "border-[#fdd4d4] bg-[#fddcdc] text-[#dc2626]" } as const;
 const PILL_STATUS: Record<string, string> = {
   Approved: "border-[#d3f1de] bg-[#dcf5e5] text-[#15803d]",

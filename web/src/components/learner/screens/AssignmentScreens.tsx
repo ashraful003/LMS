@@ -23,7 +23,6 @@ import {
   Loader2,
   PlayCircle,
   Users,
-  Video,
   X,
 } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";

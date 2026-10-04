@@ -20,7 +20,6 @@ import {
   MessageSquare,
   Music,
   Paperclip,
-  PlayCircle,
   Plus,
   Save,
   Send,

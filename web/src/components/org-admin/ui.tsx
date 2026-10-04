@@ -313,8 +313,9 @@ export function BigDonut({ rows, total, active, onSelect, centerLabel = "Employe
         })}
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn("font-extrabold leading-none text-[#0f1b3d]", large ? "text-[27px]" : "text-[24px]")}>{fmt(total)}</span>
-        <span className={cn("mt-1 max-w-[84px] text-center leading-tight", large ? "text-[12.5px] text-[#334155]" : "text-[12px] text-slate-500")}>{centerLabel}</span>
+        {/* 4+ digit totals ("1,240") get a smaller size so they sit comfortably inside the ring */}
+        <span className={cn("font-extrabold leading-none text-[#0f1b3d]", fmt(total).length > 4 ? "text-[21px]" : large ? "text-[27px]" : "text-[24px]")}>{fmt(total)}</span>
+        <span className={cn("mt-1 max-w-[84px] text-center leading-tight", fmt(total).length > 4 ? "text-[11px] text-[#334155]" : large ? "text-[12.5px] text-[#334155]" : "text-[12px] text-slate-500")}>{centerLabel}</span>
       </div>
     </div>
   );
@@ -381,23 +382,34 @@ export function MenuItem({ children, icon, onClick, danger }: { children: ReactN
 
 /* ---------- Trainers / Sessions designs ---------- */
 
+/** pale sky, blue peaks and a pine forest on the right (Compliance design); the image fades in from the left */
+function AlpineBackdrop() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/images/compliance-hero-bg.png" alt="" aria-hidden="true" className="pointer-events-none absolute -right-[80px] top-0 hidden h-full w-auto max-w-none select-none md:block"
+      style={{ WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 34%, black 100%)", maskImage: "linear-gradient(to right, transparent 0%, black 34%, black 100%)" }} />
+  );
+}
+
 /**
  * Hero with a breadcrumb line, title and description over the mountain backdrop, plus either a short
  * quote (Trainers / Sessions) or an info row with a tagline (Assessments).
  */
-export function QuoteHero({ breadcrumb, title, description, quote, stats, tagline }: { breadcrumb: string; title: string; description: string; quote?: [string, string]; stats?: OrgHeroStat[]; tagline?: string }) {
+export function QuoteHero({ breadcrumb, title, description, quote, stats, tagline, backdrop = "studio" }: { breadcrumb: string; title: string; description: string; quote?: [string, string]; stats?: OrgHeroStat[]; tagline?: string; backdrop?: "studio" | "alpine" }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-[#dce9fd] bg-[linear-gradient(90deg,#edf4ff_0%,#e9f2ff_50%,#e3eefd_100%)] px-6 py-5 sm:px-8">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/studio-hero-blank.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 hidden max-w-none select-none md:block"
-        style={{ width: "55%", left: "46%", filter: "saturate(0.62) brightness(1.08)", WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 16%, black 80%, transparent 100%)", maskImage: "linear-gradient(to right, transparent 0%, black 16%, black 80%, transparent 100%)" }} />
+    <section className={cn("relative overflow-hidden rounded-2xl border border-[#dce9fd] px-6 py-5 sm:px-8", backdrop === "alpine" ? "bg-[linear-gradient(90deg,#f4f8ff_0%,#ecf4ff_45%,#e2eefd_100%)]" : "bg-[linear-gradient(90deg,#edf4ff_0%,#e9f2ff_50%,#e3eefd_100%)]")}>
+      {backdrop === "alpine" ? <AlpineBackdrop /> : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/images/studio-hero-blank.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 hidden max-w-none select-none md:block"
+          style={{ width: "55%", left: "46%", filter: "saturate(0.62) brightness(1.08)", WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 16%, black 80%, transparent 100%)", maskImage: "linear-gradient(to right, transparent 0%, black 16%, black 80%, transparent 100%)" }} />
+      )}
       <div className="relative z-10 flex flex-col justify-between gap-3 lg:flex-row">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-[#1a5cff]">{breadcrumb}</p>
           <h1 className="mt-1 text-[30px] font-extrabold tracking-[-0.02em] text-[#0a1636]">{title}</h1>
           <p className="mt-1 max-w-[720px] text-[14px] text-[#33476b]">{description}</p>
           {stats && stats.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-7 gap-y-2 text-[12.5px] text-[#33476b]">
+            <div className={cn("mt-3 flex flex-wrap items-center gap-y-2 text-[12.5px] text-[#33476b]", backdrop === "alpine" ? "gap-x-5 [text-shadow:0_0_6px_rgba(255,255,255,0.95),0_0_2px_rgba(255,255,255,0.9)]" : "gap-x-7")}>
               {stats.map((s) => {
                 const inner = (
                   <>
@@ -414,8 +426,8 @@ export function QuoteHero({ breadcrumb, title, description, quote, stats, taglin
         </div>
         {quote && <p className="flex-none text-[14px] font-semibold leading-snug text-[#1e3a6e] lg:mr-24 lg:mt-3">“ {quote[0]}<br />&nbsp;&nbsp;{quote[1]} ”</p>}
         {tagline && (
-          <div className="max-w-[150px] flex-none lg:mr-2 lg:self-center">
-            <p className="text-[15px] leading-snug text-[#1e3a6e]">{tagline}</p>
+          <div className={cn("flex-none lg:mr-2", backdrop === "alpine" ? "max-w-[170px] lg:-mt-1 lg:self-start" : "max-w-[150px] lg:self-center")}>
+            <p className={cn("whitespace-pre-line text-[15px] leading-snug text-[#1e3a6e]", backdrop === "alpine" && "font-medium text-[#1a3aa8] [text-shadow:0_0_8px_rgba(255,255,255,0.95),0_0_2px_rgba(255,255,255,0.9)]")}>{tagline}</p>
             <span className="mt-2.5 block h-[2.5px] w-7 rounded-full bg-[#1e3a6e]" />
           </div>
         )}

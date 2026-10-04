@@ -31,7 +31,9 @@ import { useSession } from "@/components/providers/SessionProvider";
 import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
 import { cn } from "@/lib/utils";
 import { Card, Detail, Donut, Empty, Footer, FormModal, Initials, Kpi, ModalShell, OrgHero, PrimaryButton, QuickAction, Trend } from "@/components/org-admin/ui";
-import { EMPLOYEE_DEPARTMENTS } from "@/lib/data/orgEmployees";
+import { EMPLOYEE_DEPARTMENTS, ORG_NOW, type OrgEmployee } from "@/lib/data/orgEmployees";
+import { CreateLoginModal, LoginCreatedModal, type LoginDone } from "@/components/org-admin/CreateLoginModal";
+import type { LoginRole } from "@/lib/accounts";
 import type {
   ApprovalType,
   OrgActivity,
@@ -76,6 +78,8 @@ const ANNOUNCE_ICON: Record<OrgAnnouncement["icon"], { icon: ReactNode; tone: st
   star: { icon: <Star className="h-4 w-4" />, tone: "bg-[#ffedd5] text-[#ea580c]" },
 };
 
+/** employee role → sign-in role (HR admins manage the organization) */
+const DASH_LOGIN_ROLES: { role: LoginRole; label: string }[] = [{ role: "learner", label: "Employee" }, { role: "learner", label: "Manager" }, { role: "org_admin", label: "HR Admin" }];
 const PLAN_OPTIONS = ["Leadership Development", "Data Literacy Path", "Compliance Essentials", "Sales Excellence Path", "Manager Readiness Path"];
 
 type Modal =
@@ -100,6 +104,9 @@ export function OrgDashboardScreen() {
   const [approvals, setApprovals, aStatus] = usePlatformCollection<OrgApproval>("org.approvals");
   const [activity, setActivity, actStatus] = usePlatformCollection<OrgActivity>("org.activity");
   const [announcements, , nStatus] = usePlatformCollection<OrgAnnouncement>("org.announcements");
+  const [, setEmployeeList] = usePlatformCollection<OrgEmployee>("org.employees");
+  const [loginDone, setLoginDone] = useState<(LoginDone & { roleLabel: string }) | null>(null);
+  const [newDept, setNewDept] = useState("");
   const dataStatus = combineStatus(dStatus, cStatus, sStatus, aStatus, actStatus, nStatus);
 
   const [dept, setDept] = useState(ALL);
@@ -527,26 +534,38 @@ export function OrgDashboardScreen() {
       )}
 
       {modal?.kind === "addEmployee" && (
-        <FormModal
+        <CreateLoginModal
           title="Add Employee"
-          subtitle="Create a new user account"
-          fields={[
-            { name: "name", label: "Full name", placeholder: "e.g. Sara Ahmed" },
-            { name: "email", label: "Work email", placeholder: "sara.ahmed@acmecorp.com", type: "email" },
-            { name: "department", label: "Department", options: departments.map((d) => d.name), initial: dept !== ALL ? dept : departments[0]?.name },
-          ]}
-          submitLabel="Create account"
+          subtitle="Creates their sign-in account — they log in with this email and password"
+          roles={DASH_LOGIN_ROLES}
+          extra={
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-semibold text-[#0f1b3d]">Department</span>
+              <select value={newDept} onChange={(ev) => setNewDept(ev.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-[#0f1b3d] focus:border-[#1a5cff] focus:outline-none">{departments.map((d) => <option key={d.name}>{d.name}</option>)}</select>
+            </label>
+          }
+          submitLabel="Create employee account"
           onClose={() => setModal(null)}
-          onSubmit={(v) => {
-            if (!v.name.trim() || !/^\S+@\S+\.\S+$/.test(v.email)) return "Enter a name and a valid email.";
-            setDepartments((prev) => prev.map((d) => (d.name === v.department ? { ...d, employees: d.employees + 1 } : d)));
-            logActivity(v.name.trim(), v.department, "Joined the organization", "Onboarding");
+          onDone={(d) => {
+            const department = newDept || departments[0]?.name || EMPLOYEE_DEPARTMENTS[0];
+            if (d.created) {
+              setDepartments((prev) => prev.map((x) => (x.name === department ? { ...x, employees: x.employees + 1 } : x)));
+              setEmployeeList((prev) => {
+                if (prev.some((e) => e.email === d.email)) return prev;
+                const max = prev.reduce((m, e) => Math.max(m, Number(e.employeeId.slice(4)) || 0), 1000);
+                const now = ORG_NOW;
+                const emp: OrgEmployee = { id: `emp-${Date.now().toString(36)}`, employeeId: `EMP-${max + 1}`, name: d.name, email: d.email, department, role: d.roleLabel === "Manager" ? "Manager" : d.roleLabel === "HR Admin" ? "HR Admin" : "Employee", learningPlans: 0, status: "Invited", lastActiveAt: now, lastActivity: "Sign-in account created", joinedAt: now, onboarding: "Not started" };
+                return [emp, ...prev];
+              });
+              logActivity(d.name, department, "Joined the organization", "Onboarding");
+            }
             setModal(null);
-            notify(`${v.name.trim()} added to ${v.department}. An invitation was sent to ${v.email}.`);
-            return null;
+            setLoginDone(d);
           }}
         />
       )}
+
+      {loginDone && <LoginCreatedModal done={loginDone} onClose={() => setLoginDone(null)} />}
 
       {modal?.kind === "assignPlan" && (
         <FormModal

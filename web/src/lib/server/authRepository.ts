@@ -11,12 +11,6 @@ import { passwordProblem } from "@/lib/passwordPolicy";
  */
 export const DEMO_PASSWORD = "Demo@1234";
 
-export const organizationCodes: Record<string, string> = {
-  "ACME-2024": "Acme Corp",
-  "ABC-TEX": "ABC Textiles Ltd",
-  NORTHWIND: "Northwind Logistics",
-};
-
 const normalize = (email: string) => email.trim().toLowerCase();
 
 interface UserRow {
@@ -111,12 +105,12 @@ export interface RegistrationInput {
   fullName: string;
   email: string;
   phone: string;
-  orgCode: string;
   password: string;
 }
 
 export type RegistrationResult = { ok: true; user: SessionUser } | { ok: false; field: keyof RegistrationInput; message: string };
 
+/** Self-registration — always a learner. Trainers and organization admins are created by an admin. */
 export function registerAccount(input: RegistrationInput): RegistrationResult {
   const email = normalize(input.email ?? "");
   const name = (input.fullName ?? "").trim();
@@ -125,14 +119,13 @@ export function registerAccount(input: RegistrationInput): RegistrationResult {
   const weak = passwordProblem(input.password ?? "", email);
   if (weak) return { ok: false, field: "password", message: weak };
   if (accountExists(email)) return { ok: false, field: "email", message: "An account with this email already exists. Try logging in." };
-  const tenant = organizationCodes[(input.orgCode ?? "").trim().toUpperCase()];
-  if (!tenant) return { ok: false, field: "orgCode", message: "This organization code isn't valid. Ask your organization admin for your code." };
   const user: SessionUser = {
     role: "learner",
     name,
     email,
     phone: (input.phone ?? "").trim() || "—",
-    tenant,
+    // self-registered learners aren't tied to an organization; an organization admin adds people to theirs
+    tenant: null,
     department: null,
     location: "Bangladesh",
     memberSince: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
@@ -142,10 +135,77 @@ export function registerAccount(input: RegistrationInput): RegistrationResult {
   return { ok: true, user };
 }
 
-/** Admin-created user: signs in with the demo password until they change it. */
-export function inviteUser(user: SessionUser) {
-  const email = normalize(user.email);
-  if (accountExists(email)) return false;
-  ensureAccount({ ...user, email });
-  return true;
+/** Roles an admin may create. Learners can also register themselves; trainers and admins can't. */
+export type ProvisionRole = "learner" | "trainer" | "org_admin";
+export const PROVISION_ROLES: ProvisionRole[] = ["learner", "trainer", "org_admin"];
+
+export interface ProvisionInput {
+  name: string;
+  email: string;
+  role: ProvisionRole;
+  tenant: string;
+  department?: string | null;
+  phone?: string;
+  password: string;
+  /** the person must pick their own password at first sign-in */
+  mustChange: boolean;
+}
+
+export type ProvisionResult =
+  | { ok: true; user: SessionUser; created: boolean }
+  | { ok: false; status: number; field?: "name" | "email" | "password" | "role" | "tenant"; message: string };
+
+/**
+ * An admin creates a login (email + password) for someone in an organization, or sets a new
+ * password for an existing account there. `resetOnly` refuses to create a new account.
+ * Callers decide which organization the admin may act in; this never touches platform admins
+ * or accounts in another organization.
+ */
+export function provisionAccount(input: ProvisionInput, opts: { allowExisting: boolean }): ProvisionResult {
+  const email = normalize(input.email ?? "");
+  const name = (input.name ?? "").trim();
+  const tenant = (input.tenant ?? "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, status: 400, field: "email", message: "Enter a valid email address." };
+  if (!PROVISION_ROLES.includes(input.role)) return { ok: false, status: 400, field: "role", message: "Choose learner, trainer or organization admin." };
+  if (!tenant) return { ok: false, status: 400, field: "tenant", message: "Choose an organization." };
+  const weak = passwordProblem(input.password ?? "", email);
+  if (weak) return { ok: false, status: 400, field: "password", message: weak };
+
+  const existing = userRow(email);
+  if (existing) {
+    if (!opts.allowExisting) return { ok: false, status: 409, field: "email", message: "An account with this email already exists. Use “Reset password” on that person instead." };
+    // never reach into another organization or a platform admin account
+    if (existing.role === "platform_admin" || existing.tenant !== tenant) return { ok: false, status: 403, field: "email", message: "This email belongs to an account outside your organization." };
+    setPassword(email, input.password, input.mustChange);
+    return { ok: true, user: toSessionUser(existing), created: false };
+  }
+
+  if (name.length < 2) return { ok: false, status: 400, field: "name", message: "Enter the person's full name." };
+  const user: SessionUser = {
+    role: input.role,
+    name,
+    email,
+    phone: (input.phone ?? "").trim() || "—",
+    tenant,
+    department: (input.department ?? "").trim() || null,
+    location: "Bangladesh",
+    memberSince: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+  };
+  ensureAccount(user);
+  setPassword(email, input.password, input.mustChange);
+  return { ok: true, user, created: true };
+}
+
+/** Which of these emails already have a login in the organization (email → role). */
+export function loginStatus(emails: string[], tenant: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  const db = getDb();
+  for (const raw of emails.slice(0, 500)) {
+    const email = normalize(raw);
+    const row = db.prepare("SELECT u.role, u.tenant, c.email AS cred FROM users u LEFT JOIN auth_credentials c ON c.email = u.email WHERE u.email = ?").get(email) as { role: string; tenant: string | null; cred: string | null } | undefined;
+    if (!row || (tenant !== null && row.tenant !== tenant)) continue;
+    // a login works when the account has a password (or is a built-in demo account)
+    if (row.cred || isBuiltInDemo(email)) out[email] = row.role;
+  }
+  return out;
 }

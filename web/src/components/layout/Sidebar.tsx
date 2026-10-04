@@ -1,15 +1,15 @@
 "use client";
 
+import { useOptimisticPathname } from "@/components/providers/NavigationProgress";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { primaryNav, standardOrgNav, type NavItem } from "@/lib/nav";
+import { primaryNav, standardOrgNav, enrollmentsNav, type NavItem } from "@/lib/nav";
 import { platformNav } from "@/lib/platformNav";
 import { learnerNav, trainerNav } from "@/lib/sharedNav";
 import { cn } from "@/lib/utils";
 import { Logo, ProshikhonCapMark } from "./Logo";
 
-export type NavVariant = "org" | "platform" | "learner" | "trainer" | "standardOrg";
+export type NavVariant = "org" | "platform" | "learner" | "trainer" | "standardOrg" | "enrollments";
 
 const navByVariant: Record<NavVariant, NavItem[]> = {
   org: primaryNav,
@@ -17,6 +17,7 @@ const navByVariant: Record<NavVariant, NavItem[]> = {
   learner: learnerNav,
   trainer: trainerNav,
   standardOrg: standardOrgNav,
+  enrollments: enrollmentsNav,
 };
 
 interface SidebarProps {
@@ -27,9 +28,9 @@ interface SidebarProps {
 }
 
 function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pathname: string; onNavigate?: () => void; dense?: boolean }) {
-  const isLightPill = items === standardOrgNav && pathname !== "/trainers";
+  const isLightPill = (items === standardOrgNav || items === enrollmentsNav) && pathname !== "/trainers" && pathname !== "/enrollments";
   return (
-    <nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", dense ? "px-2.5" : "px-3")}>
+    <nav data-app-nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", dense ? "px-2.5" : "px-3")}>
       {items.map((item) => {
         const isActive = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         const Icon = item.icon;
@@ -63,7 +64,7 @@ function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pa
   );
 }
 
-function SidebarFooter({ footer, navVariant }: { footer: [string, string]; navVariant?: NavVariant }) {
+function SidebarFooter({ footer }: { footer: [string, string]; navVariant?: NavVariant }) {
   const [title, subtitle] = footer;
 
   if (title.includes("Better learning")) {
@@ -173,7 +174,8 @@ export function Sidebar({
   navVariant = "org",
   footer = ["Building a smarter workforce together.", "Learn · Grow · Perform"],
 }: SidebarProps) {
-  const pathname = usePathname();
+  // the clicked destination highlights at once, before its screen has loaded
+  const pathname = useOptimisticPathname();
   const items = navByVariant[navVariant];
 
   return (

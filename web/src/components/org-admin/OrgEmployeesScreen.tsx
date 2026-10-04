@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  KeyRound,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -36,6 +37,8 @@ import { PlatformDataState } from "@/components/platform-admin/PlatformDataState
 import { useSession } from "@/components/providers/SessionProvider";
 import { Card, Detail, Donut, Empty, Footer, FormModal, Initials, Kpi, ModalShell, OrgHero, PrimaryButton, QuickAction, Trend } from "@/components/org-admin/ui";
 import { SessionName } from "@/components/common/SessionName";
+import { CreateLoginModal, LoginCreatedModal, type LoginDone } from "@/components/org-admin/CreateLoginModal";
+import { fetchLoginStatus, type LoginRole } from "@/lib/accounts";
 import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
 import { cn } from "@/lib/utils";
 import { EMPLOYEE_DEPARTMENTS, ORG_NOW, type EmployeeStatus, type OrgEmployee, type OrgInvitation } from "@/lib/data/orgEmployees";
@@ -79,12 +82,16 @@ const MONTH_START = WEEKS[0].from;
 const NEW_LAST_MONTH = 18;
 const PLAN_OPTIONS = ["Leadership Development", "Data Literacy Path", "Compliance Essentials", "Sales Excellence Path", "Manager Readiness Path"];
 
+/** employee role → sign-in role (managers learn too; HR admins manage the organization) */
+const EMPLOYEE_LOGIN_ROLES: { role: LoginRole; label: string }[] = [{ role: "learner", label: "Employee" }, { role: "learner", label: "Manager" }, { role: "org_admin", label: "HR Admin" }];
+
 type SortKey = "default" | "name" | "plans" | "activity";
 type Quick = { kind: "month" } | { kind: "week"; index: number } | { kind: "onboarding"; value: OrgEmployee["onboarding"] } | null;
 
 type Modal =
   | { kind: "profile"; id: string }
   | { kind: "add" }
+  | { kind: "login"; id: string }
   | { kind: "assign"; ids?: string[] }
   | { kind: "announce" }
   | { kind: "invitations" }
@@ -97,6 +104,9 @@ type Modal =
 
 export function OrgEmployeesScreen() {
   const { user } = useSession();
+  const [loginDone, setLoginDone] = useState<(LoginDone & { roleLabel: string }) | null>(null);
+  const [newDept, setNewDept] = useState(EMPLOYEE_DEPARTMENTS[0]);
+  const [profileLogin, setProfileLogin] = useState<{ email: string; role: string | null } | null>(null);
   const [employees, setEmployees, eStatus] = usePlatformCollection<OrgEmployee>("org.employees");
   const [invitations, setInvitations, iStatus] = usePlatformCollection<OrgInvitation>("org.invitations");
   const [, setActivity, aStatus] = usePlatformCollection<OrgActivity>("org.activity");
@@ -128,6 +138,15 @@ export function OrgEmployeesScreen() {
     setPage(1);
     setSelected(new Set());
   }, [search, dept, role, status, quick, perPage, sort]);
+
+  // can the person in the open profile sign in? (re-checked after a password is set)
+  const profileEmail = modal?.kind === "profile" ? employees.find((e) => e.id === modal.id)?.email ?? null : null;
+  useEffect(() => {
+    if (!profileEmail) return;
+    let live = true;
+    void fetchLoginStatus([profileEmail]).then((m) => { if (live) setProfileLogin({ email: profileEmail, role: m[profileEmail] ?? null }); });
+    return () => { live = false; };
+  }, [profileEmail, loginDone]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -239,11 +258,11 @@ export function OrgEmployeesScreen() {
       name: v.name.trim(),
       email: v.email.trim().toLowerCase(),
       department: v.department,
-      role: v.role === "Manager" ? "Manager" : "Employee",
+      role: v.role === "Manager" ? "Manager" : v.role === "HR Admin" ? "HR Admin" : "Employee",
       learningPlans: 0,
       status: "Invited",
       lastActiveAt: ORG_NOW,
-      lastActivity: "Invitation sent",
+      lastActivity: "Sign-in account created",
       joinedAt: ORG_NOW,
       onboarding: "Not started",
     };
@@ -352,7 +371,7 @@ export function OrgEmployeesScreen() {
                     className="h-9 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-[12.5px] placeholder:text-slate-400 focus:border-[#1a5cff] focus:outline-none" />
                 </div>
                 <Select value={dept} onChange={setDept} options={[ALL_DEPTS, ...EMPLOYEE_DEPARTMENTS]} label="Department" className="w-[150px]" />
-                <Select value={role} onChange={setRole} options={[ALL_ROLES, "Employee", "Manager"]} label="Role" className="w-[120px]" />
+                <Select value={role} onChange={setRole} options={[ALL_ROLES, "Employee", "Manager", "HR Admin"]} label="Role" className="w-[120px]" />
                 <Select value={status} onChange={setStatus} options={[ALL_STATUSES, ...STATUS_ROWS.map((s) => s.key)]} label="Status" className="w-[130px]" />
                 {hasFilters && (
                   <button type="button" onClick={resetFilters} className="h-9 rounded-lg bg-[#eef4ff] px-3 text-[12.5px] font-semibold text-[#1a5cff] hover:bg-[#e0ebff]">Reset</button>
@@ -422,6 +441,7 @@ export function OrgEmployeesScreen() {
                               {[
                                 { icon: <Eye className="h-4 w-4" />, label: "View profile", run: () => setModal({ kind: "profile", id: e.id }) },
                                 { icon: <BookOpen className="h-4 w-4" />, label: "Assign learning plan", run: () => setModal({ kind: "assign", ids: [e.id] }) },
+                                { icon: <KeyRound className="h-4 w-4" />, label: "Set sign-in password", run: () => setModal({ kind: "login", id: e.id }) },
                                 { icon: <UserCog className="h-4 w-4" />, label: e.role === "Manager" ? "Change role to Employee" : "Promote to Manager", run: () => { patchEmployees([e.id], (x) => ({ ...x, role: x.role === "Manager" ? "Employee" : "Manager" })); notify(`${e.name} is now ${e.role === "Manager" ? "an Employee" : "a Manager"}.`); } },
                                 ...(e.status === "Invited" ? [{ icon: <Mail className="h-4 w-4" />, label: "Resend invitation", run: () => notify(`Invitation resent to ${e.email}.`) }] : []),
                                 e.status === "Active"
@@ -563,8 +583,10 @@ export function OrgEmployeesScreen() {
             <Detail label="Last activity" value={`${profile.lastActivity} · ${ago(profile.lastActiveAt)}`} />
             <Detail label="Joined" value={new Date(profile.joinedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} />
             <Detail label="Onboarding" value={profile.onboarding} />
+            <Detail label="Sign-in" value={profileLogin?.email !== profile.email ? "Checking…" : profileLogin.role ? "Can sign in with this email" : "No sign-in account yet"} />
           </dl>
           <Footer>
+            <button type="button" onClick={() => setModal({ kind: "login", id: profile.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><KeyRound className="h-3.5 w-3.5" />{profileLogin?.email === profile.email && profileLogin.role ? "Reset password" : "Create sign-in"}</button>
             <button type="button" onClick={() => setModal({ kind: "assign", ids: [profile.id] })} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Assign learning plan</button>
             {profile.status === "Active" ? (
               <button type="button" onClick={() => setStatusFor([profile.id], "Deactivated")} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Deactivate</button>
@@ -576,27 +598,47 @@ export function OrgEmployeesScreen() {
       )}
 
       {modal?.kind === "add" && (
-        <FormModal
+        <CreateLoginModal
           title="Add Employee"
-          subtitle="An invitation is emailed to the new employee"
-          fields={[
-            { name: "name", label: "Full name", placeholder: "e.g. Sara Ahmed" },
-            { name: "email", label: "Work email", type: "email", placeholder: "sara.ahmed@acme.com" },
-            { name: "department", label: "Department", options: EMPLOYEE_DEPARTMENTS, initial: dept !== ALL_DEPTS ? dept : EMPLOYEE_DEPARTMENTS[0] },
-            { name: "role", label: "Role", options: ["Employee", "Manager"] },
-          ]}
-          submitLabel="Send invitation"
+          subtitle="Creates their sign-in account — they log in with this email and password"
+          roles={EMPLOYEE_LOGIN_ROLES}
+          extra={
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-semibold text-[#0f1b3d]">Department</span>
+              <select value={newDept} onChange={(ev) => setNewDept(ev.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-[#0f1b3d] focus:border-[#1a5cff] focus:outline-none">{EMPLOYEE_DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select>
+            </label>
+          }
+          submitLabel="Create employee account"
           onClose={() => setModal(null)}
-          onSubmit={(v) => {
-            if (!v.name.trim() || !/^\S+@\S+\.\S+$/.test(v.email)) return "Enter a name and a valid email.";
-            if (employees.some((e) => e.email === v.email.trim().toLowerCase())) return "An employee with this email already exists.";
-            const emp = addEmployee({ name: v.name, email: v.email, department: v.department, role: v.role });
+          onDone={(d) => {
+            const existing = employees.filter((e) => e.email === d.email);
+            if (existing.length) patchEmployees(existing.map((e) => e.id), (e) => ({ ...e, lastActivity: "Sign-in password set" }));
+            else addEmployee({ name: d.name, email: d.email, department: newDept, role: d.roleLabel });
             setModal(null);
-            notify(`Invitation sent to ${emp.email}.`);
-            return null;
+            setLoginDone(d);
           }}
         />
       )}
+
+      {modal?.kind === "login" && (() => {
+        const target = employees.find((e) => e.id === modal.id);
+        if (!target) return null;
+        return (
+          <CreateLoginModal
+            title="Set sign-in password"
+            subtitle={`${target.name} signs in with ${target.email}. The account is created if it doesn't exist yet.`}
+            initialName={target.name}
+            initialEmail={target.email}
+            lockIdentity
+            mode="set-password"
+            roles={EMPLOYEE_LOGIN_ROLES.filter((r) => r.label === target.role)}
+            onClose={() => setModal(null)}
+            onDone={(d) => { patchEmployees([target.id], (e) => ({ ...e, lastActivity: d.created ? "Sign-in account created" : "Sign-in password reset" })); setModal(null); setLoginDone(d); }}
+          />
+        );
+      })()}
+
+      {loginDone && <LoginCreatedModal done={loginDone} onClose={() => setLoginDone(null)} />}
 
       {modal?.kind === "assign" && (
         <FormModal

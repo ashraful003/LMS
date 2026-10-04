@@ -35,8 +35,6 @@ import {
   Terminal,
   Pause,
   Play,
-  RotateCcw,
-  Check,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHero } from "@/components/layout/PageHero";
@@ -57,7 +55,7 @@ export function PlatformInfrastructureHealthScreen() {
   const [services, setServices, servicesStatus] = usePlatformCollection<ServiceItem>("infrastructure.services");
   const [regions, setRegions, regionsStatus] = usePlatformCollection<RegionItem>("infrastructure.regions");
   const [incidents, setIncidents, incidentsStatus] = usePlatformCollection<IncidentItem>("infrastructure.incidents");
-  const [maintenanceList, setMaintenanceList, maintenanceListStatus] = usePlatformCollection<MaintenanceItem>("infrastructure.maintenance");
+  const [maintenanceList, , maintenanceListStatus] = usePlatformCollection<MaintenanceItem>("infrastructure.maintenance");
   const [eventsList, setEventsList, eventsListStatus] = usePlatformCollection<InfrastructureEventItem>("infrastructure.events");
   const dataStatus = combineStatus(servicesStatus, regionsStatus, incidentsStatus, maintenanceListStatus, eventsListStatus);
   const [uptimeTimeRange, setUptimeTimeRange] = useState("Last 30 Days");

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  KeyRound,
   BarChart3,
   CalendarDays,
   CalendarPlus,
@@ -29,6 +30,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
 import { ActionRow, BigDonut, Detail, Empty, Footer, FormModal, MenuItem, ModalShell, Pages, PersonAvatar, PillKpi, PrimaryButton, QuoteHero, Select, SortHead, type SortState } from "@/components/org-admin/ui";
 import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
+import { CreateLoginModal, LoginCreatedModal, type LoginDone } from "@/components/org-admin/CreateLoginModal";
 import {
   DAY_MS,
   TRAINER_EXPERTISE,
@@ -108,6 +110,9 @@ type SortKey = "name" | "type" | "assignedCourses" | "upcoming" | "rating" | "st
 type Modal =
   | { kind: "view"; id: string }
   | { kind: "form"; id: string | null }
+  /** step 2 of adding a trainer (or approving an application): their sign-in password */
+  | { kind: "trainerLogin"; pending: OrgTrainer; appId?: string }
+  | { kind: "login"; id: string }
   | { kind: "session"; trainerId?: string }
   | { kind: "remove"; id: string }
   | { kind: "applications" }
@@ -131,6 +136,7 @@ export function OrgTrainersScreen() {
   const [page, setPage] = useState(1);
   const [menu, setMenu] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal>(null);
+  const [loginDone, setLoginDone] = useState<(LoginDone & { roleLabel: string }) | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const tableRef = useRef<HTMLElement>(null);
 
@@ -248,17 +254,20 @@ export function OrgTrainersScreen() {
   };
 
   const decide = (a: OrgTrainerApplication, approve: boolean) => {
-    setApplications((list) => list.map((x) => (x.id === a.id ? { ...x, status: approve ? "Approved" : "Rejected", decidedAt: Date.now() } : x)));
-    if (approve) {
+    if (!approve) {
+      setApplications((list) => list.map((x) => (x.id === a.id ? { ...x, status: "Rejected", decidedAt: Date.now() } : x)));
+      setToast(`${a.name}'s application rejected`);
+      return;
+    }
+    {
       const trainer: OrgTrainer = {
         id: uid("tr"), name: a.name, title: a.title, type: a.type, expertise: a.expertise, assignedCourses: 0, rating: 0, score: 0, status: "Active",
         email: a.email, bio: a.experience, department: a.type === "Internal" ? "Learning & Development" : a.type === "External" ? "External Partner" : "Guest Faculty",
         courses: [], hoursTaught: 0, prevRating: 0, prevStatus: null, createdAt: Date.now(),
       };
-      setTrainers((list) => [trainer, ...list]);
-      log(a.name, `Joined as ${a.type === "Internal" ? "an internal" : a.type === "External" ? "an external" : "a guest"} trainer`, "join");
+      // approved once their sign-in account exists
+      setModal({ kind: "trainerLogin", pending: trainer, appId: a.id });
     }
-    setToast(`${a.name}'s application ${approve ? "approved" : "rejected"}`);
   };
 
   const exportCsv = (rows: OrgTrainer[]) => {
@@ -387,6 +396,7 @@ export function OrgTrainersScreen() {
                               <MenuItem icon={<Eye className="h-4 w-4" />} onClick={() => { setMenu(null); setModal({ kind: "view", id: t.id }); }}>View profile</MenuItem>
                               <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => { setMenu(null); setModal({ kind: "form", id: t.id }); }}>Edit trainer</MenuItem>
                               {t.status === "Active" && <MenuItem icon={<CalendarPlus className="h-4 w-4" />} onClick={() => { setMenu(null); setModal({ kind: "session", trainerId: t.id }); }}>Assign session</MenuItem>}
+                              <MenuItem icon={<KeyRound className="h-4 w-4" />} onClick={() => { setMenu(null); setModal({ kind: "login", id: t.id }); }}>Set sign-in password</MenuItem>
                               <MenuItem icon={<Mail className="h-4 w-4" />} onClick={() => { setMenu(null); void navigator.clipboard?.writeText(t.email).catch(() => undefined); setToast(`Copied ${t.email}`); }}>Copy email</MenuItem>
                               <div className="my-1 border-t border-slate-100" />
                               {t.status !== "Active" && <MenuItem icon={<UserCheck className="h-4 w-4" />} onClick={() => { setMenu(null); setTrainerStatus(t, "Active"); }}>Reactivate</MenuItem>}
@@ -513,6 +523,7 @@ export function OrgTrainersScreen() {
             <ul className="space-y-1">{sessions.filter((s) => s.trainerId === viewing.id && isUpcoming(s)).sort((a, b) => dateMs(a.date) - dateMs(b.date)).map((s) => <SessionRow key={s.id} s={s} trainer={viewing.name} />)}</ul>
           ) : <Empty>No sessions scheduled.</Empty>}
           <Footer>
+            <button type="button" onClick={() => setModal({ kind: "login", id: viewing.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><KeyRound className="h-3.5 w-3.5" />Sign-in password</button>
             <button type="button" onClick={() => setModal({ kind: "form", id: viewing.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Pencil className="h-3.5 w-3.5" />Edit</button>
             {viewing.status === "Active" && <button type="button" onClick={() => setModal({ kind: "session", trainerId: viewing.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><CalendarPlus className="h-3.5 w-3.5" />Assign session</button>}
             <PrimaryButton onClick={() => setModal(null)}>Done</PrimaryButton>
@@ -523,8 +534,8 @@ export function OrgTrainersScreen() {
       {modal?.kind === "form" && (
         <FormModal
           title={editing ? "Edit trainer" : "Add trainer"}
-          subtitle={editing ? editing.name : "Add an internal, external or guest trainer"}
-          submitLabel={editing ? "Save changes" : "Add trainer"}
+          subtitle={editing ? editing.name : "Step 1 of 2 — trainer details"}
+          submitLabel={editing ? "Save changes" : "Next: set sign-in password"}
           onClose={() => setModal(null)}
           fields={[
             { name: "name", label: "Full name", placeholder: "e.g. Dr. Maya Rahman", initial: editing?.name ?? "" },
@@ -551,16 +562,58 @@ export function OrgTrainersScreen() {
               setToast(`${name} updated`);
             } else {
               const t = fields.type;
-              setTrainers((list) => [{ id: uid("tr"), ...fields, rating: 0, score: 0, status: "Active", bio: `${fields.title} focused on ${expertiseList.join(" and ").toLowerCase()}.`, department: t === "Internal" ? "Learning & Development" : t === "External" ? "External Partner" : "Guest Faculty", courses: [], hoursTaught: 0, prevRating: 0, prevStatus: null, createdAt: Date.now() }, ...list]);
-              log(name, `Joined as ${t === "Internal" ? "an internal" : t === "External" ? "an external" : "a guest"} trainer`, "join");
-              setSort(null);
-              setToast(`${name} added`);
+              const pending: OrgTrainer = { id: uid("tr"), ...fields, rating: 0, score: 0, status: "Active", bio: `${fields.title} focused on ${expertiseList.join(" and ").toLowerCase()}.`, department: t === "Internal" ? "Learning & Development" : t === "External" ? "External Partner" : "Guest Faculty", courses: [], hoursTaught: 0, prevRating: 0, prevStatus: null, createdAt: Date.now() };
+              setModal({ kind: "trainerLogin", pending });
+              return null;
             }
             setModal(null);
             return null;
           }}
         />
       )}
+
+      {modal?.kind === "trainerLogin" && (
+        <CreateLoginModal
+          title={modal.appId ? `Approve ${modal.pending.name}` : "Add trainer"}
+          subtitle={`${modal.pending.name} signs in to Trainer Studio with this email and password`}
+          step={modal.appId ? undefined : "Step 2 of 2 — sign-in password"}
+          initialName={modal.pending.name}
+          initialEmail={modal.pending.email}
+          lockIdentity
+          roles={[{ role: "trainer", label: "Trainer" }]}
+          submitLabel={modal.appId ? "Approve & create account" : "Create trainer account"}
+          onClose={() => setModal(null)}
+          onDone={(d) => {
+            const pending = modal.pending;
+            setTrainers((list) => (list.some((x) => x.email.toLowerCase() === pending.email.toLowerCase()) ? list : [pending, ...list]));
+            if (modal.appId) setApplications((list) => list.map((x) => (x.id === modal.appId ? { ...x, status: "Approved", decidedAt: Date.now() } : x)));
+            log(pending.name, `Joined as ${pending.type === "Internal" ? "an internal" : pending.type === "External" ? "an external" : "a guest"} trainer`, "join");
+            setSort(null);
+            setModal(null);
+            setLoginDone(d);
+          }}
+        />
+      )}
+
+      {modal?.kind === "login" && (() => {
+        const target = trainers.find((x) => x.id === modal.id);
+        if (!target) return null;
+        return (
+          <CreateLoginModal
+            title="Set sign-in password"
+            subtitle={`${target.name} signs in with ${target.email}. The account is created if it doesn't exist yet.`}
+            initialName={target.name}
+            initialEmail={target.email}
+            lockIdentity
+            mode="set-password"
+            roles={[{ role: "trainer", label: "Trainer" }]}
+            onClose={() => setModal(null)}
+            onDone={(d) => { log(target.name, d.created ? "Sign-in account created" : "Sign-in password reset", "profile"); setModal(null); setLoginDone(d); }}
+          />
+        );
+      })()}
+
+      {loginDone && <LoginCreatedModal done={loginDone} onClose={() => setLoginDone(null)} />}
 
       {modal?.kind === "session" && (
         <FormModal

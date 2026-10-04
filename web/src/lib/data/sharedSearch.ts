@@ -51,10 +51,6 @@ export interface SearchScope {
   results: SearchResult[];
 }
 
-const lectureHref = "/learn/courses/intro-to-machine-learning/lectures/lecture-01";
-const assignmentHref = "/learn/courses/intro-to-machine-learning/assignments/data-preprocessing";
-const quizHref = "/learn/courses/intro-to-machine-learning/quizzes/quiz-01";
-
 export const searchScopes: Record<Role, SearchScope> = {
   learner: {
     types: ["Course", "Lesson", "Assignment", "Instructor", "Certificate", "Article"],
@@ -67,12 +63,12 @@ export const searchScopes: Record<Role, SearchScope> = {
     scopeNote: "Showing only courses you own or are assigned to, and their learners.",
     suggestedQuery: "machine learning",
     results: [
-      { id: "c1", type: "Course", title: "Introduction to Machine Learning", description: "Published · 18 lessons · 1,240 enrolled learners.", meta: ["Owner", "Published", "★ 4.8"], category: "Data Science", level: "Beginner", cta: "Manage Course", href: lectureHref },
-      { id: "c2", type: "Course", title: "Deep Learning Fundamentals", description: "Pending approval by Org Admin · 22 lessons.", meta: ["Owner", "In review"], category: "Artificial Intelligence", level: "Intermediate", cta: "Manage Course", href: lectureHref },
-      { id: "s1", type: "Lesson", title: "Lecture 05: Feature Engineering", description: "Video lesson · transcoded 1080p/720p/480p · 41:20.", meta: ["Video", "41 minutes"], category: "Data Science", level: "Intermediate", cta: "Edit Lesson", href: lectureHref },
-      { id: "q1", type: "Question Bank", title: "Machine Learning Basics — Question Bank", description: "64 questions (48 MCQ, 16 descriptive) used by 3 exams.", meta: ["64 questions", "3 exams"], category: "Data Science", cta: "Open Bank", href: quizHref },
-      { id: "a1", type: "Assignment", title: "Data Preprocessing Assignment", description: "14 submissions · 6 awaiting grading.", meta: ["100 points"], due: "Due Sep 23, 2026", category: "Data Science", level: "Intermediate", cta: "Grade", href: assignmentHref },
-      { id: "h1", type: "Cohort", title: "Cohort ML-Sep-26", description: "42 learners from Engineering and Analytics · Introduction to Machine Learning.", meta: ["42 learners", "Avg progress 38%"], category: "Data Science", cta: "View Cohort", href: "/studio/cohorts" },
+      { id: "c1", type: "Course", title: "Introduction to Machine Learning", description: "Published · 18 lessons · 1,240 enrolled learners.", meta: ["Owner", "Published", "★ 4.8"], category: "Data Science", level: "Beginner", cta: "Manage Course", href: "/studio/courses" },
+      { id: "c2", type: "Course", title: "Deep Learning Fundamentals", description: "Pending approval by Org Admin · 22 lessons.", meta: ["Owner", "In review"], category: "Artificial Intelligence", level: "Intermediate", cta: "Manage Course", href: "/studio/courses" },
+      { id: "s1", type: "Lesson", title: "Lecture 05: Feature Engineering", description: "Video lesson · transcoded 1080p/720p/480p · 41:20.", meta: ["Video", "41 minutes"], category: "Data Science", level: "Intermediate", cta: "Edit Lesson", href: "/studio/courses" },
+      { id: "q1", type: "Question Bank", title: "Machine Learning Basics — Question Bank", description: "64 questions (48 MCQ, 16 descriptive) used by 3 exams.", meta: ["64 questions", "3 exams"], category: "Data Science", cta: "Open Bank", href: "/studio/assessments" },
+      { id: "a1", type: "Assignment", title: "Data Preprocessing Assignment", description: "14 submissions · 6 awaiting grading.", meta: ["100 points"], due: "Due Sep 23, 2026", category: "Data Science", level: "Intermediate", cta: "Grade", href: "/studio/assignments" },
+      { id: "h1", type: "Cohort", title: "Cohort ML-Sep-26", description: "42 learners from Engineering and Analytics · Introduction to Machine Learning.", meta: ["42 learners", "Avg progress 38%"], category: "Data Science", cta: "View Cohort", href: "/studio/learners" },
     ],
   },
   org_admin: {

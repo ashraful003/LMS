@@ -77,8 +77,11 @@ const filterIcons: Record<FilterId, Glyph> = {
 
 export default function NotificationsPage() {
   const { role, isSignedIn } = useSession();
-  // Signed-in learners get the Learner Web notifications screen; other roles keep their own.
-  if (role === "learner" && isSignedIn) {
+  // The session is restored on the first client render (signed-out visitors are sent to /login),
+  // so wait for it instead of guessing a role: no flash of the wrong screen, no wrong-role requests.
+  if (!isSignedIn) return null;
+  // Learners get the Learner Web notifications screen; other roles keep their own.
+  if (role === "learner") {
     return (
       <ToastProvider>
         <SharedShell>

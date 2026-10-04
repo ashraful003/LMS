@@ -2,7 +2,6 @@ import "server-only";
 import { getDb } from "./db";
 import type {
   DirectoryOrganization,
-  RecentlyAddedOrgItem,
   TenantActivityItem,
   TenantRequestItem,
 } from "@/components/platform-admin/PlatformOrganizationsScreen";
@@ -553,14 +552,6 @@ const defaultRequests: TenantRequestItem[] = [
   },
 ];
 
-interface AdminRecordRow {
-  scope: string;
-  collection: string;
-  id: string;
-  data: string;
-  deleted: number;
-  updated_ms: number;
-}
 
 function ensureSeeded() {
   const db = getDb();
@@ -754,8 +745,9 @@ export function deleteOrganization(id: string): boolean {
 /** Passwords are never kept in a draft. */
 function withoutSecrets(draft: unknown): unknown {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return draft;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { adminPassword, password, ...rest } = draft as Record<string, unknown>;
+  const rest = { ...(draft as Record<string, unknown>) };
+  delete rest.adminPassword;
+  delete rest.password;
   return rest;
 }
 
@@ -904,6 +896,16 @@ export interface TenantBrandingConfig {
   updatedBy?: string;
 }
 
+/** Early defaults pointed at logo files that were never shipped; treat them as "no logo". */
+const MISSING_ASSETS = new Set(["/images/acme-logo.svg", "/images/acme-favicon.svg"]);
+function withoutMissingAssets<T extends { logoUrl?: string; faviconUrl?: string }>(b: T): T {
+  return {
+    ...b,
+    logoUrl: b.logoUrl && MISSING_ASSETS.has(b.logoUrl) ? "" : b.logoUrl,
+    faviconUrl: b.faviconUrl && MISSING_ASSETS.has(b.faviconUrl) ? "" : b.faviconUrl,
+  };
+}
+
 export function getDefaultBranding(org: DirectoryOrganization): TenantBrandingConfig {
   const isAcme = org.id === "1" || org.code === "AC" || org.name.toLowerCase().includes("acme");
   const subdomainBase = org.domain ? org.domain.split(".")[0] : org.name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -913,9 +915,10 @@ export function getDefaultBranding(org: DirectoryOrganization): TenantBrandingCo
     orgName: org.name,
     orgCode: org.code,
     previewMode: "Web",
-    logoUrl: "/images/acme-logo.svg",
+    // no uploaded logo yet: screens show the organization mark and name
+    logoUrl: "",
     logoName: isAcme ? "acme_brand_logo.svg" : `${org.code.toLowerCase()}_logo.svg`,
-    faviconUrl: "/images/acme-favicon.svg",
+    faviconUrl: "",
     faviconName: isAcme ? "acme_favicon.ico" : `${org.code.toLowerCase()}_favicon.ico`,
     primaryColor: org.brandColor || "#2563EB",
     secondaryColor: "#7C3AED",
@@ -962,7 +965,7 @@ export function getTenantBranding(orgId: string): TenantBrandingConfig {
   if (row) {
     try {
       const saved = JSON.parse(row.data) as TenantBrandingConfig;
-      return { ...getDefaultBranding(org), ...saved, orgId: org.id, orgName: org.name, orgCode: org.code };
+      return withoutMissingAssets({ ...getDefaultBranding(org), ...saved, orgId: org.id, orgName: org.name, orgCode: org.code });
     } catch {
       // fallback
     }
@@ -1063,7 +1066,7 @@ export function listTenantBranding(): TenantBrandingConfig[] {
   const out: TenantBrandingConfig[] = [];
   for (const r of rows) {
     try {
-      out.push(JSON.parse(r.data));
+      out.push(withoutMissingAssets(JSON.parse(r.data) as TenantBrandingConfig));
     } catch {
       // ignore
     }

@@ -169,9 +169,9 @@ export function QuickAction({ icon, children, href, onClick, disabled, active }:
 
 export function NeedHelp({ text = "If you have any questions or need support, we're here to help!", className }: { text?: string; className?: string }) {
   return (
-    <Panel title="Need Help?" className={className}>
-      <p className="text-[15px] leading-relaxed text-[#3d4b6b]">{text}</p>
-      <Link href="/help" className={cn(BTN_SOFT, "mt-4 h-11 w-full text-[15px]")}>
+    <Panel title={<span className="text-xl">Need Help?</span>} className={className}>
+      <p className="text-[16px] leading-[1.7] text-[#3d4b6b]">{text}</p>
+      <Link href="/help" className={cn(BTN_SOFT, "mt-4 h-12 w-full rounded-lg text-[16px]")}>
         <QuestionSolid className="h-6 w-6 text-[#1a5cff]" />
         Go to Help &amp; Support
       </Link>

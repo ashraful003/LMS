@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, CheckCircle2, CheckSquare, ChevronLeft, ChevronRight, Circle, Clock, Copy, Download, Flag, Loader2, Lock, NotebookPen, Play, Plus, Square, SunMoon, Lightbulb } from "lucide-react";
+import { Check, Bookmark, CheckCircle2, CheckSquare, ChevronLeft, ChevronRight, Circle, Clock, Copy, Download, Flag, Loader2, Lock, NotebookPen, Play, Plus, Square, SunMoon, Lightbulb } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { allLessons, getCourse, getLesson, getModule, learnerHref, type ArticleBlock, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
 import { isLessonDone, lessonState, moduleProgress, type LearnerSnapshot, type LessonState } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
 import { LessonSlide, MicTile } from "../art";
-import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, Modal, NAVY, QuickAction, ReportIssueModal, ResourceRow, fileHref, postJson, useToast } from "../kit";
+import { BTN_SOFT, CARD, Crumbs, Modal, NAVY, QuickAction, ReportIssueModal, ResourceRow, fileHref, postJson, useToast } from "../kit";
 import { AudioPlayer, VideoPlayer } from "../player";
 import { recordLessonVideo, saveBlob } from "../recordVideo";
 import { NotesPanel, Thread, type NotesHandle } from "../thread";
@@ -102,12 +102,33 @@ export function useCompletion(course: Course, mod: Module, lesson: Lesson, initi
   return { done, saving, set };
 }
 
-function StateIcon({ state, kind, active }: { state: LessonState; kind: Lesson["kind"]; active: boolean }) {
-  if (state === "completed") return <CheckCircle2 className="h-7 w-7 flex-none fill-[#16a34a] text-white" />;
-  if (active) return <Play className="h-7 w-7 flex-none fill-[#1a5cff] text-[#1a5cff]" />;
-  if (state === "locked") return <Lock className="h-6 w-6 flex-none fill-[#7c3aed] text-[#7c3aed]" />;
-  if (kind === "reading") return <Circle className="h-7 w-7 flex-none text-[#5b6479]" />;
-  return <Clock className="h-7 w-7 flex-none text-[#3d4b6b]" />;
+function StateIcon({ state, active }: { state: LessonState; active: boolean }) {
+  // every icon sits in the same 28px slot on a white backing so the timeline line stops at its edge
+  const slot = "relative z-10 flex h-7 w-7 flex-none items-center justify-center";
+  if (state === "completed")
+    return (
+      <span className={cn(slot, "rounded-full bg-[#16a34a] text-white")}>
+        <Check className="h-4 w-4" strokeWidth={3.2} />
+      </span>
+    );
+  if (active)
+    return (
+      <span className={slot}>
+        <Play className="ml-0.5 h-6 w-6 fill-[#1a5cff] text-[#1a5cff]" strokeWidth={1.5} />
+      </span>
+    );
+  if (state === "locked")
+    return (
+      <span className={cn(slot, "rounded-md bg-[#7c3aed] text-white")}>
+        <Lock className="h-4 w-4" strokeWidth={2.6} />
+      </span>
+    );
+  // not started yet
+  return (
+    <span className={cn(slot, "rounded-full bg-white text-[#1e2a6b]")}>
+      <Clock className="h-7 w-7" strokeWidth={2.2} />
+    </span>
+  );
 }
 
 export function ModulePlaylist({ course, mod, lesson, snap, title, numbered }: { course: Course; mod: Module; lesson: Lesson; snap: LearnerSnapshot; title?: string; numbered?: boolean }) {
@@ -115,55 +136,65 @@ export function ModulePlaylist({ course, mod, lesson, snap, title, numbered }: {
   return (
     <section className={cn(CARD, "p-5")}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className={cn("text-lg font-bold", NAVY)}>{title ?? `Module ${mod.number}: ${mod.title}`}</h2>
+        <h2 className={cn("text-lg font-bold leading-snug", NAVY)}>{title ?? `Module ${mod.number}: ${mod.title}`}</h2>
         {numbered && (
-          <span className={cn("text-[15px]", NAVY)}>
+          <span className={cn("flex-none text-[15px] font-medium tabular-nums", NAVY)}>
             {mod.lessons.indexOf(lesson) + 1} / {mod.lessons.length}
           </span>
         )}
       </div>
       {!numbered && (
         <>
-          <p className="mt-1 text-[15px] text-[#15803d]">
+          <p className="mt-1 text-[15px] font-medium text-[#15803d]">
             {mp.done} of {mp.total} lessons completed
           </p>
           <div className="mt-2 flex items-center gap-3">
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#e5eaf2]">
-              <div className="h-full rounded-full bg-[#16a34a]" style={{ width: `${mp.percent}%` }} />
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-[#e6ecf5]">
+              <div className="h-full rounded-full bg-[#16a34a] transition-[width]" style={{ width: `${mp.percent}%` }} />
             </div>
-            <span className={cn("text-[15px]", NAVY)}>{mp.percent}%</span>
+            <span className={cn("w-10 text-right text-[15px] font-medium", NAVY)}>{mp.percent}%</span>
           </div>
         </>
       )}
-      <ul className="mt-3 space-y-1">
+      <ul className={cn("mt-4", numbered ? "space-y-1" : "space-y-1.5")}>
         {mod.lessons.map((l, i) => {
           const st = lessonState(snap, course, mod, l);
           const active = l.id === lesson.id;
           const row = (
             <>
-              {numbered && <span className="w-4 text-sm text-[#3d4b6b]">{i + 1}</span>}
+              {numbered && <span className={cn("w-4 flex-none text-[15px]", active ? "font-semibold text-[#1a3fb8]" : "text-[#3d4b6b]")}>{i + 1}</span>}
               {numbered ? (
                 st === "completed" ? (
-                  <CheckCircle2 className="h-7 w-7 flex-none fill-[#16a34a] text-white" />
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#16a34a] text-white">
+                    <Check className="h-[18px] w-[18px]" strokeWidth={3.2} />
+                  </span>
                 ) : active ? (
-                  <Play className="h-7 w-7 flex-none rounded-full bg-white fill-[#1a5cff] p-1 text-[#1a5cff] ring-2 ring-[#1a5cff]" />
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#1a5cff] text-white shadow-[0_2px_6px_-1px_rgba(26,92,255,0.55)]">
+                    <Play className="ml-0.5 h-4 w-4 fill-current" />
+                  </span>
                 ) : (
-                  <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#9aa6bd] text-xs font-semibold text-white">{i + 1}</span>
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#a3aec4] text-[13px] font-semibold text-white">{i + 1}</span>
                 )
               ) : (
-                <StateIcon state={st} kind={l.kind} active={active} />
+                <StateIcon state={st} active={active} />
               )}
               <span className="min-w-0">
-                <span className={cn("block text-[15px]", active ? "font-semibold text-[#0d1b52]" : "text-[#1f2f5c]")}>
+                <span className={cn("block text-[15px]", numbered ? (active ? "font-semibold text-[#0d1b52]" : "font-medium text-[#16245a]") : "font-medium text-[#16245a]")}>
                   {l.number} {l.title}
                 </span>
-                <span className="block text-sm text-[#4b5a7a]">{l.durationLabel}</span>
+                <span className="block text-sm tabular-nums text-[#2f4a8a]">{l.durationLabel}</span>
               </span>
             </>
           );
-          const cls = cn("flex items-center gap-3 rounded-lg px-2 py-2", active ? "bg-[#eef3fd]" : st === "locked" ? "" : "hover:bg-[#f8faff]");
+          const cls = cn(
+            "flex items-center gap-3 rounded-lg px-2 py-2",
+            active ? "bg-[#e8f0fe] ring-1 ring-[#d3e1fb]" : st === "locked" ? "" : "hover:bg-[#f5f8ff]",
+          );
+          const last = i === mod.lessons.length - 1;
           return (
-            <li key={l.id}>
+            <li key={l.id} className="relative">
+              {/* timeline: joins this lesson icon to the next one */}
+              {!numbered && !last && <span aria-hidden="true" className="absolute left-[21px] top-[calc(50%+14px)] h-[calc(100%-22px)] w-0.5 bg-[#d6deea]" />}
               {st === "locked" && !active ? (
                 <div className={cn(cls, "cursor-not-allowed opacity-90")} title="Complete the previous lesson to unlock">
                   {row}

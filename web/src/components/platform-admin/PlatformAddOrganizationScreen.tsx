@@ -20,10 +20,8 @@ import {
   Minus,
   Palette,
   Plus,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
-  Trash2,
   UploadCloud,
   Users,
   X,
@@ -33,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
 import type { DirectoryOrganization, OrgIndustry, OrgPlanTier } from "./PlatformOrganizationsScreen";
 import { accountStorage } from "@/lib/clientStorage";
+import { passwordRules } from "@/lib/password";
 
 const wizardSteps = [
   { id: 0, label: "Basic Info", stepNumber: 1 },
@@ -371,6 +370,18 @@ export function PlatformAddOrganizationScreen() {
       setActiveStep(0);
       return;
     }
+    // the organization admin signs in with this email and password, so both are required
+    if (!/^\S+@\S+\.\S+$/.test((adminEmail.trim() || contactEmail.trim()))) {
+      notify("Enter a valid email for the organization admin.", "warning");
+      setActiveStep(0);
+      return;
+    }
+    const failedRule = passwordRules.find((r) => !r.test(adminPassword));
+    if (failedRule) {
+      notify(adminPassword ? `Admin password: ${failedRule.label.toLowerCase()}.` : "Set a sign-in password for the organization admin.", "warning");
+      setActiveStep(0);
+      return;
+    }
 
     const newOrgId = `org-${Date.now()}`;
     const code = orgName
@@ -411,7 +422,7 @@ export function PlatformAddOrganizationScreen() {
             name: adminName.trim() || "Organization Admin",
             email: adminEmail.trim() || contactEmail.trim(),
             role: "org_admin",
-            ...(adminPassword ? { password: adminPassword } : {}),
+            password: adminPassword,
           },
         }),
       });
@@ -435,9 +446,7 @@ export function PlatformAddOrganizationScreen() {
       );
 
       notify(
-        adminPassword
-          ? `Organization "${orgName}" created. Share the temporary password securely — the admin must change it at first sign-in.`
-          : `Organization "${orgName}" created. The admin sets a password with "Forgot password" on the sign-in page.`,
+`Organization "${orgName}" created. ${adminName.trim() || "The admin"} can sign in with ${adminEmail.trim() || contactEmail.trim()} and the password you set (they'll choose a new one at first sign-in).`,
         "success",
       );
       setTimeout(() => {
@@ -748,7 +757,7 @@ export function PlatformAddOrganizationScreen() {
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <label className="block text-xs font-semibold text-[#0f1b3d]">
-                    Temporary Password <span className="font-normal text-slate-400">(optional)</span>
+                    Sign-in Password <span className="text-rose-500">*</span>
                   </label>
                   <button
                     type="button"
@@ -764,7 +773,7 @@ export function PlatformAddOrganizationScreen() {
                     type={showPassword ? "text" : "password"}
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Leave empty: admin sets it via Forgot password"
+                    placeholder="The admin signs in with this password"
                     className="h-10 w-full rounded-lg border border-[#cbd5e1] bg-white pl-3 pr-10 text-[13px] text-[#0f1b3d] placeholder:text-[#94a3b8] focus:border-[#1a5cff] focus:outline-none focus:ring-2 focus:ring-[#1a5cff]/15"
                   />
                   <button
@@ -776,6 +785,12 @@ export function PlatformAddOrganizationScreen() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+                <ul className="mt-1.5 grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2">
+                  {passwordRules.map((r) => (
+                    <li key={r.id} className={cn("text-[10.5px]", r.test(adminPassword) ? "text-emerald-600" : "text-slate-400")}>{r.test(adminPassword) ? "✓" : "•"} {r.label}</li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-[10.5px] text-slate-500">They&apos;ll be asked to choose their own password the first time they sign in.</p>
               </div>
 
               {/* Role */}

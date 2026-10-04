@@ -19,7 +19,6 @@ import {
   Info,
   Layers,
   MoreVertical,
-  Play,
   Plus,
   RefreshCw,
   Settings,

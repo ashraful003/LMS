@@ -17,5 +17,5 @@ export default function LiveSessionsPage({ searchParams }: { searchParams?: { vi
     sessions.find((s) => s.status === "Completed") ??
     sessions[0];
   if (!active) return <LiveSessions sessions={sessions} courses={courses} />;
-  return <SessionAnalytics session={active} sessions={sessions} courses={courses} />;
+  return <SessionAnalytics session={active} courses={courses} />;
 }

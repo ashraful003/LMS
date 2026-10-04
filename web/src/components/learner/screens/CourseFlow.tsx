@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, FileText, List, Lock, MessageSquare, Play, Search, Users, Layers, ClipboardCheck } from "lucide-react";
+import { Check, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, FileText, List, Lock, MessageSquare, Play, Search, Users, Layers, ClipboardCheck } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
-import { useSession } from "@/components/providers/SessionProvider";
-import { getCourse, getModule, learnerHref, type Course, type Module } from "@/lib/learner/catalog";
+import { getCourse, getModule, learnerHref, type Module } from "@/lib/learner/catalog";
 import { learnerCertificates } from "@/lib/learner/content";
 import {
   bestAttempt,
@@ -270,7 +269,11 @@ export function LearningPath({ courseId, snap }: { courseId: string; snap: Learn
       const at = lastTouched(m);
       if (at) items.push({ at: new Date(new Date(at).getTime() + 1000).toISOString(), text: `Completed Module ${m.number}: ${m.title}`, kind: "module" });
     }
-    return items.sort((a, b) => b.at.localeCompare(a.at));
+    // newest first; events recorded in the same second keep their recorded order (later one on top)
+    return items
+      .map((item, i) => ({ item, i }))
+      .sort((a, b) => b.item.at.localeCompare(a.item.at) || b.i - a.i)
+      .map(({ item }) => item);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, course]);
 
@@ -443,9 +446,9 @@ export function LearningPath({ courseId, snap }: { courseId: string; snap: Learn
           </section>
           <section className={cn(CARD, "p-5")}>
             <div className="flex items-center justify-between">
-              <h2 className={cn("text-lg font-bold", NAVY)}>Recent Activity</h2>
-              {activity.length > 4 && (
-                <button type="button" onClick={() => setAllActivity(true)} className="text-sm font-medium text-[#1a3fb8] hover:underline">
+              <h2 className={cn("text-xl font-bold", NAVY)}>Recent Activity</h2>
+              {activity.length > 0 && (
+                <button type="button" onClick={() => setAllActivity(true)} className="text-[16px] font-medium text-[#1a3fb8] hover:underline">
                   View All
                 </button>
               )}
@@ -466,19 +469,23 @@ export function LearningPath({ courseId, snap }: { courseId: string; snap: Learn
 
 function ActivityList({ items }: { items: { at: string; text: string; kind: string }[] }) {
   return (
-    <ul className="mt-3 space-y-4">
+    <ul className="mt-4 space-y-4">
       {items.map((a, i) => (
-        <li key={`${a.at}-${i}`} className="flex gap-3">
+        <li key={`${a.at}-${i}`} className="flex gap-4">
           {a.kind === "module" ? (
-            <CheckCircle2 className="h-6 w-6 flex-none fill-[#16a34a] text-white" />
+            <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[#16a34a] text-white">
+              <Check className="h-4 w-4" strokeWidth={3.2} />
+            </span>
           ) : a.kind === "lesson" ? (
-            <Play className="h-6 w-6 flex-none rounded-full border-2 border-[#1f3a9f] fill-[#1f3a9f] p-1 text-[#1f3a9f]" />
+            <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full border-2 border-[#1f3a9f] text-[#1f3a9f]">
+              <Play className="ml-px h-3 w-3 fill-current" strokeWidth={2.5} />
+            </span>
           ) : (
-            <FileText className="h-6 w-6 flex-none text-[#1f3a9f]" />
+            <FileText className="mt-0.5 h-6 w-6 flex-none text-[#1f3a9f]" />
           )}
-          <span>
-            <span className={cn("block text-[15px]", NAVY)}>{a.text}</span>
-            <span className="block text-sm text-[#4b5a7a]">{formatDate(a.at)}</span>
+          <span className="min-w-0">
+            <span className="block text-[16px] leading-snug text-[#16245a]">{a.text}</span>
+            <span className="mt-0.5 block text-[15px] text-[#4b5f8a]">{formatDate(a.at)}</span>
           </span>
         </li>
       ))}

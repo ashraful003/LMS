@@ -10,19 +10,10 @@ import { courseProgress, nextStep, type LearnerSnapshot } from "@/lib/learner/pr
 import { cn } from "@/lib/utils";
 import { BookSolid } from "@/components/layout/learner/LearnerIcons";
 import { CourseCover } from "../art";
+import { CategoryGlyph } from "../categoryGlyphs";
 import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, NAVY, PageTitle } from "../kit";
 
 type Tab = "all" | "In Progress" | "Completed" | "Not Started";
-
-const categoryColors: Record<string, string> = {
-  Programming: "text-[#1a5cff]",
-  "Web Development": "text-[#f97316]",
-  Database: "text-[#f59e0b]",
-  "Artificial Intelligence": "text-[#f59e0b]",
-  Design: "text-[#ec4899]",
-  "Software Engineering": "text-[#1a5cff]",
-  Others: "text-[#16a34a]",
-};
 
 export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: Course[] }) {
   const [tab, setTab] = useState<Tab>("all");
@@ -184,16 +175,16 @@ export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: C
           </section>
 
           <section className={cn(CARD, "p-4")}>
-            <h2 className={cn("text-lg font-bold", NAVY)}>Categories</h2>
-            <ul className="mt-2">
+            <h2 className={cn("text-xl font-bold", NAVY)}>Categories</h2>
+            <ul className="mt-3 space-y-0.5">
               {["All Categories", ...categories].map((c) => {
                 const n = c === "All Categories" ? rows.length : rows.filter((r) => r.course.category === c).length;
                 return (
                   <li key={c}>
-                    <button type="button" onClick={() => setCategory(c)} aria-pressed={category === c} className={cn("flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-[15px] text-[#1f2f5c]", category === c ? "bg-[#eef3fd] font-medium" : "hover:bg-[#f8faff]")}>
-                      <span className={cn("h-4 w-4 flex-none rounded-sm border-2 border-current", c === "All Categories" ? "bg-[#1a5cff] text-[#1a5cff]" : categoryColors[c])} />
+                    <button type="button" onClick={() => setCategory(c)} aria-pressed={category === c} className={cn("flex w-full items-center gap-3 rounded-md px-2.5 py-[7px] text-left text-[15px] font-medium text-[#16245a] transition-colors", category === c ? "bg-[#eaf1ff] text-[#0d1b52]" : "hover:bg-[#f5f8ff]")}>
+                      <CategoryGlyph category={c} />
                       <span className="flex-1">{c}</span>
-                      <span>{n}</span>
+                      <span className="tabular-nums text-[#1f2f5c]">{n}</span>
                     </button>
                   </li>
                 );
@@ -202,10 +193,10 @@ export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: C
           </section>
 
           <section className={cn(CARD, "p-4")}>
-            <h2 className={cn("text-lg font-bold", NAVY)}>Need Help?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#3d4b6b]">If you have any questions about your courses, feel free to contact our support team.</p>
-            <Link href="/help" className={cn(BTN_SOFT, "mt-4 h-11 w-full text-[15px]")}>
-              <Headphones className="h-5 w-5 text-[#1a5cff]" />
+            <h2 className={cn("text-xl font-bold", NAVY)}>Need Help?</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#3d4b6b]">If you have any questions about your courses, feel free to contact our support team.</p>
+            <Link href="/help" className="mt-5 flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[#d6e2fb] bg-[#eef3fd] text-[15px] font-semibold text-[#1a3fb8] transition-colors hover:bg-[#e2eafc]">
+              <Headphones className="h-5 w-5 text-[#1a5cff]" strokeWidth={2.4} />
               Contact Support
             </Link>
           </section>

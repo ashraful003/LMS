@@ -19,7 +19,6 @@ import {
   MAX_FILE_MB,
   TEXT_MAX,
   TEXT_MIN,
-  formatBytes,
   type SubmissionResponse,
 } from "@/lib/assignmentSubmission";
 import { cn } from "@/lib/utils";

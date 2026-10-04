@@ -34,7 +34,7 @@ import type { ActivityEntry, LessonType, StudioCourse, StudioLesson, StudioModul
 import { AddLessonModal, CourseHeaderCard, LESSON_TYPES, RecentEdits, ToolItem, TypeIcon, courseMenu, lessonHref, mediaHref } from "../builderKit";
 import { VisualEditor } from "../wysiwyg";
 import { AddResourceModal, LessonNav } from "../lessonKit";
-import { BTN, BTN_LIGHT, BTN_WHITE, Card, ConfirmModal, Field, INPUT, MUTED, Modal, NAVY, SCARD, Studio, StudioHero, ViewAll, inputCls, pickFile, useStudio } from "../kit";
+import { BTN, BTN_LIGHT, BTN_WHITE, Card, ConfirmModal, MUTED, Modal, NAVY, Studio, StudioHero, ViewAll, inputCls, pickFile, useStudio } from "../kit";
 import { FileKindIcon } from "./ModuleBuilder";
 
 const DURATIONS = [5, 10, 12, 15, 18, 20, 25, 30, 45, 60, 90, 120];

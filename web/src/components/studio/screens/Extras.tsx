@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { ago, bytes, fmtDate, fmtDateTime, monthlyTrend, studioFileHref } from "@/lib/studio/format";
 import type { StudioConversation, StudioCourse, StudioLearner, StudioNotification, StudioReview } from "@/lib/studio/types";
 import { StudioCover } from "../art";
-import { ActionMenu, BTN, BTN_LIGHT, Badge, BarChart, Card, Field, INPUT, Initials, MUTED, Modal, NAVY, Pagination, ProgressBar, SCARD, SearchBox, Select, StatCard, Studio, StudioHero, UnderlineTabs, inputCls, pickFile, useStudio } from "../kit";
+import { ActionMenu, BTN, BTN_LIGHT, Badge, BarChart, Card, Field, INPUT, Initials, MUTED, NAVY, Pagination, ProgressBar, SCARD, SearchBox, Select, StatCard, Studio, StudioHero, UnderlineTabs, inputCls, pickFile, useStudio } from "../kit";
 
 /* ------------------------------------------------------------------ learners */
 

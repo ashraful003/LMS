@@ -6,12 +6,6 @@ import type { SessionUser } from "./session";
  * and no credentials.
  */
 
-export const organizationCodes: Record<string, string> = {
-  "ACME-2024": "Acme Corp",
-  "ABC-TEX": "ABC Textiles Ltd",
-  NORTHWIND: "Northwind Logistics",
-};
-
 const normalize = (email: string) => email.trim().toLowerCase();
 
 async function call<T>(body: Record<string, unknown>): Promise<{ ok: boolean; status: number; data: T }> {
@@ -73,7 +67,6 @@ export interface RegistrationInput {
   fullName: string;
   email: string;
   phone: string;
-  orgCode: string;
   password: string;
 }
 
@@ -84,4 +77,44 @@ export async function registerAccount(input: RegistrationInput): Promise<Registr
   const res = await call<{ user?: SessionUser; field?: keyof RegistrationInput; message?: string; error?: string }>({ action: "register", ...input });
   if (res.ok && res.data.user) return { ok: true, user: res.data.user };
   return { ok: false, field: res.data.field ?? "email", message: res.data.message ?? res.data.error ?? "Could not create your account." };
+}
+
+/* ---------------- admin-created sign-in accounts ---------------- */
+
+export type LoginRole = "learner" | "trainer" | "org_admin";
+export interface NewLoginInput {
+  name: string;
+  email: string;
+  role: LoginRole;
+  /** platform admins choose the organization; organization admins always use their own */
+  tenant?: string;
+  department?: string;
+  phone?: string;
+  password: string;
+  /** ask the person to pick their own password at first sign-in */
+  mustChange: boolean;
+}
+export type NewLoginResult = { ok: true; created: boolean } | { ok: false; message: string; field?: string };
+
+/** An admin creates a login for someone (`set-password` also resets an existing one in the organization). */
+export async function createLogin(input: NewLoginInput, action: "create" | "set-password" = "create"): Promise<NewLoginResult> {
+  try {
+    const res = await fetch("/api/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action, ...input, email: normalize(input.email) }) });
+    const data = (await res.json().catch(() => ({}))) as { created?: boolean; error?: string; field?: string };
+    return res.ok ? { ok: true, created: !!data.created } : { ok: false, message: data.error ?? "The account could not be created.", field: data.field };
+  } catch {
+    return { ok: false, message: "Couldn't reach the server. Try again." };
+  }
+}
+
+/** email → role for the given emails that can sign in. */
+export async function fetchLoginStatus(emails: string[]): Promise<Record<string, string>> {
+  if (!emails.length) return {};
+  try {
+    const res = await fetch("/api/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", credentials: "same-origin", body: JSON.stringify({ action: "status", emails: emails.map(normalize) }) });
+    if (!res.ok) return {};
+    return ((await res.json()) as { logins?: Record<string, string> }).logins ?? {};
+  } catch {
+    return {};
+  }
 }

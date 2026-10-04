@@ -32,7 +32,7 @@ export const helpCategories: HelpCategory[] = [
   },
 ];
 
-export const popularTopics = ["reset password", "two-factor", "locked lesson", "certificate", "video not playing", "organization code"];
+export const popularTopics = ["reset password", "two-factor", "locked lesson", "certificate", "video not playing", "create account"];
 
 export const faqs: Faq[] = [
   {
@@ -50,8 +50,8 @@ export const faqs: Faq[] = [
     category: "getting-started",
     question: "I don't have an account. How do I join?",
     answer: [
-      "Proshikhon is used through your employer or institution. Ask your organization admin for an invite or for your organization code.",
-      "With a code you can create a Learner account yourself on the Sign Up page.",
+      "Learners can create an account themselves on the Sign Up page — just your name, email and a password.",
+      "Trainers and HR / organization admins don’t sign up themselves: your organization admin creates your account and shares your sign-in email and password.",
     ],
     link: { label: "Create an account", href: "/signup" },
   },
@@ -118,6 +118,8 @@ export const faqs: Faq[] = [
   {
     id: "materials",
     category: "courses",
+    // the link opens a learner lecture, which other roles can't open
+    roles: ["learner"],
     question: "Where can I download lecture slides and resources?",
     answer: ["Open the lecture and select the Resources tab. Each file opens in the File Viewer, where you can download it."],
     link: { label: "Browse a lecture's resources", href: "/learn/courses/intro-to-machine-learning/lectures/lecture-01?tab=resources" },
@@ -185,7 +187,7 @@ export const faqs: Faq[] = [
     id: "add-employees",
     category: "admin",
     question: "How do I add employees to our organization?",
-    answer: ["Go to Employees and invite people by email, or share your organization code so they can sign up as learners themselves."],
+    answer: ["Go to Employees → Add Employee. Enter their name, email, role and a password — they sign in with that email and password. Use Set sign-in password on an existing employee to create or reset their login."],
     link: { label: "Open Employees", href: "/employees" },
     roles: ["org_admin"],
   },

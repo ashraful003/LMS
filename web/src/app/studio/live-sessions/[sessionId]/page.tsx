@@ -10,5 +10,5 @@ export default function SessionAnalyticsPage({ params }: { params: { sessionId: 
   const sessions = loadKind(trainer.email, "sessions");
   const session = sessions.find((s) => s.id === params.sessionId) ?? getItem(trainer.email, "sessions", params.sessionId);
   if (!session) notFound();
-  return <SessionAnalytics session={session} sessions={sessions} courses={loadKind(trainer.email, "courses").map((c) => ({ id: c.id, title: c.title }))} />;
+  return <SessionAnalytics session={session} courses={loadKind(trainer.email, "courses").map((c) => ({ id: c.id, title: c.title }))} />;
 }

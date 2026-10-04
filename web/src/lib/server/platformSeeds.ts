@@ -16,6 +16,23 @@ import { ORG_TRAINERS, ORG_TRAINER_APPLICATIONS, ORG_TRAINER_SESSIONS, ORG_TRAIN
 import { ORG_SESSION_RECORDS, ORG_SESSION_UPDATES } from "@/lib/data/orgSessions";
 import { ORG_ASSESSMENTS, ORG_ASSESSMENT_UPDATES } from "@/lib/data/orgAssessments";
 import { ORG_CERTIFICATES, ORG_CERTIFICATE_TEMPLATES, ORG_CERTIFICATE_UPDATES } from "@/lib/data/orgCertificates";
+import { ORG_COURSE_STATS, ORG_REPORT_FACTS, ORG_REPORT_SCHEDULES, ORG_REPORTS } from "@/lib/data/orgReports";
+import { ORG_ANNOUNCEMENT_RECORDS, ORG_ANNOUNCEMENT_TEMPLATES, ORG_ANNOUNCEMENT_UPDATES } from "@/lib/data/orgAnnouncements";
+import { DEFAULT_SETTINGS, ORG_CONFIG_ACTIVITY, ORG_INTEGRATIONS, ORG_NOTIFICATION_RULES } from "@/lib/data/orgSettings";
+import { COMPLIANCE_CERTIFICATES, COMPLIANCE_DEPARTMENTS, COMPLIANCE_POLICIES, COMPLIANCE_TRAININGS, COMPLIANCE_UPDATES } from "@/lib/data/orgCompliance";
+import { FEEDBACK_COURSES, FEEDBACK_SURVEYS, FEEDBACK_TRAINERS, FEEDBACK_UPDATES } from "@/lib/data/orgFeedback";
+import { COMPETENCY_UPDATES, DEVELOPMENT_AREAS, SKILL_DEPT_ROLES, SKILL_GAPS, SKILLS } from "@/lib/data/orgSkills";
+import { ENROLLMENT_ARCHIVE, ENROLLMENT_UPDATES, ENROLLMENTS } from "@/lib/data/orgEnrollments";
+import { CAREER_PATHS, CAREER_UPDATES, CRITICAL_ROLES, MAPPED_EMPLOYEES, PATH_ASSIGNMENTS } from "@/lib/data/orgCareer";
+import { CALENDAR_EVENTS } from "@/lib/data/orgCalendar";
+import { APPROVAL_ACTIVITY, APPROVAL_POLICIES, APPROVAL_REQUESTS } from "@/lib/data/orgApprovals";
+import { BUDGET_ALLOCATIONS, BUDGET_EXPENSES, BUDGET_REQUESTS, VENDOR_PAYMENTS } from "@/lib/data/orgBudget";
+import { VENDORS, VENDOR_CONTRACTS, VENDOR_PROGRAMS, VENDOR_REVIEWS, VENDOR_SPEND, VENDOR_UPDATES } from "@/lib/data/orgVendors";
+import { ACCESS_REQUESTS, ACCESS_ROLES, ACCESS_USERS, PERMISSION_GROUPS, ROLE_ASSIGNMENTS, ROLE_CHANGES } from "@/lib/data/orgRoles";
+import { EXPORT_JOBS, FLAGGED_EVENTS, RETENTION_DATASETS, RETENTION_SETTINGS, SCHEDULED_REPORTS } from "@/lib/data/orgAudit";
+import { OFFICE_LOCATIONS, ORG_CONTACTS, ORG_METRICS, ORG_PROFILE, PROFILE_UPDATES } from "@/lib/data/orgProfile";
+import { BRAND_ASSETS, BRAND_CONTACTS, BRAND_ITEMS, BRAND_SETTINGS, BRAND_TEMPLATES, BRAND_THEMES, BRAND_UPDATES } from "@/lib/data/orgBranding";
+import { SEATS, SEAT_DEPARTMENTS, SEAT_PLANS, SEAT_REQUESTS, SEAT_TREND, SEAT_UPDATES, SEAT_WAITLIST } from "@/lib/data/orgSeats";
 import { platformAuditLogEntries } from "@/lib/data/platformAuditLogs";
 import { DEFAULT_ALERT_CHANNELS, DEFAULT_ALERT_RULES, platformNotifications } from "@/lib/data/notificationsAlerts";
 import { billingInvoices, billingOrgs, billingTransactions } from "@/lib/data/platformBilling";
@@ -77,6 +94,97 @@ export const PLATFORM_SEEDS = {
   "org.certificates": () => ORG_CERTIFICATES,
   "org.certificateTemplates": () => ORG_CERTIFICATE_TEMPLATES,
   "org.certificateUpdates": () => ORG_CERTIFICATE_UPDATES,
+
+  // Organization Admin — Screen 11 (Reports)
+  "org.reportFacts": () => ORG_REPORT_FACTS,
+  "org.courseStats": () => ORG_COURSE_STATS,
+  "org.reports": () => ORG_REPORTS,
+  "org.reportSchedules": () => ORG_REPORT_SCHEDULES,
+
+  // Organization Admin — Screen 12 (Announcements)
+  "org.announcementRecords": () => ORG_ANNOUNCEMENT_RECORDS,
+  "org.announcementTemplates": () => ORG_ANNOUNCEMENT_TEMPLATES,
+  "org.announcementUpdates": () => ORG_ANNOUNCEMENT_UPDATES,
+  // Organization Admin — Screen 13 (Settings)
+  "org.settings": () => [DEFAULT_SETTINGS],
+  "org.integrations": () => ORG_INTEGRATIONS,
+  "org.notificationRules": () => ORG_NOTIFICATION_RULES,
+  "org.configActivity": () => ORG_CONFIG_ACTIVITY,
+  // Organization Admin — Screen 14 (Compliance & Mandatory Training)
+  "org.complianceTrainings": () => COMPLIANCE_TRAININGS,
+  "org.complianceDepartments": () => COMPLIANCE_DEPARTMENTS,
+  "org.compliancePolicies": () => COMPLIANCE_POLICIES,
+  "org.complianceCertificates": () => COMPLIANCE_CERTIFICATES,
+  "org.complianceUpdates": () => COMPLIANCE_UPDATES,
+  // Organization Admin — Screen 15 (Feedback & Surveys)
+  "org.feedbackSurveys": () => FEEDBACK_SURVEYS,
+  "org.feedbackCourses": () => FEEDBACK_COURSES,
+  "org.feedbackTrainers": () => FEEDBACK_TRAINERS,
+  "org.feedbackUpdates": () => FEEDBACK_UPDATES,
+  // Organization Admin — Screen 16 (Skills & Competencies)
+  "org.skillDeptRoles": () => SKILL_DEPT_ROLES,
+  "org.skills": () => SKILLS,
+  "org.skillGaps": () => SKILL_GAPS,
+  "org.developmentAreas": () => DEVELOPMENT_AREAS,
+  "org.competencyUpdates": () => COMPETENCY_UPDATES,
+  // Organization Admin — Screen 17 (Enrollments & Assignments)
+  "org.enrollments": () => ENROLLMENTS,
+  "org.enrollmentArchive": () => ENROLLMENT_ARCHIVE,
+  "org.enrollmentUpdates": () => ENROLLMENT_UPDATES,
+  // Organization Admin — Screen 18 (Career Development Paths)
+  "org.careerPaths": () => CAREER_PATHS,
+  "org.mappedEmployees": () => MAPPED_EMPLOYEES,
+  "org.pathAssignments": () => PATH_ASSIGNMENTS,
+  "org.criticalRoles": () => CRITICAL_ROLES,
+  "org.careerUpdates": () => CAREER_UPDATES,
+  // Organization Admin — Screen 19 (Learning Calendar & Events)
+  "org.calendarEvents": () => CALENDAR_EVENTS,
+  // Organization Admin — Screen 20 (Approval Center)
+  "org.approvalRequests": () => APPROVAL_REQUESTS,
+  "org.approvalActivity": () => APPROVAL_ACTIVITY,
+  "org.approvalPolicies": () => APPROVAL_POLICIES,
+  "org.budgetAllocations": () => BUDGET_ALLOCATIONS,
+  "org.budgetExpenses": () => BUDGET_EXPENSES,
+  "org.budgetRequests": () => BUDGET_REQUESTS,
+  "org.vendorPayments": () => VENDOR_PAYMENTS,
+  "org.vendors": () => VENDORS,
+  "org.vendorContracts": () => VENDOR_CONTRACTS,
+  "org.vendorPrograms": () => VENDOR_PROGRAMS,
+  "org.vendorReviews": () => VENDOR_REVIEWS,
+  "org.vendorSpend": () => VENDOR_SPEND,
+  "org.vendorUpdates": () => VENDOR_UPDATES,
+  "org.accessRoles": () => ACCESS_ROLES,
+  "org.accessUsers": () => ACCESS_USERS,
+  "org.roleAssignments": () => ROLE_ASSIGNMENTS,
+  "org.accessRequests": () => ACCESS_REQUESTS,
+  "org.roleChanges": () => ROLE_CHANGES,
+  "org.permissionGroups": () => PERMISSION_GROUPS,
+  "org.auditEvents": () => [],
+  "org.exportJobs": () => EXPORT_JOBS,
+  "org.auditFlags": () => FLAGGED_EVENTS,
+  "org.auditSchedules": () => SCHEDULED_REPORTS,
+  "org.retentionDatasets": () => RETENTION_DATASETS,
+  "org.retentionSettings": () => RETENTION_SETTINGS,
+  "org.complianceShares": () => [],
+  "org.profile": () => ORG_PROFILE,
+  "org.officeLocations": () => OFFICE_LOCATIONS,
+  "org.orgContacts": () => ORG_CONTACTS,
+  "org.orgMetrics": () => ORG_METRICS,
+  "org.profileUpdates": () => PROFILE_UPDATES,
+  "org.brandSettings": () => BRAND_SETTINGS,
+  "org.brandAssets": () => BRAND_ASSETS,
+  "org.brandTemplates": () => BRAND_TEMPLATES,
+  "org.brandThemes": () => BRAND_THEMES,
+  "org.brandItems": () => BRAND_ITEMS,
+  "org.brandUpdates": () => BRAND_UPDATES,
+  "org.brandContacts": () => BRAND_CONTACTS,
+  "org.seatDepartments": () => SEAT_DEPARTMENTS,
+  "org.seats": () => SEATS,
+  "org.seatPlans": () => SEAT_PLANS,
+  "org.seatRequests": () => SEAT_REQUESTS,
+  "org.seatUpdates": () => SEAT_UPDATES,
+  "org.seatTrend": () => SEAT_TREND,
+  "org.seatWaitlist": () => SEAT_WAITLIST,
 
   // Screen 4 — Organization Details
   "organizations.members": () => getOrganizationDetail("1").teamMembers.map((m) => ({ ...m, id: `1-${m.id}`, orgId: "1" })),

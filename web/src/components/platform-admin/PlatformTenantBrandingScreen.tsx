@@ -4,35 +4,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUp,
   Award,
   BarChart3,
   Bell,
   BookOpen,
   Calendar,
   Check,
-  CheckCircle2,
   ChevronDown,
   Clock,
   Copy,
   Download,
-  ExternalLink,
   Eye,
   FileBarChart,
-  FileCheck,
-  FileEdit,
   FileText,
   Globe,
   Info,
-  Layout,
   LayoutDashboard,
   Loader2,
   Lock,
   Mail,
   Maximize2,
-  Mountain,
   Palette,
   PenTool,
   Printer,
@@ -40,11 +32,8 @@ import {
   RotateCcw,
   Search,
   Send,
-  Settings,
   ShieldCheck,
-  Smartphone,
   Sparkles,
-  Tablet,
   Upload,
   User,
   Users2,
@@ -92,7 +81,6 @@ type ThemeMode = (typeof themeModes)[number];
 const previewModeTabs = ["Web", "Mobile", "Certificate"] as const;
 type PreviewMode = (typeof previewModeTabs)[number];
 
-const livePreviewTabs = ["Web Portal", "Mobile App", "Certificate"] as const;
 
 // Stylized Ribbon Logo SVG matching the reference image exactly
 function AcmeRibbonMark({ className = "h-8 w-8", primaryColor = "#1A5CFF" }: { className?: string; primaryColor?: string }) {
@@ -123,30 +111,6 @@ const signatureInkColors = [
 /* Executive Signature Initial Formatter:
    Takes full name (e.g. "Md. Ashraful Alam") and formats it to
    First Initial + Middle Initial + Last Name (e.g. "M. A. Alam") */
-function formatExecutiveSignatureName(rawName: string): string {
-  if (!rawName || !rawName.trim()) return "M. A. Alam";
-  const parts = rawName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) {
-    return parts[0];
-  }
-  if (parts.length === 2) {
-    // First letter of first name + Last name (e.g. Sarah Khan -> S. Khan)
-    const firstInitial = (parts[0].replace(/[^a-zA-Z]/g, "").charAt(0) || parts[0].charAt(0)).toUpperCase();
-    return `${firstInitial}. ${parts[1]}`;
-  }
-  // 3 or more parts: First name first letter, Middle name(s) first letter, and full Last name
-  // Example: "Md. Ashraful Alam" -> "M. A. Alam"
-  const lastName = parts[parts.length - 1];
-  const initialParts = parts.slice(0, parts.length - 1);
-  const initials = initialParts
-    .map((p) => {
-      const letter = (p.replace(/[^a-zA-Z]/g, "").charAt(0) || p.charAt(0)).toUpperCase();
-      return `${letter}.`;
-    })
-    .join(" ");
-
-  return `${initials} ${lastName}`;
-}
 
 function DynamicExecutiveSignature({
   name,
@@ -1137,8 +1101,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   // Data state
   const [organizations, setOrganizations] = useState<DirectoryOrganization[]>([]);
   const [selectedOrg, setSelectedOrg] = useState<DirectoryOrganization | null>(null);
-  const [branding, setBranding] = useState<TenantBrandingConfig | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // Selector state
@@ -1157,7 +1119,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   // Editable branding state
   const [previewMode, setPreviewMode] = useState<PreviewMode>("Web");
   const [livePreviewTab, setLivePreviewTab] = useState<number>(0);
-  const [modalPreviewTab, setModalPreviewTab] = useState<number>(0);
 
   const [primaryColor, setPrimaryColor] = useState("#2563EB");
   const [secondaryColor, setSecondaryColor] = useState("#7C3AED");
@@ -1330,7 +1291,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   const [dnsModalOpen, setDnsModalOpen] = useState(false);
   const [dnsVerifying, setDnsVerifying] = useState(false);
   const [fullPreviewModalOpen, setFullPreviewModalOpen] = useState(false);
-  const [fullPreviewViewport, setFullPreviewViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [guidelinesModalOpen, setGuidelinesModalOpen] = useState(false);
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [assetStatusModalOpen, setAssetStatusModalOpen] = useState(false);
@@ -1374,7 +1334,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   // Fetch initial branding & orgs from server
   const loadBrandingForOrg = async (orgId: string) => {
     try {
-      setLoading(true);
 
       // Hydrate uploaded assets from localStorage partitioned by orgId
       const localLogo = getLocalAsset("logo", orgId);
@@ -1402,7 +1361,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
         setSelectedOrg(foundOrg || null);
 
         const b: TenantBrandingConfig = data.branding;
-        setBranding(b);
         setPrimaryColor(b.primaryColor || "#2563EB");
         setSecondaryColor(b.secondaryColor || "#7C3AED");
         setAccentColor(b.accentColor || "#10B981");
@@ -1445,13 +1403,13 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
     } catch (err) {
       console.error("Error loading tenant branding:", err);
       showToast("Failed to load branding from server", "warning");
-    } finally {
-      setLoading(false);
     }
   };
 
+  // reload only when the organization changes (loadBrandingForOrg is recreated every render)
   useEffect(() => {
     loadBrandingForOrg(currentOrgId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentOrgId]);
 
   // Handle switching org from dropdown
@@ -2720,7 +2678,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
                 <button
                   type="button"
                   onClick={() => {
-                    setModalPreviewTab(livePreviewTab);
                     setFullPreviewModalOpen(true);
                   }}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:border-slate-300"
@@ -2752,7 +2709,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
               <button
                 type="button"
                 onClick={() => {
-                  setModalPreviewTab(livePreviewTab);
                   setFullPreviewModalOpen(true);
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#1a5cff] hover:underline cursor-pointer"
@@ -3057,7 +3013,6 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
               <div
                 className="group relative cursor-pointer overflow-hidden rounded-xl transition-all hover:shadow-lg"
                 onClick={() => {
-                  setModalPreviewTab(2);
                   setFullPreviewModalOpen(true);
                 }}
               >

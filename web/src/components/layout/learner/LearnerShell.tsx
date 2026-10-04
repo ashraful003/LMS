@@ -1,8 +1,9 @@
 "use client";
 
+import { useOptimisticPathname } from "@/components/providers/NavigationProgress";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
 import { BrandLogo } from "@/components/auth/BrandLogo";
 import { Avatar } from "@/components/common/Avatar";
@@ -64,8 +65,9 @@ export function LearnerShell({ nav, userName, userAvatar, roleLabel, searchPlace
           notificationsHref={notificationsHref}
           searchAction={searchAction}
         />
-        <main className="flex-1 px-4 pb-8 pt-5 sm:px-6 lg:px-8">
-          <div className={cn("mx-auto flex w-full flex-col gap-5", wide ? "max-w-[1560px]" : "max-w-[1200px]")}>{children}</div>
+        {/* learner screens use the same standard gutters as the admin screens (20px, content up to 1600px) */}
+        <main className={cn("flex-1 px-4 pb-8 pt-5", wide ? "sm:px-6 lg:px-8" : "sm:px-5")}>
+          <div className={cn("mx-auto flex w-full flex-col gap-5", wide ? "max-w-[1560px]" : "max-w-[1600px]")}>{children}</div>
         </main>
       </div>
     </div>
@@ -90,13 +92,14 @@ function studioSection(pathname: string): string | null {
 }
 
 function SidebarContent({ nav, onNavigate }: { nav: NavItem[]; onNavigate?: () => void }) {
-  const pathname = usePathname();
+  // the clicked destination highlights at once, before its screen has loaded
+  const pathname = useOptimisticPathname();
   return (
     <>
       <div className="flex h-[60px] flex-none items-center px-4">
         <BrandLogo compact />
       </div>
-      <nav className="flex-none space-y-0.5 px-2.5 py-2">
+      <nav data-app-nav className="flex-none space-y-0.5 px-2.5 py-2">
         {nav.map((item) => {
           const studio = studioSection(pathname);
           const section = sectionFor(pathname);

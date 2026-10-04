@@ -54,7 +54,9 @@ const activityIcon = (text: string) =>
     </span>
   );
 
-export function MyCourses({ data }: { data: StudioData }) {
+export type MyCoursesData = Pick<StudioData, "courses" | "reviews" | "activity" | "learners" | "attempts">;
+
+export function MyCourses({ data }: { data: MyCoursesData }) {
   const params = useSearchParams();
   const stats = useCourseStats(data);
   const { run, router } = useStudio();

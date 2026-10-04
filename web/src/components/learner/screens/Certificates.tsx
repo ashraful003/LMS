@@ -8,7 +8,6 @@ import { useSession } from "@/components/providers/SessionProvider";
 import { learnerHref } from "@/lib/learner/catalog";
 import { getCertificate, learnerCertificates, type LearnerCertificate } from "@/lib/learner/content";
 import { cn } from "@/lib/utils";
-import { BrandLogo } from "@/components/auth/BrandLogo";
 import { CertificateDocument, CertificateThumb, Confetti, MiniMountains, Seal } from "../art";
 import { BTN_OUTLINE, BTN_PRIMARY, CARD, Crumbs, Modal, NAVY, NeedHelp, fileHref, useToast } from "../kit";
 
@@ -205,7 +204,6 @@ export function CertificateDetails({ certId }: { certId: string }) {
   const toast = useToast();
   const frame = useRef<HTMLDivElement>(null);
   const verifyUrl = `https://proshikhon.org/verify/${cert.id}`;
-  const exam = cert.kind === "exam";
   const info = useMemo(
     () => [
       { icon: <User className="h-6 w-6" />, label: "Course Title", value: cert.title },

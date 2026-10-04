@@ -37,7 +37,8 @@ const maskEmail = (email: string) => email.replace(/^(.)(.*)(.@.*)$/, (_m, a: st
 /** Who is signed in (used by the app to resync after reloads). */
 export function GET() {
   const session = getSession();
-  if (!session) return NextResponse.json({ user: null }, { status: 401 });
+  // "nobody is signed in" is a normal answer for this check, not an error
+  if (!session) return NextResponse.json({ user: null });
   return NextResponse.json({ user: lookupAccount(session.email), mustChangePassword: session.mustChangePassword });
 }
 

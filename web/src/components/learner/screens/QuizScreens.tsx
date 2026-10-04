@@ -460,14 +460,18 @@ function QuestionGrid({ count, current, answers, flagged, onPick, variant }: { c
 
 function SummaryGrid({ quiz, answers }: { quiz: Quiz; answers: (number | null)[] }) {
   return (
-    <div className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-10">
+    <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
       {quiz.questions.map((q, i) => {
         const a = answers[i];
         const ok = a === q.answer;
         return (
-          <div key={i} className={cn("flex flex-col items-center gap-1 rounded-md py-2", a === null ? "bg-[#f1f3f7]" : ok ? "bg-[#eaf7ef]" : "bg-[#fdeeee]")}>
-            <span className={cn("text-[15px] font-semibold", a !== null && !ok ? "text-[#dc2626]" : NAVY)}>{i + 1}</span>
-            {a === null ? <MinusCircle className="h-6 w-6 fill-[#9aa6bd] text-white" /> : ok ? <CheckCircle2 className="h-6 w-6 fill-[#16a34a] text-white" /> : <XCircle className="h-6 w-6 fill-[#ef4444] text-white" />}
+          <div
+            key={i}
+            title={`Question ${i + 1}: ${a === null ? "not answered" : ok ? "correct" : "incorrect"}`}
+            className={cn("flex h-[76px] flex-col items-center justify-center gap-2.5 rounded-lg border", a === null ? "border-[#e1e6ef] bg-[#f3f5f9]" : ok ? "border-[#cdeedb] bg-[#eaf8f0]" : "border-[#f8cfcf] bg-[#fdecec]")}
+          >
+            <span className={cn("text-[17px] font-bold leading-none", a !== null && !ok ? "text-[#dc2626]" : NAVY)}>{i + 1}</span>
+            {a === null ? <MinusCircle className="h-[26px] w-[26px] fill-[#9aa6bd] text-white" /> : ok ? <CheckCircle2 className="h-[26px] w-[26px] fill-[#16a34a] text-white" /> : <XCircle className="h-[26px] w-[26px] fill-[#ef4444] text-white" />}
           </div>
         );
       })}
@@ -534,27 +538,27 @@ function LessonQuizResult({
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-[#e3e9f5] bg-[#f8faff] p-4">
-            <h2 className={cn("text-lg font-bold", NAVY)}>Question Summary</h2>
+          <div className="mt-5 rounded-xl border border-[#e3e9f5] bg-white p-4 sm:p-5">
+            <h2 className="text-[19px] font-extrabold tracking-tight text-[#12208a]">Question Summary</h2>
             <SummaryGrid quiz={quiz} answers={result.answers} />
-            <div className="mt-3 flex flex-wrap gap-6 text-[15px] text-[#1f2f5c]">
-              <span className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 fill-[#16a34a] text-white" /> Correct
+            <div className="mt-6 flex flex-wrap gap-x-11 gap-y-2 pb-3 text-[16px] text-[#1f2f6b]">
+              <span className="flex items-center gap-3">
+                <CheckCircle2 className="h-[26px] w-[26px] fill-[#16a34a] text-white" /> Correct
               </span>
-              <span className="flex items-center gap-2">
-                <XCircle className="h-5 w-5 fill-[#ef4444] text-white" /> Incorrect
+              <span className="flex items-center gap-3">
+                <XCircle className="h-[26px] w-[26px] fill-[#ef4444] text-white" /> Incorrect
               </span>
-              <span className="flex items-center gap-2">
-                <MinusCircle className="h-5 w-5 fill-[#9aa6bd] text-white" /> Not Answered
+              <span className="flex items-center gap-3">
+                <MinusCircle className="h-[26px] w-[26px] fill-[#9aa6bd] text-white" /> Not Answered
               </span>
             </div>
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={() => setReview(true)} className={cn(BTN_SOFT, "h-14 px-8 text-[18px]")}>
-              <ChevronLeft className="h-6 w-6" /> Review Answers
+            <button type="button" onClick={() => setReview(true)} className={cn(BTN_SOFT, "h-[60px] rounded-lg px-9 text-[18px] font-semibold")}>
+              <ChevronLeft className="h-6 w-6" strokeWidth={2.6} /> Review Answers
             </button>
-            <Link href={next.href} className={cn(BTN_PRIMARY, "h-14 px-8 text-[18px]")}>
+            <Link href={next.href} className={cn(BTN_PRIMARY, "h-[60px] rounded-lg px-7 text-[18px] font-semibold shadow-[0_8px_18px_-10px_rgba(26,92,255,0.8)]")}>
               {next.kind === "lesson" ? "Continue to Next Lesson" : next.kind === "quiz" ? "Continue to Module Quiz" : next.kind === "assignment" ? "Continue to Assignment" : "Back to Course"} <ChevronRight className="h-6 w-6" />
             </Link>
           </div>

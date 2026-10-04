@@ -26,6 +26,12 @@ const tabs: { id: Tab; label: string }[] = [
 
 const PAGE = 8;
 
+/** Which Notification Settings switch controls a notification. */
+function prefFor(n: LearnerNotification): NotificationPrefKey {
+  if (n.icon === "certificate") return "certificates";
+  return n.topic;
+}
+
 const prefIcons: Record<NotificationPrefKey, React.ReactNode> = {
   assignments: <BellSolid className="h-5 w-5" />,
   exams: <DocIcon />,
@@ -44,6 +50,7 @@ export function LearnerNotifications() {
   const [page, setPage] = useState(1);
   const [menu, setMenu] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showMuted, setShowMuted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const apply = useCallback((next: Data) => {
@@ -89,7 +96,10 @@ export function LearnerNotifications() {
     router.push(n.href);
   }
 
-  const items = data?.items ?? [];
+  const all = data?.items ?? [];
+  // notifications from switched-off topics stay hidden unless the learner asks to see them
+  const muted = data ? all.filter((n) => !data.prefs[prefFor(n)]) : [];
+  const items = showMuted ? all : all.filter((n) => !muted.includes(n));
   const counts: Record<Tab, number> = {
     all: items.length,
     unread: items.filter((n) => !n.read).length,
@@ -131,6 +141,17 @@ export function LearnerNotifications() {
               ))}
             </div>
           </div>
+
+          {muted.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#f3f7fd] px-3 py-2 text-sm text-[#3d4b6b]">
+              <span>
+                {showMuted ? "Showing" : "Hiding"} {muted.length} notification{muted.length === 1 ? "" : "s"} from topics you turned off in Notification Settings.
+              </span>
+              <button type="button" onClick={() => { setShowMuted(!showMuted); setPage(1); }} className="font-medium text-[#1a3fb8] hover:underline">
+                {showMuted ? "Hide them" : "Show them"}
+              </button>
+            </p>
+          )}
 
           {!data && !error && (
             <p className="flex items-center justify-center gap-2 py-16 text-sm text-[#4b5a7a]">

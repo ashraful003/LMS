@@ -9,7 +9,6 @@ import {
   Star,
   Search,
   Download,
-  Plus,
   MoreHorizontal,
   ChevronDown,
   X,
@@ -20,18 +19,12 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Mic,
-  MicOff,
-  VideoOff,
   Share2,
   MessageSquare,
   PhoneOff,
-  Send,
   UserCheck,
-  RefreshCw,
   ExternalLink,
   ShieldAlert,
-  Sliders,
-  Filter,
   FileText,
   Users,
   Upload,
@@ -60,9 +53,9 @@ export function PlatformSupportSessionsScreen() {
   // Live State
   const [sessions, setSessions, sessionsStatus] = usePlatformCollection<SupportSession>("support.sessions");
   const [liveCalls, setLiveCalls, liveCallsStatus] = usePlatformCollection<ActiveLiveCall>("support.liveCalls");
-  const [priorityQueue, setPriorityQueue, priorityQueueStatus] = usePlatformCollection<PriorityQueueItem>("support.priorityQueue");
+  const [priorityQueue, , priorityQueueStatus] = usePlatformCollection<PriorityQueueItem>("support.priorityQueue");
   const [activity, setActivity, activityStatus] = usePlatformCollection<RecentSupportActivity>("support.activity");
-  const [agents, setAgents, agentsStatus] = usePlatformCollection<AgentWorkload>("support.agents");
+  const [agents, , agentsStatus] = usePlatformCollection<AgentWorkload>("support.agents");
   const dataStatus = combineStatus(sessionsStatus, liveCallsStatus, priorityQueueStatus, activityStatus, agentsStatus);
 
   // Filters State

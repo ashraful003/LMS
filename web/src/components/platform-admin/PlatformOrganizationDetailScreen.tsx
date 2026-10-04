@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Activity,
   AlertCircle,
@@ -12,45 +11,29 @@ import {
   ArrowUp,
   BarChart3,
   BookOpen,
-  Building2,
   Calendar,
   Check,
-  CheckCircle2,
   ChevronDown,
   ClipboardList,
-  Clock,
-  CreditCard,
   Download,
   Edit2,
-  ExternalLink,
-  FileEdit,
   FileText,
   Globe,
   Info,
-  Layers,
   Lock,
   Mail,
   MoreVertical,
   Palette,
   Phone,
-  Plus,
   Power,
-  RefreshCw,
-  Search,
   Settings,
-  Shield,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  User,
-  UserCheck,
   UserPlus2,
   Users,
   Users2,
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { OrgLogo } from "@/components/common/OrgLogo";
 import { cn } from "@/lib/utils";
 import { HeroBackdrop } from "@/components/layout/HeroBackdrop";
 import { usePlatformCollection } from "@/lib/usePlatformCollection";
@@ -108,7 +91,6 @@ const analyticsPeriodData: Record<string, {
 };
 
 export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganizationDetailScreenProps) {
-  const router = useRouter();
   const initialData = useMemo(() => getOrganizationDetail(orgId), [orgId]);
 
   // Main Organization State
@@ -2109,6 +2091,54 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
                 className="h-9 rounded-lg bg-[#1a5cff] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#1450e6]"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Member Profile */}
+      {selectedMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label={`${selectedMember.name} profile`}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-xs font-bold text-[#1a5cff]">{selectedMember.role}</span>
+                <h3 className="text-base font-bold text-[#0f1b3d]">{selectedMember.name}</h3>
+              </div>
+              <button type="button" onClick={() => setSelectedMember(null)} aria-label="Close" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs">
+              {[
+                ["Email:", selectedMember.email],
+                ["Department:", selectedMember.department],
+                ["Status:", selectedMember.status],
+                ["Last Active:", selectedMember.lastActive],
+                ["Organization:", org.name],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <span className="text-slate-500">{label}</span>
+                  <span className="truncate font-semibold text-slate-700">{value}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2.5 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => setSelectedMember(null)} className="h-9 rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleResetPassword(selectedMember.email);
+                  setSelectedMember(null);
+                }}
+                className="h-9 rounded-lg bg-[#1a5cff] px-4 text-xs font-semibold text-white hover:bg-[#1450e6]"
+              >
+                Reset Password
               </button>
             </div>
           </div>

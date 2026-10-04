@@ -6,7 +6,6 @@ import {
   MessageSquareText,
   Check,
   Search,
-  BarChart3,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -29,7 +28,6 @@ import {
   Trash2,
   Trophy,
   Users,
-  ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtDate, fmtDateTime, isoDay } from "@/lib/studio/format";
@@ -59,8 +57,6 @@ import {
   Studio,
   StudioHero,
   Toggle,
-  UnderlineTabs,
-  ViewAll,
   inputCls,
   useStudio,
 } from "../kit";

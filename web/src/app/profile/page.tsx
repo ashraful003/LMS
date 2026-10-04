@@ -25,7 +25,7 @@ import {
 } from "@/components/layout/learner/LearnerIcons";
 import { LinkIcon, NAVY, Panel, formatDate, profileSections, type ProfileSectionId } from "@/components/profile/profileUi";
 import { roleProfiles, type RoleProfile } from "@/lib/data/sharedProfile";
-import { formatPeriod, socialHref, type UserProfile } from "@/lib/profile";
+import { formatPeriod, socialHref } from "@/lib/profile";
 import { roleLabels } from "@/lib/session";
 import { cn } from "@/lib/utils";
 

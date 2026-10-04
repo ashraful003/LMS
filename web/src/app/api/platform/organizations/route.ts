@@ -57,10 +57,10 @@ export async function POST(request: Request) {
       if (!/^\S+@\S+\.\S+$/.test(adminEmail)) return NextResponse.json({ ok: false, error: "Enter a valid admin email." }, { status: 400 });
       // never touch an existing account (that would let anyone with this form take it over)
       if (accountExists(adminEmail)) return NextResponse.json({ ok: false, error: "An account with this admin email already exists. Use a different email." }, { status: 409 });
-      if (adminUser.password) {
-        const weak = passwordProblem(adminUser.password, adminEmail);
-        if (weak) return NextResponse.json({ ok: false, error: `Admin password: ${weak}` }, { status: 400 });
-      }
+      // the admin signs in with this email and password, so a password is required
+      if (!adminUser.password) return NextResponse.json({ ok: false, error: "Set a sign-in password for the organization admin." }, { status: 400 });
+      const weak = passwordProblem(adminUser.password, adminEmail);
+      if (weak) return NextResponse.json({ ok: false, error: `Admin password: ${weak}` }, { status: 400 });
     }
 
     const created = createOrganization(organization, adminUser);

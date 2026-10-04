@@ -30,7 +30,9 @@ import { StudioCover } from "../art";
 import { BTN, Badge, BarChart, Card, ConfirmModal, Initials, MUTED, NAVY, ProgressBar, RingIcon, SCARD, SearchBox, Select, StatCard, Studio, StudioHero, ViewAll } from "../kit";
 import { CourseMenu, useCourseStats } from "./shared";
 
-export function Dashboard({ data }: { data: StudioData }) {
+export type DashboardData = Pick<StudioData, "courses" | "media" | "submissions" | "attempts" | "activity" | "sessions" | "learners" | "reviews">;
+
+export function Dashboard({ data }: { data: DashboardData }) {
   const stats = useCourseStats(data);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("All Categories");

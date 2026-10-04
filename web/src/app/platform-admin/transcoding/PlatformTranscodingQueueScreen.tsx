@@ -25,15 +25,9 @@ import {
   Play,
   Pause,
   RefreshCw,
-  Check,
   AlertCircle,
-  Sliders,
-  HardDrive,
-  Cpu,
-  Layers,
   FileVideo,
   FileAudio,
-  Radio,
   ExternalLink,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -44,21 +38,17 @@ import { PlatformDataState } from "@/components/platform-admin/PlatformDataState
 import {
   ORG_PROFILES,
   type MediaType,
-  type JobStatus,
   type JobPriority,
   type TranscodingJob,
   type RecentFailure,
-  type NodeStatus,
   type ProcessingNode,
   type ActivityRow,
-  type OutputFormat,
-  type OrgProfile,
 } from "@/lib/data/platform/transcoding";
 
 export function PlatformTranscodingQueueScreen() {
   // Live State
   const [jobs, setJobs, jobsStatus] = usePlatformCollection<TranscodingJob>("transcoding.jobs");
-  const [failures, setFailures, failuresStatus] = usePlatformCollection<RecentFailure>("transcoding.failures");
+  const [failures, , failuresStatus] = usePlatformCollection<RecentFailure>("transcoding.failures");
   const [nodes, setNodes, nodesStatus] = usePlatformCollection<ProcessingNode>("transcoding.nodes");
   const [activity, setActivity, activityStatus] = usePlatformCollection<ActivityRow>("transcoding.activity");
   const dataStatus = combineStatus(jobsStatus, failuresStatus, nodesStatus, activityStatus);

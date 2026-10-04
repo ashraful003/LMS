@@ -2,7 +2,7 @@
 // Seed data for the local server store (see lib/server/platformSeeds.ts).
 // 860 employees generated deterministically; the first ten match the design.
 
-export type EmployeeRole = "Employee" | "Manager";
+export type EmployeeRole = "Employee" | "Manager" | "HR Admin";
 export type EmployeeStatus = "Active" | "Invited" | "Inactive" | "Deactivated" | "On Leave";
 export type OnboardingState = "Completed" | "In progress" | "Not started";
 

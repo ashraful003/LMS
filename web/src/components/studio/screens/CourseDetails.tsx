@@ -60,7 +60,6 @@ import {
   Select,
   Studio,
   StudioHero,
-  Tabs,
   Toggle,
   ViewAll,
   useStudio,

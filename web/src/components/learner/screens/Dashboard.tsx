@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, FileText, Flame, Loader2, Lock, Star, Video } from "lucide-react";
@@ -9,7 +10,7 @@ import { recommendedCourses, type Course } from "@/lib/learner/catalog";
 import { learnerCertificates, learnerTasks, type LearnerNotification } from "@/lib/learner/content";
 import { courseProgress, firstName, formatMinutes, learningStreak, nextStep, quizPassed, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
-import { CourseCover, MiniMountains, MountainScene } from "../art";
+import { CourseCover, MiniMountains } from "../art";
 import { BTN_PRIMARY, CARD, NAVY, Ring, postJson, useToast } from "../kit";
 import { NotificationGlyph } from "./notificationGlyphs";
 
@@ -83,27 +84,31 @@ export function Dashboard({ snap, courses, name, notifications, learningMinutes,
 
   return (
     <SharedShell>
-      <section className="relative -mx-4 -mt-5 overflow-hidden sm:-mx-6 lg:-mx-8">
-        <MountainScene className="absolute inset-0 h-full w-full" />
-        <div className="relative grid min-h-[170px] gap-4 px-6 py-7 sm:px-8 md:grid-cols-[1fr_auto_auto] md:items-center">
+      <section className="relative -mx-4 -mt-5 overflow-hidden bg-[#a9cdf5] sm:-mx-6 lg:-mx-8">
+        {/* photo backdrop (the text below is real text, not part of the image) */}
+        <Image src="/images/learner-hero-bg.png" alt="" fill priority sizes="100vw" className="object-cover object-[72%_center]" />
+        {/* keeps the title readable where the sky is bright on narrow screens */}
+        <div className="absolute inset-y-0 left-0 w-[70%] bg-gradient-to-r from-white/45 via-white/15 to-transparent md:w-[45%]" aria-hidden="true" />
+        <div className="relative grid min-h-[168px] gap-4 px-6 py-7 sm:px-8 md:grid-cols-[minmax(0,1fr)_auto_minmax(120px,1fr)] md:items-center">
           <div>
-            <h1 className={cn("text-[34px] font-extrabold leading-tight tracking-tight", NAVY)}>Learner Dashboard</h1>
-            <p className="mt-1 text-xl font-medium text-[#0d1b52]">Small steps. Big possibilities.</p>
-            <p className="text-[15px] text-[#3d4b6b]">Learn today for a brighter tomorrow.</p>
+            <h1 className={cn("text-[30px] font-extrabold leading-tight tracking-tight sm:text-[38px]", NAVY)}>Learner Dashboard</h1>
+            <p className="mt-1 text-lg font-medium text-[#0d1b52] sm:text-xl">Small steps. Big possibilities.</p>
+            <p className="text-[15px] text-[#2d3c63]">Learn today for a brighter tomorrow.</p>
           </div>
-          <blockquote className="hidden font-serif text-lg italic text-[#1f2f5c] md:block">
-            &ldquo;A better you
+          <blockquote className="hidden self-start pt-3 font-serif text-[19px] italic leading-snug text-[#1f2f5c] md:block">
+            <span className="mr-1 text-2xl leading-none">&ldquo;</span>A better you
             <br />
-            &nbsp;&nbsp;builds a brighter tomorrow.&rdquo;
-            <footer className="mt-1 text-right text-sm font-semibold not-italic">— Proshikhon</footer>
+            <span className="ml-4">builds a brighter tomorrow.</span>
+            <span className="ml-0.5 text-2xl leading-none">&rdquo;</span>
+            <footer className="mt-2 text-right font-sans text-sm font-semibold not-italic text-[#0d1b52]">— Proshikhon</footer>
           </blockquote>
-          <p className="hidden text-right text-sm font-semibold uppercase leading-6 tracking-[0.2em] text-white [text-shadow:0_1px_4px_rgba(13,27,82,.6)] lg:block">
+          <p className="hidden justify-self-end text-left text-sm font-semibold uppercase leading-6 tracking-[0.18em] text-white [text-shadow:0_1px_6px_rgba(5,20,60,.75)] lg:block">
             Learn
             <br />
             Grow
             <br />
             Perform
-            <span className="ml-auto mt-1 block h-0.5 w-8 bg-white" />
+            <span className="mt-1.5 block h-0.5 w-8 bg-white" />
           </p>
         </div>
       </section>

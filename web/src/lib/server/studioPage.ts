@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { currentTrainer, getItem, loadKind, loadStudio } from "./studioRepository";
+import { currentTrainer, getItem, loadKind } from "./studioRepository";
 import type { StudioCourse, StudioKind } from "@/lib/studio/types";
 
 /** Signed-in trainer for a /studio page (the middleware already keeps other roles out). */
@@ -10,10 +10,6 @@ export function requireStudioTrainer(path: string) {
   return trainer;
 }
 
-export function loadStudioPage(path: string) {
-  const trainer = requireStudioTrainer(path);
-  return { trainer, data: loadStudio(trainer.email) };
-}
 
 export function loadKinds<K extends StudioKind>(path: string, kinds: K[]) {
   const trainer = requireStudioTrainer(path);

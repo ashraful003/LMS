@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowDown,
@@ -114,7 +113,6 @@ const statusPillStyles: Record<OrgDirectoryStatus, string> = {
 };
 
 export function PlatformOrganizationsScreen() {
-  const router = useRouter();
   const [orgs, setOrgs] = useState<DirectoryOrganization[]>([]);
   const [requests, setRequests] = useState<TenantRequestItem[]>([]);
   const [activities, setActivities] = useState<TenantActivityItem[]>([]);
