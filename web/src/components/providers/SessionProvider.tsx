@@ -22,6 +22,7 @@ import type { UserProfile } from "@/lib/profile";
 import { fetchSessionUser, signOutOnServer } from "@/lib/accounts";
 import { clearAccountInformation, purgeLegacyStorage } from "@/lib/clientStorage";
 import { clearCollectionMemory } from "@/lib/platformCache";
+import { getStoredNotifications } from "@/lib/notificationsStorage";
 
 interface SessionContextValue {
   role: Role;
@@ -105,6 +106,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setAccount(initialAccount);
     setProfile(readStoredProfile(email));
     setLoaded(true);
+    if (role && email) {
+      getStoredNotifications(email);
+    }
 
     // The server session is the truth: drop local account data that no longer matches it.
     void fetchSessionUser().then((server) => {
@@ -127,6 +131,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setStoredAvatar(readStoredAvatar(server.user.email));
         setProfile(readStoredProfile(server.user.email));
       }
+      getStoredNotifications(server.user.email);
     });
 
     const currentEmail = () => (storedFor(readRoleCookie()) ?? demoUsers[readRoleCookie() ?? fallbackRole]).email;

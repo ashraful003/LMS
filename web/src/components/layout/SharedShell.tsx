@@ -6,6 +6,7 @@ import { LearnerShell } from "./learner/LearnerShell";
 import { useSession } from "@/components/providers/SessionProvider";
 import { learnerNav, trainerNav } from "@/lib/sharedNav";
 import { roleLabels, type Role } from "@/lib/session";
+import { getUnreadNotificationCount } from "@/lib/notificationsStorage";
 
 const searchPlaceholderByRole: Record<Role, string> = {
   learner: "Search courses, lessons, assignments, or anything...",
@@ -45,20 +46,11 @@ function useLearnerMessagesUnread(enabled: boolean) {
 }
 
 function useAppNotificationsCount() {
+  const { user } = useSession();
   const [count, setCount] = useState<number>(3);
   useEffect(() => {
     const sync = () => {
-      try {
-        const raw = localStorage.getItem("proshikhon_notifications_data");
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list)) {
-            setCount(list.filter((n: any) => n.unread).length);
-            return;
-          }
-        }
-      } catch {}
-      setCount(3);
+      setCount(getUnreadNotificationCount(user?.email));
     };
     sync();
     window.addEventListener("proshikhon-notifications-updated", sync);
@@ -69,7 +61,7 @@ function useAppNotificationsCount() {
       window.removeEventListener("learner-notifications-changed", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [user?.email]);
   return count;
 }
 

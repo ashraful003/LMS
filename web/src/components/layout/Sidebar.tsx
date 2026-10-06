@@ -7,6 +7,8 @@ import { X } from "lucide-react";
 import { primaryNav, standardOrgNav, enrollmentsNav, type NavItem } from "@/lib/nav";
 import { platformNav } from "@/lib/platformNav";
 import { learnerNav, trainerNav } from "@/lib/sharedNav";
+import { useSession } from "@/components/providers/SessionProvider";
+import { getUnreadNotificationCount } from "@/lib/notificationsStorage";
 import { cn } from "@/lib/utils";
 import { Logo, ProshikhonCapMark } from "./Logo";
 
@@ -31,21 +33,12 @@ interface SidebarProps {
 function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pathname: string; onNavigate?: () => void; dense?: boolean }) {
   const isLightPill = (items === standardOrgNav || items === enrollmentsNav) && pathname !== "/trainers" && pathname !== "/enrollments";
 
+  const { user } = useSession();
   const [unreadNotifs, setUnreadNotifs] = useState<number>(3);
 
   useEffect(() => {
     const sync = () => {
-      try {
-        const raw = localStorage.getItem("proshikhon_notifications_data");
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list)) {
-            setUnreadNotifs(list.filter((n: any) => n.unread).length);
-            return;
-          }
-        }
-      } catch {}
-      setUnreadNotifs(3);
+      setUnreadNotifs(getUnreadNotificationCount(user?.email));
     };
 
     sync();
@@ -58,7 +51,7 @@ function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pa
       window.removeEventListener("learner-notifications-changed", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [user?.email]);
 
   return (
     <nav data-app-nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", dense ? "px-2.5" : "px-3")}>

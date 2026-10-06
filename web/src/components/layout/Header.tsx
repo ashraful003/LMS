@@ -8,6 +8,7 @@ import { Menu, Bell, HelpCircle, ChevronDown, Search } from "lucide-react";
 import { Avatar } from "@/components/common/Avatar";
 import { cn } from "@/lib/utils";
 import { roleLabels } from "@/lib/session";
+import { getUnreadNotificationCount } from "@/lib/notificationsStorage";
 
 interface HeaderProps {
   screenLabel: string;
@@ -39,17 +40,7 @@ export function Header({
 
   useEffect(() => {
     const sync = () => {
-      try {
-        const raw = localStorage.getItem("proshikhon_notifications_data");
-        if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list)) {
-            setStoredCount(list.filter((n: any) => n.unread).length);
-            return;
-          }
-        }
-      } catch {}
-      setStoredCount(3);
+      setStoredCount(getUnreadNotificationCount(session.user?.email));
     };
 
     sync();
@@ -62,7 +53,7 @@ export function Header({
       window.removeEventListener("learner-notifications-changed", sync);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [session.user?.email]);
 
   const currentUser = {
     name: user?.name ?? session.user.name,

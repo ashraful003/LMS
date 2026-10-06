@@ -1,5 +1,5 @@
 import { canAccess } from "@/lib/access";
-import { roleHome, type Role } from "@/lib/session";
+import { currentAccountEmail, roleHome, type Role } from "@/lib/session";
 
 export type NotificationCategory = "announcements" | "courses" | "assignments" | "exams" | "system";
 
@@ -110,34 +110,56 @@ export const DEFAULT_NOTIFICATIONS: AppNotification[] = [
   },
 ];
 
+export function resolveNotificationStorageKey(email?: string | null): string {
+  const accountEmail = (email ?? currentAccountEmail())?.trim().toLowerCase();
+  return accountEmail ? `${NOTIFICATIONS_STORAGE_KEY}:${accountEmail}` : NOTIFICATIONS_STORAGE_KEY;
+}
+
+export function resolveArchivedStorageKey(email?: string | null): string {
+  const accountEmail = (email ?? currentAccountEmail())?.trim().toLowerCase();
+  return accountEmail ? `${ARCHIVED_STORAGE_KEY}:${accountEmail}` : ARCHIVED_STORAGE_KEY;
+}
+
+export function resolveEmailPrefKey(email?: string | null): string {
+  const accountEmail = (email ?? currentAccountEmail())?.trim().toLowerCase();
+  return accountEmail ? `${EMAIL_PREF_STORAGE_KEY}:${accountEmail}` : EMAIL_PREF_STORAGE_KEY;
+}
+
 function notifySubscribers(unreadCount: number) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT, { detail: unreadCount }));
   window.dispatchEvent(new CustomEvent("learner-notifications-changed", { detail: unreadCount }));
 }
 
-export function getStoredNotifications(): AppNotification[] {
+export function getStoredNotifications(email?: string | null): AppNotification[] {
   if (typeof window === "undefined") return DEFAULT_NOTIFICATIONS;
   try {
-    const raw = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    const key = resolveNotificationStorageKey(email);
+    let raw = localStorage.getItem(key);
+    if (!raw && key !== NOTIFICATIONS_STORAGE_KEY) {
+      raw = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    }
     if (!raw) {
-      saveStoredNotifications(DEFAULT_NOTIFICATIONS);
+      saveStoredNotifications(DEFAULT_NOTIFICATIONS, email);
       return DEFAULT_NOTIFICATIONS;
     }
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
       return parsed;
     }
-    saveStoredNotifications(DEFAULT_NOTIFICATIONS);
+    saveStoredNotifications(DEFAULT_NOTIFICATIONS, email);
     return DEFAULT_NOTIFICATIONS;
   } catch {
     return DEFAULT_NOTIFICATIONS;
   }
 }
 
-export function saveStoredNotifications(list: AppNotification[]) {
+export function saveStoredNotifications(list: AppNotification[], email?: string | null) {
   if (typeof window === "undefined") return;
   try {
+    const key = resolveNotificationStorageKey(email);
+    localStorage.setItem(key, JSON.stringify(list));
+    // Keep legacy fallback key in sync
     localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(list));
     const unread = list.filter((n) => n.unread).length;
     notifySubscribers(unread);
@@ -146,10 +168,14 @@ export function saveStoredNotifications(list: AppNotification[]) {
   }
 }
 
-export function getStoredArchivedNotifications(): AppNotification[] {
+export function getStoredArchivedNotifications(email?: string | null): AppNotification[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(ARCHIVED_STORAGE_KEY);
+    const key = resolveArchivedStorageKey(email);
+    let raw = localStorage.getItem(key);
+    if (!raw && key !== ARCHIVED_STORAGE_KEY) {
+      raw = localStorage.getItem(ARCHIVED_STORAGE_KEY);
+    }
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -158,19 +184,25 @@ export function getStoredArchivedNotifications(): AppNotification[] {
   }
 }
 
-export function saveStoredArchivedNotifications(list: AppNotification[]) {
+export function saveStoredArchivedNotifications(list: AppNotification[], email?: string | null) {
   if (typeof window === "undefined") return;
   try {
+    const key = resolveArchivedStorageKey(email);
+    localStorage.setItem(key, JSON.stringify(list));
     localStorage.setItem(ARCHIVED_STORAGE_KEY, JSON.stringify(list));
   } catch (err) {
     console.error("Failed to save archived notifications:", err);
   }
 }
 
-export function getEmailNotificationsPref(): boolean {
+export function getEmailNotificationsPref(email?: string | null): boolean {
   if (typeof window === "undefined") return true;
   try {
-    const raw = localStorage.getItem(EMAIL_PREF_STORAGE_KEY);
+    const key = resolveEmailPrefKey(email);
+    let raw = localStorage.getItem(key);
+    if (raw === null && key !== EMAIL_PREF_STORAGE_KEY) {
+      raw = localStorage.getItem(EMAIL_PREF_STORAGE_KEY);
+    }
     if (raw === null) return true;
     return raw === "true";
   } catch {
@@ -178,32 +210,44 @@ export function getEmailNotificationsPref(): boolean {
   }
 }
 
-export function saveEmailNotificationsPref(enabled: boolean) {
+export function saveEmailNotificationsPref(enabled: boolean, email?: string | null) {
   if (typeof window === "undefined") return;
   try {
+    const key = resolveEmailPrefKey(email);
+    localStorage.setItem(key, enabled ? "true" : "false");
     localStorage.setItem(EMAIL_PREF_STORAGE_KEY, enabled ? "true" : "false");
   } catch (err) {
     console.error("Failed to save email notification pref:", err);
   }
 }
 
-export function markAllNotificationsRead(): AppNotification[] {
-  const current = getStoredNotifications();
+export function getUnreadNotificationCount(email?: string | null): number {
+  if (typeof window === "undefined") return 3;
+  try {
+    const list = getStoredNotifications(email);
+    return list.filter((n) => n.unread).length;
+  } catch {
+    return 3;
+  }
+}
+
+export function markAllNotificationsRead(email?: string | null): AppNotification[] {
+  const current = getStoredNotifications(email);
   const updated = current.map((n) => ({ ...n, unread: false }));
-  saveStoredNotifications(updated);
+  saveStoredNotifications(updated, email);
   return updated;
 }
 
-export function toggleNotificationRead(id: string): AppNotification[] {
-  const current = getStoredNotifications();
+export function toggleNotificationRead(id: string, email?: string | null): AppNotification[] {
+  const current = getStoredNotifications(email);
   const updated = current.map((n) => (n.id === id ? { ...n, unread: !n.unread } : n));
-  saveStoredNotifications(updated);
+  saveStoredNotifications(updated, email);
   return updated;
 }
 
-export function archiveNotification(id: string): { items: AppNotification[]; archived: AppNotification[] } {
-  const current = getStoredNotifications();
-  const archived = getStoredArchivedNotifications();
+export function archiveNotification(id: string, email?: string | null): { items: AppNotification[]; archived: AppNotification[] } {
+  const current = getStoredNotifications(email);
+  const archived = getStoredArchivedNotifications(email);
   const target = current.find((n) => n.id === id);
 
   if (!target) return { items: current, archived };
@@ -211,23 +255,23 @@ export function archiveNotification(id: string): { items: AppNotification[]; arc
   const updatedItems = current.filter((n) => n.id !== id);
   const updatedArchived = [{ ...target, unread: false }, ...archived];
 
-  saveStoredNotifications(updatedItems);
-  saveStoredArchivedNotifications(updatedArchived);
+  saveStoredNotifications(updatedItems, email);
+  saveStoredArchivedNotifications(updatedArchived, email);
 
   return { items: updatedItems, archived: updatedArchived };
 }
 
-export function deleteNotification(id: string): AppNotification[] {
-  const current = getStoredNotifications();
+export function deleteNotification(id: string, email?: string | null): AppNotification[] {
+  const current = getStoredNotifications(email);
   const updated = current.filter((n) => n.id !== id);
-  saveStoredNotifications(updated);
+  saveStoredNotifications(updated, email);
   return updated;
 }
 
-export function resetToDefaultNotifications(): AppNotification[] {
-  saveStoredNotifications(DEFAULT_NOTIFICATIONS);
-  saveStoredArchivedNotifications([]);
-  saveEmailNotificationsPref(true);
+export function resetToDefaultNotifications(email?: string | null): AppNotification[] {
+  saveStoredNotifications(DEFAULT_NOTIFICATIONS, email);
+  saveStoredArchivedNotifications([], email);
+  saveEmailNotificationsPref(true, email);
   return DEFAULT_NOTIFICATIONS;
 }
 

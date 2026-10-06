@@ -80,7 +80,7 @@ export default function NotificationsPage() {
 
 function NotificationsMainView() {
   const router = useRouter();
-  const { role } = useSession();
+  const { role, user } = useSession();
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [archived, setArchived] = useState<AppNotification[]>([]);
@@ -112,17 +112,17 @@ function NotificationsMainView() {
 
   // 1. Initial load from localStorage
   useEffect(() => {
-    const loadedItems = getStoredNotifications();
-    const loadedArchived = getStoredArchivedNotifications();
-    const emailPref = getEmailNotificationsPref();
+    const loadedItems = getStoredNotifications(user?.email);
+    const loadedArchived = getStoredArchivedNotifications(user?.email);
+    const emailPref = getEmailNotificationsPref(user?.email);
     setItems(loadedItems);
     setArchived(loadedArchived);
     setEmailEnabled(emailPref);
 
     const handleStorageUpdate = () => {
-      setItems(getStoredNotifications());
-      setArchived(getStoredArchivedNotifications());
-      setEmailEnabled(getEmailNotificationsPref());
+      setItems(getStoredNotifications(user?.email));
+      setArchived(getStoredArchivedNotifications(user?.email));
+      setEmailEnabled(getEmailNotificationsPref(user?.email));
     };
 
     window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleStorageUpdate);
@@ -132,7 +132,7 @@ function NotificationsMainView() {
       window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleStorageUpdate);
       window.removeEventListener("storage", handleStorageUpdate);
     };
-  }, []);
+  }, [user?.email]);
 
   // Close kebab menu on outside click
   useEffect(() => {
@@ -160,19 +160,19 @@ function NotificationsMainView() {
 
   // Actions that persist to localStorage
   const handleMarkAllRead = () => {
-    const updated = markAllNotificationsRead();
+    const updated = markAllNotificationsRead(user?.email);
     setItems(updated);
     showToast("All notifications marked as read");
   };
 
   const handleToggleRead = (id: string) => {
-    const updated = toggleNotificationRead(id);
+    const updated = toggleNotificationRead(id, user?.email);
     setItems(updated);
     setActiveMenuId(null);
   };
 
   const handleArchive = (id: string) => {
-    const result = archiveNotification(id);
+    const result = archiveNotification(id, user?.email);
     setItems(result.items);
     setArchived(result.archived);
     setActiveMenuId(null);
@@ -180,7 +180,7 @@ function NotificationsMainView() {
   };
 
   const handleDelete = (id: string) => {
-    const updated = deleteNotification(id);
+    const updated = deleteNotification(id, user?.email);
     setItems(updated);
     setActiveMenuId(null);
     showToast("Notification deleted");
@@ -188,7 +188,7 @@ function NotificationsMainView() {
 
   const handleOpenDetails = (notif: AppNotification) => {
     if (notif.unread) {
-      const updated = toggleNotificationRead(notif.id);
+      const updated = toggleNotificationRead(notif.id, user?.email);
       setItems(updated);
       setSelectedNotif({ ...notif, unread: false });
     } else {
@@ -198,7 +198,7 @@ function NotificationsMainView() {
 
   const handleToggleReadInModal = () => {
     if (!selectedNotif) return;
-    const updated = toggleNotificationRead(selectedNotif.id);
+    const updated = toggleNotificationRead(selectedNotif.id, user?.email);
     setItems(updated);
     setSelectedNotif((prev) => (prev ? { ...prev, unread: !prev.unread } : null));
     showToast(`Marked as ${selectedNotif.unread ? "read" : "unread"}`);
@@ -206,7 +206,7 @@ function NotificationsMainView() {
 
   const handleArchiveInModal = () => {
     if (!selectedNotif) return;
-    const result = archiveNotification(selectedNotif.id);
+    const result = archiveNotification(selectedNotif.id, user?.email);
     setItems(result.items);
     setArchived(result.archived);
     setSelectedNotif(null);
@@ -215,7 +215,7 @@ function NotificationsMainView() {
 
   const handleDeleteInModal = () => {
     if (!selectedNotif) return;
-    const updated = deleteNotification(selectedNotif.id);
+    const updated = deleteNotification(selectedNotif.id, user?.email);
     setItems(updated);
     setSelectedNotif(null);
     showToast("Notification deleted");
@@ -224,12 +224,12 @@ function NotificationsMainView() {
   const handleToggleEmail = () => {
     const next = !emailEnabled;
     setEmailEnabled(next);
-    saveEmailNotificationsPref(next);
+    saveEmailNotificationsPref(next, user?.email);
     showToast(`Email notifications ${next ? "enabled" : "disabled"}`);
   };
 
   const handleResetData = () => {
-    const reset = resetToDefaultNotifications();
+    const reset = resetToDefaultNotifications(user?.email);
     setItems(reset);
     setArchived([]);
     setEmailEnabled(true);
@@ -241,8 +241,8 @@ function NotificationsMainView() {
     if (!target) return;
     const newArchived = archived.filter((a) => a.id !== id);
     const newItems = [{ ...target, unread: false }, ...items];
-    saveStoredNotifications(newItems);
-    saveStoredArchivedNotifications(newArchived);
+    saveStoredNotifications(newItems, user?.email);
+    saveStoredArchivedNotifications(newArchived, user?.email);
     setItems(newItems);
     setArchived(newArchived);
     showToast("Notification restored to inbox");
@@ -736,6 +736,9 @@ function NotificationsMainView() {
 
         return (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Notification Details"
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto animate-in fade-in duration-150"
             onClick={() => setSelectedNotif(null)}
           >
