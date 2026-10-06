@@ -101,6 +101,7 @@ export interface Instructor {
   courses: number;
   learners: string;
   rating: number;
+  avatarUrl?: string | null;
 }
 
 export interface Course {

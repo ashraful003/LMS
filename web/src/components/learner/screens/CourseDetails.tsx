@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BarChart3, Bookmark, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Circle, CloudDownload, Clock, GraduationCap, Info, List, Loader2, Lock, Play, Share2, Users } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { Avatar } from "@/components/common/Avatar";
-import { getCourse, learnerHref } from "@/lib/learner/catalog";
+import { getCourse, learnerHref, type Instructor } from "@/lib/learner/catalog";
 import { courseReviews } from "@/lib/learner/content";
 import { courseProgress, moduleProgress, moduleState, nextStep, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
@@ -17,8 +17,23 @@ import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, Modal, NAVY, Pill, QuickAction, Re
 type Tab = "overview" | "modules" | "instructors" | "reviews" | "resources";
 type Review = { email: string; author: string; rating: number; body: string; createdAt: string; reply?: { body: string; at: string } | null };
 
-export function CourseDetails({ courseId, snap, enrolled, reviews: initialReviews, email }: { courseId: string; snap: LearnerSnapshot; enrolled: boolean; reviews: Review[]; email: string }) {
-  const course = getCourse(courseId)!;
+export function CourseDetails({
+  courseId,
+  snap,
+  enrolled,
+  reviews: initialReviews,
+  email,
+  initialInstructor,
+}: {
+  courseId: string;
+  snap: LearnerSnapshot;
+  enrolled: boolean;
+  reviews: Review[];
+  email: string;
+  initialInstructor?: Instructor;
+}) {
+  const baseCourse = getCourse(courseId)!;
+  const course = initialInstructor ? { ...baseCourse, instructor: initialInstructor } : baseCourse;
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("overview");
@@ -104,7 +119,7 @@ export function CourseDetails({ courseId, snap, enrolled, reviews: initialReview
                   <GraduationCap className="h-5 w-5 text-[#3d4b6b]" /> Instructor
                 </dt>
                 <dd className="flex items-center gap-2">
-                  <Avatar name={course.instructor.name} size="lg" />
+                  <Avatar name={course.instructor.name} src={course.instructor.avatarUrl} size="lg" />
                   <span>
                     <span className={cn("block font-semibold", NAVY)}>{course.instructor.name}</span>
                     <span className="block text-xs text-[#4b5a7a]">{course.instructor.title}</span>
@@ -215,7 +230,7 @@ export function CourseDetails({ courseId, snap, enrolled, reviews: initialReview
 
               {tab === "instructors" && (
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <Avatar name={course.instructor.name} className="!h-20 !w-20 !text-2xl" />
+                  <Avatar name={course.instructor.name} src={course.instructor.avatarUrl} className="!h-20 !w-20 !text-2xl" />
                   <div>
                     <h2 className={cn("text-xl font-bold", NAVY)}>{course.instructor.name}</h2>
                     <p className="text-[#4b5a7a]">{course.instructor.title}</p>

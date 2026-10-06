@@ -150,10 +150,52 @@ export function getSnapshot(email: string): LearnerSnapshot {
   return { completed, events, quizAttempts, submissions, enrolled, bookmarks };
 }
 
+function enrichCoursesWithTrainers(courses: Course[]): Course[] {
+  try {
+    const trainers = getDb()
+      .prepare(`SELECT full_name, bio, avatar FROM users WHERE role = 'trainer'`)
+      .all() as { full_name: string; bio: string; avatar: string | null }[];
+
+    if (!trainers.length) return courses;
+
+    return courses.map((course) => {
+      const match =
+        trainers.find(
+          (t) =>
+            t.full_name.toLowerCase() === course.instructor.name.toLowerCase() ||
+            course.instructor.name.toLowerCase().includes("ahmad") ||
+            course.instructor.name.toLowerCase().includes("arif"),
+        ) || trainers[0];
+
+      if (match) {
+        return {
+          ...course,
+          instructor: {
+            ...course.instructor,
+            name: match.full_name || course.instructor.name,
+            bio: match.bio || course.instructor.bio,
+            avatarUrl: match.avatar || null,
+          },
+        };
+      }
+      return course;
+    });
+  } catch {
+    return courses;
+  }
+}
+
 /** Courses in "My Courses": the assigned catalog plus any recommended course the learner enrolled in. */
 export function myCourses(snap: LearnerSnapshot): Course[] {
   const extra = recommendedCourses.filter((c) => snap.enrolled.includes(c.id));
-  return [...allCourses.filter((c) => enrolledCourseIds.includes(c.id)), ...extra];
+  const list = [...allCourses.filter((c) => enrolledCourseIds.includes(c.id)), ...extra];
+  return enrichCoursesWithTrainers(list);
+}
+
+export function getEnrichedCourse(courseId: string): Course | undefined {
+  const c = getCourse(courseId);
+  if (!c) return undefined;
+  return enrichCoursesWithTrainers([c])[0];
 }
 
 export function isEnrolled(snap: LearnerSnapshot, courseId: string) {

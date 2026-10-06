@@ -53,3 +53,26 @@ export function clearCollectionMemory() {
   collectionMemory.clear();
 }
 
+/** Invalidate all user-related cached collections so other screens and roles see fresh profile data. */
+export function invalidateUserCollections() {
+  if (typeof window === "undefined") return;
+  collectionMemory.clear();
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(COLLECTION_STORAGE_PREFIX)) {
+        if (
+          k.includes("users.list") ||
+          k.includes("org.employees") ||
+          k.includes("org.trainers") ||
+          k.includes("org.courses") ||
+          k.includes("organizations.members") ||
+          k.includes("org.accessUsers")
+        ) {
+          localStorage.removeItem(k);
+        }
+      }
+    }
+  } catch {}
+}
+

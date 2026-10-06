@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { UserProfile } from "@/lib/profile";
 import {
   KeyRound,
   ArrowDown,
@@ -141,6 +142,22 @@ export function OrgEmployeesScreen() {
 
   // can the person in the open profile sign in? (re-checked after a password is set)
   const profileEmail = modal?.kind === "profile" ? employees.find((e) => e.id === modal.id)?.email ?? null : null;
+  const [employeeProfileData, setEmployeeProfileData] = useState<UserProfile | null>(null);
+  useEffect(() => {
+    if (!profileEmail) {
+      setEmployeeProfileData(null);
+      return;
+    }
+    let live = true;
+    fetch(`/api/account/profile?email=${encodeURIComponent(profileEmail)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (live) setEmployeeProfileData(data);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [profileEmail]);
+
   useEffect(() => {
     if (!profileEmail) return;
     let live = true;
@@ -430,7 +447,13 @@ export function OrgEmployeesScreen() {
                       </td>
                       <td className="px-1.5 py-2">
                         <button type="button" onClick={() => setModal({ kind: "profile", id: e.id })} className="flex items-center gap-2 font-semibold text-[#0f1b3d] hover:text-[#1a5cff]">
-                          <Initials name={e.name} />{e.name}
+                          {e.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={e.avatarUrl} alt={e.name} className="h-6 w-6 rounded-full object-cover" />
+                          ) : (
+                            <Initials name={e.name} />
+                          )}
+                          {e.name}
                         </button>
                       </td>
                       <td className="max-w-[150px] truncate px-1.5 py-2 text-[#1a5cff]" title={e.email}>{e.email}</td>
@@ -580,17 +603,47 @@ export function OrgEmployeesScreen() {
       {/* ---------------- MODALS ---------------- */}
 
       {profile && (
-        <ModalShell title={profile.name} subtitle={`${profile.employeeId} · ${profile.email}`} onClose={() => setModal(null)}>
+        <ModalShell title={employeeProfileData?.fullName || profile.name} subtitle={`${profile.employeeId} · ${profile.email}`} onClose={() => setModal(null)}>
+          <div className="mb-4 flex items-center gap-3">
+            {employeeProfileData?.avatarUrl || profile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={employeeProfileData?.avatarUrl || profile.avatarUrl || ""}
+                alt={profile.name}
+                className="h-12 w-12 rounded-full object-cover border border-slate-200"
+              />
+            ) : (
+              <Initials name={profile.name} />
+            )}
+            <div>
+              <h4 className="font-semibold text-slate-900 text-sm">{employeeProfileData?.fullName || profile.name}</h4>
+              <p className="text-xs text-slate-500">{employeeProfileData?.bio || `${employeeProfileData?.department || profile.department} · ${profile.role}`}</p>
+            </div>
+          </div>
           <dl className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs">
-            <Detail label="Department" value={profile.department} />
+            <Detail label="Department" value={employeeProfileData?.department || profile.department} />
             <Detail label="Role" value={profile.role} />
             <Detail label="Status" value={profile.status} />
+            <Detail label="Phone" value={employeeProfileData?.phone || "—"} />
+            <Detail label="Location" value={employeeProfileData?.location || "—"} />
             <Detail label="Learning plans" value={String(profile.learningPlans)} />
             <Detail label="Last activity" value={`${profile.lastActivity} · ${ago(profile.lastActiveAt)}`} />
             <Detail label="Joined" value={new Date(profile.joinedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} />
             <Detail label="Onboarding" value={profile.onboarding} />
             <Detail label="Sign-in" value={profileLogin?.email !== profile.email ? "Checking…" : profileLogin.role ? "Can sign in with this email" : "No sign-in account yet"} />
           </dl>
+          {employeeProfileData?.skills && employeeProfileData.skills.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-slate-700 mb-1">Skills & Expertise</p>
+              <div className="flex flex-wrap gap-1">
+                {employeeProfileData.skills.map((s) => (
+                  <span key={s.name} className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                    {s.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <Footer>
             <button type="button" onClick={() => setModal({ kind: "login", id: profile.id })} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"><KeyRound className="h-3.5 w-3.5" />{profileLogin?.email === profile.email && profileLogin.role ? "Reset password" : "Create sign-in"}</button>
             <button type="button" onClick={() => setModal({ kind: "assign", ids: [profile.id] })} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Assign learning plan</button>

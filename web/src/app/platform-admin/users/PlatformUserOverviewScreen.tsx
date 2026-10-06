@@ -22,7 +22,9 @@ import {
   Check,
   Trash2,
   RefreshCw,
+  Eye,
 } from "lucide-react";
+import type { UserProfile } from "@/lib/profile";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHero } from "@/components/layout/PageHero";
 import { cn } from "@/lib/utils";
@@ -60,10 +62,28 @@ export function PlatformUserOverviewScreen() {
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [loginDone, setLoginDone] = useState<(LoginDone & { roleLabel: string }) | null>(null);
   const [editUserModal, setEditUserModal] = useState<PlatformUserItem | null>(null);
+  const [viewProfileUser, setViewProfileUser] = useState<PlatformUserItem | null>(null);
+  const [fullProfileData, setFullProfileData] = useState<UserProfile | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
   const [distributionModalOpen, setDistributionModalOpen] = useState(false);
   const [requestsModalOpen, setRequestsModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [activeSessionsModalOpen, setActiveSessionsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!viewProfileUser) {
+      setFullProfileData(null);
+      return;
+    }
+    setLoadingProfile(true);
+    fetch(`/api/account/profile?email=${encodeURIComponent(viewProfileUser.email)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        setFullProfileData(data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingProfile(false));
+  }, [viewProfileUser]);
 
   // Row Action Dropdowns
   const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
@@ -525,14 +545,23 @@ export function PlatformUserOverviewScreen() {
                           {/* User Avatar + Name + Email */}
                           <td className="py-2.5 pl-4 pr-1.5">
                             <div className="flex items-center gap-2 min-w-0">
-                              <div
-                                className={cn(
-                                  "flex h-7 w-7 flex-none items-center justify-center rounded-full text-[11px] font-bold",
-                                  user.avatarBg
-                                )}
-                              >
-                                {user.initials}
-                              </div>
+                              {user.avatarUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={user.avatarUrl}
+                                  alt={user.name}
+                                  className="h-7 w-7 flex-none rounded-full object-cover"
+                                />
+                              ) : (
+                                <div
+                                  className={cn(
+                                    "flex h-7 w-7 flex-none items-center justify-center rounded-full text-[11px] font-bold",
+                                    user.avatarBg
+                                  )}
+                                >
+                                  {user.initials}
+                                </div>
+                              )}
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-[12px] font-semibold text-slate-900 leading-tight">
                                   {user.name}
@@ -630,6 +659,17 @@ export function PlatformUserOverviewScreen() {
                                 ref={actionMenuRef}
                                 className="absolute right-4 top-9 z-30 w-48 rounded-xl border border-slate-100 bg-white p-1 text-left shadow-xl animate-in fade-in-50 zoom-in-95 duration-100"
                               >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewProfileUser(user);
+                                    setOpenActionRowId(null);
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 font-medium"
+                                >
+                                  <Eye className="h-3.5 w-3.5 text-slate-400" />
+                                  View Full Profile
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1284,6 +1324,114 @@ export function PlatformUserOverviewScreen() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: View Full Profile */}
+      {/* ========================================================================= */}
+      {viewProfileUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                {fullProfileData?.avatarUrl || viewProfileUser.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={fullProfileData?.avatarUrl || viewProfileUser.avatarUrl || ""}
+                    alt={viewProfileUser.name}
+                    className="h-12 w-12 rounded-full object-cover border border-slate-200"
+                  />
+                ) : (
+                  <div className={cn("flex h-12 w-12 items-center justify-center rounded-full text-base font-bold", viewProfileUser.avatarBg)}>
+                    {viewProfileUser.initials}
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">{fullProfileData?.fullName || viewProfileUser.name}</h3>
+                  <p className="text-xs text-slate-500">{viewProfileUser.email} · {viewProfileUser.role} · {fullProfileData?.tenant || viewProfileUser.organization}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewProfileUser(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {loadingProfile ? (
+              <div className="flex items-center justify-center py-12 text-slate-400 text-xs">
+                Loading profile details…
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <div className="rounded-xl bg-slate-50 p-4 border border-slate-100">
+                  <h4 className="text-xs font-semibold text-slate-700 mb-2">About & Bio</h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {fullProfileData?.bio || "No biography provided yet."}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Phone</span>
+                    <span className="font-semibold text-slate-800">{fullProfileData?.phone || "—"}</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Location</span>
+                    <span className="font-semibold text-slate-800">{fullProfileData?.location || "—"}</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Department</span>
+                    <span className="font-semibold text-slate-800">{fullProfileData?.department || "—"}</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Date of Birth</span>
+                    <span className="font-semibold text-slate-800">{fullProfileData?.dateOfBirth || "—"}</span>
+                  </div>
+                </div>
+
+                {fullProfileData?.skills && fullProfileData.skills.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-700 mb-1.5">Skills & Expertise</h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {fullProfileData.skills.map((s) => (
+                        <span key={s.name} className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 border border-blue-100">
+                          {s.name} {s.level ? `(${s.level})` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {fullProfileData?.education && fullProfileData.education.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-700 mb-1.5">Education</h4>
+                    <ul className="space-y-1.5 text-xs text-slate-700">
+                      {fullProfileData.education.map((e, idx) => (
+                        <li key={idx} className="rounded-lg border border-slate-100 p-2 bg-white">
+                          <span className="font-semibold block">{e.degree}</span>
+                          <span className="text-slate-500 text-[11px]">{e.institution} {e.startYear ? `(${e.startYear}${e.endYear ? ` - ${e.endYear}` : " - Present"})` : ""}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => setViewProfileUser(null)}
+                className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -27,7 +27,10 @@ import {
   Video,
   AlertTriangle,
   Search,
+  Eye,
+  X,
 } from "lucide-react";
+import type { UserProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { ago, bytes, fmtDate, fmtDateTime, monthlyTrend, studioFileHref } from "@/lib/studio/format";
 import type { StudioConversation, StudioCourse, StudioLearner, StudioNotification, StudioReview } from "@/lib/studio/types";
@@ -43,6 +46,22 @@ export function Learners({ learners, courses }: { learners: StudioLearner[]; cou
   const [status, setStatus] = useState("All Statuses");
   const [sort, setSort] = useState("active");
   const [page, setPage] = useState(1);
+  const [selectedLearner, setSelectedLearner] = useState<StudioLearner | null>(null);
+  const [learnerProfile, setLearnerProfile] = useState<UserProfile | null>(null);
+  const [loadingLearnerProfile, setLoadingLearnerProfile] = useState(false);
+
+  useEffect(() => {
+    if (!selectedLearner) {
+      setLearnerProfile(null);
+      return;
+    }
+    setLoadingLearnerProfile(true);
+    fetch(`/api/account/profile?email=${encodeURIComponent(selectedLearner.email)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setLearnerProfile(data))
+      .catch(() => {})
+      .finally(() => setLoadingLearnerProfile(false));
+  }, [selectedLearner]);
   const title = (id: string) => courses.find((c) => c.id === id)?.title ?? "—";
   const rows = useMemo(
     () =>
@@ -117,9 +136,18 @@ export function Learners({ learners, courses }: { learners: StudioLearner[]; cou
                   </td>
                   <td className="px-2 py-2">{ago(l.lastActive)}</td>
                   <td className="px-2 py-2 text-center">
-                    <Link href={`/studio/messages?to=${encodeURIComponent(l.email)}`} className="inline-flex items-center gap-1 text-sm font-medium text-[#1a5cff] hover:underline">
-                      <MessageSquare className="h-4 w-4" /> Message
-                    </Link>
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLearner(l)}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-[#1a5cff] hover:underline"
+                      >
+                        <Eye className="h-3.5 w-3.5" /> Profile
+                      </button>
+                      <Link href={`/studio/messages?to=${encodeURIComponent(l.email)}`} className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:underline">
+                        <MessageSquare className="h-3.5 w-3.5" /> Message
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -134,6 +162,95 @@ export function Learners({ learners, courses }: { learners: StudioLearner[]; cou
           <Pagination page={page} pages={Math.max(1, Math.ceil(rows.length / 12))} onPage={setPage} />
         </div>
       </section>
+
+      {selectedLearner && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                {learnerProfile?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={learnerProfile.avatarUrl}
+                    alt={selectedLearner.name}
+                    className="h-12 w-12 rounded-full object-cover border border-slate-200"
+                  />
+                ) : (
+                  <Initials name={selectedLearner.name} className="h-12 w-12 text-sm" />
+                )}
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">{learnerProfile?.fullName || selectedLearner.name}</h3>
+                  <p className="text-xs text-slate-500">{selectedLearner.email} · {learnerProfile?.department || "Learner"}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLearner(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {loadingLearnerProfile ? (
+              <div className="flex items-center justify-center py-10 text-xs text-slate-400">
+                Loading learner profile…
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4 text-xs">
+                {learnerProfile?.bio && (
+                  <div className="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                    <p className="font-semibold text-slate-700 mb-1">About</p>
+                    <p className="text-slate-600 leading-relaxed">{learnerProfile.bio}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Enrolled Course</span>
+                    <span className="font-semibold text-slate-800">{title(selectedLearner.courseId)}</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Course Progress</span>
+                    <span className="font-semibold text-slate-800">{selectedLearner.progress}% ({selectedLearner.status})</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Phone</span>
+                    <span className="font-semibold text-slate-800">{learnerProfile?.phone || "—"}</span>
+                  </div>
+                  <div className="rounded-lg border border-slate-100 p-2.5">
+                    <span className="text-slate-400 block text-[11px]">Location</span>
+                    <span className="font-semibold text-slate-800">{learnerProfile?.location || "—"}</span>
+                  </div>
+                </div>
+
+                {learnerProfile?.skills && learnerProfile.skills.length > 0 && (
+                  <div>
+                    <p className="font-semibold text-slate-700 mb-1">Skills & Competencies</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {learnerProfile.skills.map((s) => (
+                        <span key={s.name} className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 border border-blue-100">
+                          {s.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => setSelectedLearner(null)}
+                className="rounded-lg bg-slate-100 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Studio>
   );
 }

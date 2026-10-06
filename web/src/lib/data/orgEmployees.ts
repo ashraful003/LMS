@@ -21,6 +21,7 @@ export interface OrgEmployee {
   /** epoch ms the employee joined */
   joinedAt: number;
   onboarding: OnboardingState;
+  avatarUrl?: string | null;
 }
 
 export interface OrgInvitation {

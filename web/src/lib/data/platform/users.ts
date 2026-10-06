@@ -8,6 +8,7 @@ export interface PlatformUserItem {
   id: string;
   initials: string;
   avatarBg: string;
+  avatarUrl?: string | null;
   name: string;
   email: string;
   role: UserRole;

@@ -2,6 +2,7 @@ import "server-only";
 import { getDb } from "./db";
 import { demoUsers } from "@/lib/session";
 import type { EducationEntry, ProfileUpdate, SkillEntry, SocialLink, UserProfile } from "@/lib/profile";
+import { syncProfileToPlatformStore } from "./platformStore";
 
 interface ProfileRow {
   email: string;
@@ -80,11 +81,16 @@ const columns: Record<keyof ProfileUpdate, string> = {
 };
 
 export function updateProfile(email: string, update: ProfileUpdate): UserProfile | null {
+  const prevProfile = getProfile(email);
   const entries = Object.entries(update) as [keyof ProfileUpdate, ProfileUpdate[keyof ProfileUpdate]][];
   if (entries.length > 0) {
     getDb()
       .prepare(`UPDATE users SET ${entries.map(([key]) => `${columns[key]} = ?`).join(", ")} WHERE email = ?`)
       .run(...entries.map(([key, value]) => (Array.isArray(value) ? JSON.stringify(value) : key === "avatar" ? value ?? "" : value)), email);
   }
-  return getProfile(email);
+  const updated = getProfile(email);
+  if (updated) {
+    syncProfileToPlatformStore(updated, prevProfile?.fullName);
+  }
+  return updated;
 }

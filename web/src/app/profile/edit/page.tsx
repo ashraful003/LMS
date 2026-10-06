@@ -22,6 +22,7 @@ import {
   type UserProfile,
 } from "@/lib/profile";
 import { cn } from "@/lib/utils";
+import { invalidateUserCollections } from "@/lib/platformCache";
 
 type Keyed<T> = T & { key: number };
 type EducationDraft = Keyed<EducationEntry & { current: boolean }>;
@@ -268,6 +269,7 @@ export default function EditProfilePage() {
       const json = (await res.json().catch(() => null)) as (UserProfile & { error?: string }) | null;
       if (!res.ok || !json || json.error) throw new Error(json?.error ?? "Couldn't save your profile. Please try again.");
       saveProfile(json);
+      invalidateUserCollections();
       setSaved(json);
       setDraft(toDraft(json));
       setPhoto({ kind: "keep" });

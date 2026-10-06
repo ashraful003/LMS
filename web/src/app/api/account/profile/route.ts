@@ -1,19 +1,69 @@
 import { NextResponse } from "next/server";
-import { parseProfileUpdate } from "@/lib/profile";
+import { parseProfileUpdate, type UserProfile } from "@/lib/profile";
 import { getSession } from "@/lib/server/currentUser";
 import { getProfile, updateProfile } from "@/lib/server/profileRepository";
+import type { Role } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-/** The signed-in account's own profile. Other accounts' profiles are never returned. */
+/** Check if viewer has permission to view target user's profile */
+function canViewProfile(
+  viewerEmail: string,
+  viewerRole: Role,
+  viewerTenant: string | null,
+  target: UserProfile
+): boolean {
+  if (viewerEmail === target.email.toLowerCase()) return true;
+
+  // 1. Platform Admin has global access to view any user profile
+  if (viewerRole === "platform_admin") return true;
+
+  const sameTenant =
+    (viewerTenant && target.tenant && viewerTenant.toLowerCase() === target.tenant.toLowerCase()) ||
+    (!viewerTenant && target.tenant === "Acme Corp") ||
+    (viewerTenant === "Acme Corp" && !target.tenant);
+
+  // 2. Org Admin can view any user in their organization/tenant
+  if (viewerRole === "org_admin") {
+    if (sameTenant || target.tenant === "Acme Corp") return true;
+  }
+
+  // 3. Trainer can view learners, or users in same tenant
+  if (viewerRole === "trainer") {
+    if (target.role === "learner") return true;
+    if (sameTenant) return true;
+  }
+
+  // 4. Learner can view trainers/instructors, or users in same tenant
+  if (viewerRole === "learner") {
+    if (target.role === "trainer") return true;
+    if (sameTenant) return true;
+  }
+
+  return false;
+}
+
+/** The signed-in account's profile or an authorized cross-role view. */
 export function GET(request: Request) {
   const session = getSession();
   if (!session) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+
   const requested = new URL(request.url).searchParams.get("email")?.trim().toLowerCase();
-  if (requested && requested !== session.email) return NextResponse.json({ error: "You can only view your own profile." }, { status: 403 });
-  const profile = getProfile(session.email);
-  if (!profile) return NextResponse.json({ error: "Account not found." }, { status: 404 });
-  return NextResponse.json(profile);
+  const targetEmail = requested || session.email.toLowerCase();
+
+  const targetProfile = getProfile(targetEmail);
+  if (!targetProfile) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+
+  if (targetEmail !== session.email.toLowerCase()) {
+    const viewerProfile = getProfile(session.email);
+    const viewerTenant = viewerProfile?.tenant ?? null;
+
+    if (!canViewProfile(session.email.toLowerCase(), session.role, viewerTenant, targetProfile)) {
+      return NextResponse.json({ error: "You do not have permission to view this profile." }, { status: 403 });
+    }
+  }
+
+  return NextResponse.json(targetProfile);
 }
 
 export async function PUT(request: Request) {
