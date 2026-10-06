@@ -19,6 +19,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Mic,
+  MicOff,
+  VideoOff,
+  Send,
   Share2,
   MessageSquare,
   PhoneOff,
@@ -55,7 +58,7 @@ export function PlatformSupportSessionsScreen() {
   const [liveCalls, setLiveCalls, liveCallsStatus] = usePlatformCollection<ActiveLiveCall>("support.liveCalls");
   const [priorityQueue, , priorityQueueStatus] = usePlatformCollection<PriorityQueueItem>("support.priorityQueue");
   const [activity, setActivity, activityStatus] = usePlatformCollection<RecentSupportActivity>("support.activity");
-  const [agents, , agentsStatus] = usePlatformCollection<AgentWorkload>("support.agents");
+  const [agents, setAgents, agentsStatus] = usePlatformCollection<AgentWorkload>("support.agents");
   const dataStatus = combineStatus(sessionsStatus, liveCallsStatus, priorityQueueStatus, activityStatus, agentsStatus);
 
   // Filters State
@@ -73,6 +76,13 @@ export function PlatformSupportSessionsScreen() {
   const [startSessionModalOpen, setStartSessionModalOpen] = useState(false);
   const [selectedSessionForDetails, setSelectedSessionForDetails] = useState<SupportSession | null>(null);
   const [activeCallStudio, setActiveCallStudio] = useState<ActiveLiveCall | null>(null);
+  // live call controls (reset for every call)
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [sharing, setSharing] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatMessages, setChatMessages] = useState<{ id: number; from: string; text: string }[]>([]);
   const [viewAllLiveModalOpen, setViewAllLiveModalOpen] = useState(false);
   const [viewAllPriorityModalOpen, setViewAllPriorityModalOpen] = useState(false);
   const [viewAllActivityModalOpen, setViewAllActivityModalOpen] = useState(false);
@@ -89,6 +99,31 @@ export function PlatformSupportSessionsScreen() {
     setTimeout(() => {
       setToast((current) => (current?.message === message ? null : current));
     }, 4500);
+  };
+
+  // every call starts with mic and camera on, no screen share and an empty chat
+  useEffect(() => {
+    setMicOn(true);
+    setCamOn(true);
+    setSharing(false);
+    setChatOpen(false);
+    setChatDraft("");
+    setChatMessages([]);
+  }, [activeCallStudio?.sessionId]);
+
+  const sendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = chatDraft.trim();
+    if (!text || !activeCallStudio) return;
+    setChatMessages((prev) => [...prev, { id: Date.now(), from: activeCallStudio.agentName, text }]);
+    setChatDraft("");
+  };
+
+  const setAgentAvailability = (agentId: string, availability: AgentWorkload["availability"]) => {
+    const agent = agents.find((a) => a.id === agentId);
+    setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, availability } : a)));
+    setActionMenuOpenId(null);
+    if (agent) showToast(`${agent.name} is now ${availability}.`, "success");
   };
 
   // Close dropdown on click outside
@@ -1186,17 +1221,35 @@ export function PlatformSupportSessionsScreen() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 pl-2 pr-4 text-center">
+                      <td className="relative py-3 pl-2 pr-4 text-center">
                         <button
                           type="button"
-                          onClick={() => {
-                            showToast(`Opened management drawer for ${agent.name}.`, "info");
-                          }}
+                          onClick={() => setActionMenuOpenId(actionMenuOpenId === `agent:${agent.id}` ? null : `agent:${agent.id}`)}
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 shadow-2xs cursor-pointer"
                           aria-label="Agent options"
+                          aria-expanded={actionMenuOpenId === `agent:${agent.id}`}
                         >
                           <MoreHorizontal className="h-3.5 w-3.5" />
                         </button>
+                        {actionMenuOpenId === `agent:${agent.id}` && (
+                          <div
+                            ref={actionMenuRef}
+                            className="absolute right-4 top-8 z-30 w-44 rounded-xl border border-slate-100 bg-white py-1.5 shadow-xl text-left text-xs animate-in fade-in duration-100"
+                          >
+                            <div className="px-3 py-1 text-[10px] font-bold uppercase text-slate-400">Set Availability</div>
+                            {(["Available", "On a call", "Away"] as AgentWorkload["availability"][]).map((av) => (
+                              <button
+                                key={av}
+                                type="button"
+                                onClick={() => setAgentAvailability(agent.id, av)}
+                                className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-slate-700 hover:bg-slate-50 hover:text-blue-600"
+                              >
+                                {av}
+                                {agent.availability === av && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1620,12 +1673,18 @@ export function PlatformSupportSessionsScreen() {
                 <h4 className="text-base font-bold text-white">{activeCallStudio.requestorName}</h4>
                 <p className="text-xs text-blue-400 font-medium">{activeCallStudio.organization} · Customer Lead</p>
 
+                {sharing && (
+                  <span className="mt-3 rounded-full bg-blue-600/20 px-2.5 py-1 text-[10px] font-semibold text-blue-300">
+                    You are sharing your screen
+                  </span>
+                )}
+
                 {/* Simulated Audio Waveform */}
-                <div className="mt-4 flex items-center gap-1">
+                <div className={cn("mt-4 flex items-center gap-1", !micOn && "opacity-30")}>
                   {[12, 24, 38, 20, 44, 28, 16, 32, 48, 22, 14, 30].map((h, i) => (
                     <span
                       key={i}
-                      className="w-1 rounded-full bg-emerald-400 animate-pulse"
+                      className={cn("w-1 rounded-full bg-emerald-400", micOn && "animate-pulse")}
                       style={{
                         height: `${h}px`,
                         animationDelay: `${i * 90}ms`,
@@ -1633,7 +1692,9 @@ export function PlatformSupportSessionsScreen() {
                     />
                   ))}
                 </div>
-                <span className="mt-2 text-[10px] text-emerald-400 font-mono">Audio Stream: 48kHz HD Active</span>
+                <span className={cn("mt-2 text-[10px] font-mono", micOn ? "text-emerald-400" : "text-rose-400")}>
+                  {micOn ? "Audio Stream: 48kHz HD Active" : "Your microphone is muted"}
+                </span>
               </div>
 
               {/* Agent Picture-in-Picture in Corner */}
@@ -1643,10 +1704,38 @@ export function PlatformSupportSessionsScreen() {
                 </div>
                 <div className="text-left text-xs">
                   <p className="font-semibold text-white">{activeCallStudio.agentName} (You)</p>
-                  <p className="text-[10px] text-emerald-400">Broadcasting 1080p</p>
+                  <p className={cn("text-[10px]", camOn ? "text-emerald-400" : "text-slate-400")}>{camOn ? "Broadcasting 1080p" : "Camera off"}</p>
                 </div>
               </div>
             </div>
+
+            {chatOpen && (
+              <div className="border-t border-slate-800 bg-slate-900 px-6 py-3">
+                <div className="max-h-32 space-y-1.5 overflow-y-auto text-xs">
+                  {chatMessages.length === 0 ? (
+                    <p className="text-slate-500">No messages yet. Messages you send appear here for everyone on the call.</p>
+                  ) : (
+                    chatMessages.map((m) => (
+                      <p key={m.id}>
+                        <span className="font-semibold text-blue-300">{m.from}:</span> <span className="text-slate-200">{m.text}</span>
+                      </p>
+                    ))
+                  )}
+                </div>
+                <form onSubmit={sendChat} className="mt-2 flex items-center gap-2">
+                  <input
+                    value={chatDraft}
+                    onChange={(e) => setChatDraft(e.target.value)}
+                    placeholder="Type a message..."
+                    aria-label="Chat message"
+                    className="h-8 flex-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                  />
+                  <button type="submit" disabled={!chatDraft.trim()} aria-label="Send message" className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 cursor-pointer">
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              </div>
+            )}
 
             {/* Bottom Call Controls Toolbar */}
             <div className="flex items-center justify-between border-t border-slate-800 px-6 py-4 bg-slate-950">
@@ -1659,33 +1748,37 @@ export function PlatformSupportSessionsScreen() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => showToast("Microphone toggled.", "info")}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
-                  title="Mute / Unmute"
+                  onClick={() => setMicOn((v) => !v)}
+                  aria-pressed={!micOn}
+                  className={micOn ? "flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer" : "flex h-10 w-10 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"}
+                  title={micOn ? "Mute" : "Unmute"}
                 >
-                  <Mic className="h-4 w-4" />
+                  {micOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
                 </button>
                 <button
                   type="button"
-                  onClick={() => showToast("Camera toggled.", "info")}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
-                  title="Camera On / Off"
+                  onClick={() => setCamOn((v) => !v)}
+                  aria-pressed={!camOn}
+                  className={camOn ? "flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer" : "flex h-10 w-10 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"}
+                  title={camOn ? "Turn camera off" : "Turn camera on"}
                 >
-                  <Video className="h-4 w-4" />
+                  {camOn ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
                 </button>
                 <button
                   type="button"
-                  onClick={() => showToast("Screen share stream started.", "info")}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
-                  title="Share Screen"
+                  onClick={() => setSharing((v) => !v)}
+                  aria-pressed={sharing}
+                  className={sharing ? "flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" : "flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"}
+                  title={sharing ? "Stop sharing" : "Share Screen"}
                 >
                   <Share2 className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => showToast("Chat panel ready.", "info")}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"
-                  title="Live Chat"
+                  onClick={() => setChatOpen((v) => !v)}
+                  aria-pressed={chatOpen}
+                  className={chatOpen ? "flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 cursor-pointer" : "flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer"}
+                  title={chatOpen ? "Hide chat" : "Live Chat"}
                 >
                   <MessageSquare className="h-4 w-4" />
                 </button>

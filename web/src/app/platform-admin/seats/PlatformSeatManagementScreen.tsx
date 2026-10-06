@@ -159,6 +159,14 @@ export function PlatformSeatManagementScreen() {
       });
   }, [organizations, searchQuery, planFilter, statusFilter, sortOption]);
 
+  // Pagination of the allocation table
+  const PAGE_SIZE = 10;
+  const pageCount = Math.max(1, Math.ceil(filteredOrganizations.length / PAGE_SIZE));
+  const page = Math.min(currentPage, pageCount);
+  const pagedOrganizations = filteredOrganizations.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // a new search, filter or sort starts again from the first page
+  useEffect(() => setCurrentPage(1), [searchQuery, planFilter, statusFilter, sortOption]);
+
   // Handlers
   const handleToggleAutoRenew = (orgId: string) => {
     setOrganizations((prev) =>
@@ -392,6 +400,15 @@ export function PlatformSeatManagementScreen() {
   };
 
   // Renew License +1 Year
+  // Record a renewal reminder on the alert (one per organization per day)
+  const handleSendReminder = (alertId: string) => {
+    const today = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+    const alert = renewalList.find((a) => a.id === alertId);
+    if (!alert) return;
+    setRenewalList((prev) => prev.map((a) => (a.id === alertId ? { ...a, lastReminder: today } : a)));
+    showToast(`Renewal reminder sent to ${alert.name} billing contact.`, "info");
+  };
+
   const handleRenewOneYear = (orgId: string) => {
     const targetOrg = organizations.find((o) => o.id === orgId);
     if (!targetOrg) return;
@@ -833,7 +850,7 @@ export function PlatformSeatManagementScreen() {
                       </td>
                     </tr>
                   ) : (
-                    filteredOrganizations.map((org) => (
+                    pagedOrganizations.map((org) => (
                       <tr key={org.id} className="transition-colors hover:bg-slate-50/70">
                         {/* 1. Organization */}
                         <td className="py-3 pr-2">
@@ -964,28 +981,39 @@ export function PlatformSeatManagementScreen() {
             {/* Table Footer with Showing info and Pagination */}
             <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
               <span>
-                Showing 1 - {filteredOrganizations.length} of {organizations.length} organizations
+                Showing {filteredOrganizations.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1} - {Math.min(page * PAGE_SIZE, filteredOrganizations.length)} of {filteredOrganizations.length} organizations
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setCurrentPage(Math.max(1, page - 1))}
                   className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
-                  disabled={currentPage <= 1}
+                  disabled={page <= 1}
+                  aria-label="Previous page"
                 >
                   &lt;
                 </button>
+                {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setCurrentPage(n)}
+                    aria-current={n === page ? "page" : undefined}
+                    className={
+                      n === page
+                        ? "flex h-7 w-7 items-center justify-center rounded-md bg-[#e8f0fe] font-semibold text-[#1a5cff]"
+                        : "flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    }
+                  >
+                    {n}
+                  </button>
+                ))}
                 <button
                   type="button"
-                  className="flex h-7 w-7 items-center justify-center rounded-md bg-[#e8f0fe] font-semibold text-[#1a5cff]"
-                >
-                  1
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => p + 1)}
+                  onClick={() => setCurrentPage((p) => Math.min(pageCount, p + 1))}
                   className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40"
-                  disabled
+                  disabled={page >= pageCount}
+                  aria-label="Next page"
                 >
                   &gt;
                 </button>
@@ -1272,8 +1300,8 @@ export function PlatformSeatManagementScreen() {
         <RenewalAlertsModal
           alerts={renewalList}
           onRenew={handleRenewOneYear}
+          onRemind={handleSendReminder}
           onClose={() => setRenewalsModalOpen(false)}
-          showToast={showToast}
         />
       )}
 
@@ -1989,14 +2017,15 @@ function UpgradeRequestsModal({
 function RenewalAlertsModal({
   alerts,
   onRenew,
+  onRemind,
   onClose,
-  showToast,
 }: {
   alerts: RenewalAlert[];
   onRenew: (orgId: string) => void;
+  onRemind: (alertId: string) => void;
   onClose: () => void;
-  showToast: (msg: string, type: "success" | "info" | "warning") => void;
 }) {
+  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
       <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
@@ -2039,12 +2068,12 @@ function RenewalAlertsModal({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      showToast(`Renewal reminder email sent to ${alert.name} billing contact.`, "info");
-                    }}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    onClick={() => onRemind(alert.id)}
+                    disabled={alert.lastReminder === today}
+                    title={alert.lastReminder ? `Last reminder: ${alert.lastReminder}` : undefined}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Send Reminder
+                    {alert.lastReminder === today ? "Reminder Sent" : "Send Reminder"}
                   </button>
                   <button
                     type="button"

@@ -55,7 +55,7 @@ export function PlatformInfrastructureHealthScreen() {
   const [services, setServices, servicesStatus] = usePlatformCollection<ServiceItem>("infrastructure.services");
   const [regions, setRegions, regionsStatus] = usePlatformCollection<RegionItem>("infrastructure.regions");
   const [incidents, setIncidents, incidentsStatus] = usePlatformCollection<IncidentItem>("infrastructure.incidents");
-  const [maintenanceList, , maintenanceListStatus] = usePlatformCollection<MaintenanceItem>("infrastructure.maintenance");
+  const [maintenanceList, setMaintenanceList, maintenanceListStatus] = usePlatformCollection<MaintenanceItem>("infrastructure.maintenance");
   const [eventsList, setEventsList, eventsListStatus] = usePlatformCollection<InfrastructureEventItem>("infrastructure.events");
   const dataStatus = combineStatus(servicesStatus, regionsStatus, incidentsStatus, maintenanceListStatus, eventsListStatus);
   const [uptimeTimeRange, setUptimeTimeRange] = useState("Last 30 Days");
@@ -70,6 +70,14 @@ export function PlatformInfrastructureHealthScreen() {
   const [serviceDetailsModalOpen, setServiceDetailsModalOpen] = useState(false);
   const [systemLoadModalOpen, setSystemLoadModalOpen] = useState(false);
   const [incidentsModalOpen, setIncidentsModalOpen] = useState(false);
+  // "+ Plan New Maintenance" form
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planService, setPlanService] = useState("Database Cluster");
+  const [planDate, setPlanDate] = useState("");
+  const [planStart, setPlanStart] = useState("01:00");
+  const [planEnd, setPlanEnd] = useState("03:00");
+  const [planImpact, setPlanImpact] = useState<MaintenanceItem["impact"]>("Minimal");
+  const [planDescription, setPlanDescription] = useState("");
   const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
   const [eventsModalOpen, setEventsModalOpen] = useState(false);
   const [incidentHistoryModalOpen, setIncidentHistoryModalOpen] = useState(false);
@@ -231,6 +239,58 @@ export function PlatformInfrastructureHealthScreen() {
       setSelectedIncident((prev) => (prev ? { ...prev, status: newStatus } : null));
     }
     showToast(`Incident #${id} status changed to ${newStatus}`, newStatus === "Resolved" ? "success" : "info");
+  };
+
+  // Plan a maintenance window (saved with the rest of the maintenance schedule)
+  const to12h = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return `${String(h % 12 || 12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  };
+  const handlePlanMaintenance = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!planDate || !planDescription.trim()) {
+      showToast("Please choose a date and describe the maintenance", "warning");
+      return;
+    }
+    if (planEnd <= planStart) {
+      showToast("The end time must be after the start time", "warning");
+      return;
+    }
+    const date = new Date(`${planDate}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+    const item: MaintenanceItem = {
+      id: `mnt-${Date.now()}`,
+      date,
+      timeWindow: `${to12h(planStart)} – ${to12h(planEnd)}`,
+      service: planService,
+      description: planDescription.trim(),
+      impact: planImpact,
+    };
+    setMaintenanceList((prev) => [...prev, item]);
+    setEventsList((prev) => [
+      { id: `ev-${Date.now()}`, title: "Maintenance Scheduled", subtitle: `${planService} — ${date}`, type: "info", timeAgo: "Just now" },
+      ...prev,
+    ]);
+    setPlanDescription("");
+    setPlanDate("");
+    setPlanOpen(false);
+    showToast(`Maintenance for ${planService} scheduled on ${date}`, "success");
+  };
+
+  // Download the incident log as a CSV file
+  const handleExportIncidents = () => {
+    const cell = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [
+      ["Incident ID", "Severity", "Service", "Description", "Started", "Status", "Impact", "Assigned To"],
+      ...incidents.map((i) => [i.id, i.severity, i.service, i.description, i.started, i.status, i.impactDetail ?? "", i.assignedTo ?? ""]),
+    ];
+    const blob = new Blob([rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `incident-resolution-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Incident log exported (${incidents.length} incidents)`, "success");
   };
 
   // Actions for Support Session
@@ -1521,9 +1581,7 @@ export function PlatformInfrastructureHealthScreen() {
             <div className="mt-6 flex justify-between items-center">
               <button
                 type="button"
-                onClick={() => {
-                  showToast("Maintenance scheduling wizard opened", "info");
-                }}
+                onClick={() => setPlanOpen(true)}
                 className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 + Plan New Maintenance
@@ -1652,9 +1710,7 @@ export function PlatformInfrastructureHealthScreen() {
             <div className="mt-5 flex justify-between items-center">
               <button
                 type="button"
-                onClick={() => {
-                  showToast("Incident resolution log exported as CSV", "success");
-                }}
+                onClick={handleExportIncidents}
                 className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -1754,6 +1810,82 @@ export function PlatformInfrastructureHealthScreen() {
                 Close Logs
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Plan New Maintenance */}
+      {planOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Plan New Maintenance</h3>
+                <p className="text-xs text-slate-500">Schedule a maintenance window and the expected impact on tenants</p>
+              </div>
+              <button type="button" onClick={() => setPlanOpen(false)} aria-label="Close" className="rounded-lg p-1 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePlanMaintenance} className="mt-4 space-y-3.5 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Service</label>
+                  <select value={planService} onChange={(e) => setPlanService(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-800 focus:border-[#1a5cff] focus:outline-none cursor-pointer">
+                    {["Database Cluster", "Learning Delivery", "API Gateway", "Authentication", "Analytics Engine", "File Storage"].map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Expected Impact</label>
+                  <select value={planImpact} onChange={(e) => setPlanImpact(e.target.value as MaintenanceItem["impact"])} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-800 focus:border-[#1a5cff] focus:outline-none cursor-pointer">
+                    <option value="Minimal">Minimal</option>
+                    <option value="Partial">Partial</option>
+                    <option value="Full">Full</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Date</label>
+                  <input type="date" required value={planDate} onChange={(e) => setPlanDate(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-900 focus:border-[#1a5cff] focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Start</label>
+                  <input type="time" required value={planStart} onChange={(e) => setPlanStart(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-900 focus:border-[#1a5cff] focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">End</label>
+                  <input type="time" required value={planEnd} onChange={(e) => setPlanEnd(e.target.value)} className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs text-slate-900 focus:border-[#1a5cff] focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="e.g. PostgreSQL minor version upgrade and index rebuild"
+                  value={planDescription}
+                  onChange={(e) => setPlanDescription(e.target.value)}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-[#1a5cff] focus:outline-none resize-none"
+                />
+              </div>
+
+              <div className="mt-5 flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button type="button" onClick={() => setPlanOpen(false)} className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" className="rounded-lg bg-[#1a5cff] px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 shadow-sm cursor-pointer">
+                  Schedule Maintenance
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

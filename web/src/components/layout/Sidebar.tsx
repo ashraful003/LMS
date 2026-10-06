@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useOptimisticPathname } from "@/components/providers/NavigationProgress";
 import Link from "next/link";
 import { X } from "lucide-react";
@@ -29,11 +30,43 @@ interface SidebarProps {
 
 function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pathname: string; onNavigate?: () => void; dense?: boolean }) {
   const isLightPill = (items === standardOrgNav || items === enrollmentsNav) && pathname !== "/trainers" && pathname !== "/enrollments";
+
+  const [unreadNotifs, setUnreadNotifs] = useState<number>(3);
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const raw = localStorage.getItem("proshikhon_notifications_data");
+        if (raw) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            setUnreadNotifs(list.filter((n: any) => n.unread).length);
+            return;
+          }
+        }
+      } catch {}
+      setUnreadNotifs(3);
+    };
+
+    sync();
+    window.addEventListener("proshikhon-notifications-updated", sync);
+    window.addEventListener("learner-notifications-changed", sync);
+    window.addEventListener("storage", sync);
+
+    return () => {
+      window.removeEventListener("proshikhon-notifications-updated", sync);
+      window.removeEventListener("learner-notifications-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   return (
     <nav data-app-nav className={cn("flex-1 space-y-1 overflow-y-auto py-3", dense ? "px-2.5" : "px-3")}>
       {items.map((item) => {
         const isActive = pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
         const Icon = item.icon;
+        const badgeValue = item.href === "/notifications" ? (unreadNotifs > 0 ? unreadNotifs : undefined) : item.badge;
+
         return (
           <Link
             key={item.href}
@@ -52,9 +85,9 @@ function NavLinks({ items, pathname, onNavigate, dense }: { items: NavItem[]; pa
           >
             <Icon className={cn("h-[18px] w-[18px] flex-none", isActive ? (isLightPill ? "text-[#1a5cff]" : "text-white") : "text-[#64748b]")} />
             <span className="flex-1 truncate">{item.label}</span>
-            {item.badge !== undefined && (
+            {badgeValue !== undefined && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">
-                {item.badge}
+                {badgeValue}
               </span>
             )}
           </Link>

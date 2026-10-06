@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { NextResponse } from "next/server";
 import { applyChanges, isPlatformCollection, listRecords, resetCollection, type StoredRecord } from "@/lib/server/platformStore";
 import { requireSession } from "@/lib/server/currentUser";
@@ -23,14 +24,28 @@ function unknown(collection: string) {
   return NextResponse.json({ ok: false, error: `Unknown collection "${collection}"` }, { status: 404 });
 }
 
+/**
+ * JSON response, gzip-compressed when it is big and the browser accepts it — some collections
+ * (notifications, audit log) are several MB of JSON that compress to a small fraction.
+ */
+function json(body: unknown, req: Request) {
+  const text = JSON.stringify(body);
+  if (text.length < 2048 || !/\bgzip\b/.test(req.headers.get("accept-encoding") ?? "")) {
+    return new NextResponse(text, { headers: { "Content-Type": "application/json" } });
+  }
+  return new NextResponse(gzipSync(text, { level: 5 }), {
+    headers: { "Content-Type": "application/json", "Content-Encoding": "gzip", Vary: "Accept-Encoding" },
+  });
+}
+
 /** List every record of a Platform Admin collection, in display order. */
-export async function GET(_req: Request, { params }: { params: { collection: string } }) {
+export async function GET(req: Request, { params }: { params: { collection: string } }) {
   const { scope, error } = gate(params.collection);
   if (error) return error;
   const { collection } = params;
   if (!isPlatformCollection(collection)) return unknown(collection);
   try {
-    return NextResponse.json({ ok: true, records: listRecords(collection, scope) });
+    return json({ ok: true, records: listRecords(collection, scope) }, req);
   } catch (error) {
     console.error(`Failed to read platform collection ${collection}:`, error);
     return NextResponse.json({ ok: false, error: "Failed to read data" }, { status: 500 });

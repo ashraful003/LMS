@@ -1553,6 +1553,7 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
                             <button
                               type="button"
                               onClick={() => {
+                                setTickets((prev) => prev.map((x) => (x.id === t.id ? { ...x, assignee: "Support Tier 2", status: x.status === "Pending" ? "In Progress" : x.status } : x)));
                                 notify(`Assigned ticket ${t.id} to Support Tier 2.`, "info");
                                 setOpenTicketMenuId(null);
                               }}
@@ -2071,7 +2072,24 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
                         </span>
                         <button
                           type="button"
-                          onClick={() => notify(`Downloaded invoice ${inv.id}.pdf`)}
+                          onClick={async () => {
+                            const { jsPDF } = await import("jspdf");
+                            const doc = new jsPDF();
+                            doc.setFontSize(18);
+                            doc.text("Invoice", 20, 24);
+                            doc.setFontSize(11);
+                            [
+                              ["Invoice", inv.id],
+                              ["Date", inv.date],
+                              ["Billed to", org.name],
+                              ["Amount", inv.amount],
+                              ["Status", inv.status],
+                            ].forEach(([k, v], i) => doc.text(`${k}: ${v}`, 20, 40 + i * 8));
+                            doc.setFontSize(9);
+                            doc.text("Proshikhon - multi-tenant LMS subscription", 20, 90);
+                            doc.save(`${inv.id}.pdf`);
+                            notify(`Downloaded invoice ${inv.id}.pdf`);
+                          }}
                           className="rounded p-1 text-slate-400 hover:text-[#1a5cff]"
                           title="Download Invoice"
                         >

@@ -31,14 +31,39 @@ export function Header({
   notificationCount,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
+  const [storedCount, setStoredCount] = useState<number>(3);
   const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
-  // the signed-in user's profile (name, avatar, organization) comes from localStorage via the session;
-  // the page's `user.org` is only the subtitle fallback for accounts without an organization
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const raw = localStorage.getItem("proshikhon_notifications_data");
+        if (raw) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            setStoredCount(list.filter((n: any) => n.unread).length);
+            return;
+          }
+        }
+      } catch {}
+      setStoredCount(3);
+    };
+
+    sync();
+    window.addEventListener("proshikhon-notifications-updated", sync);
+    window.addEventListener("learner-notifications-changed", sync);
+    window.addEventListener("storage", sync);
+
+    return () => {
+      window.removeEventListener("proshikhon-notifications-updated", sync);
+      window.removeEventListener("learner-notifications-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   const currentUser = {
     name: user?.name ?? session.user.name,
     org: user?.org ?? session.user.tenant ?? roleLabels[session.role],
@@ -59,7 +84,6 @@ export function Header({
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
     };
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
@@ -74,7 +98,7 @@ export function Header({
     session.role === "platform_admin" ||
     badgeText?.includes("Platform") ||
     title?.includes("Platform");
-  const count = notificationCount ?? (isPlatform ? 5 : 3);
+  const count = notificationCount !== undefined ? notificationCount : storedCount;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 flex-none items-center gap-4 border-b border-slate-200/70 bg-white px-4 sm:px-7">
@@ -120,85 +144,18 @@ export function Header({
       </form>
 
       <div className="ml-auto flex flex-none items-center gap-2 sm:gap-3">
-        <div ref={notifRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setNotifOpen((v) => !v)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
-            aria-label="Notifications"
-          >
-            <Bell className="h-5 w-5" />
+        <Link
+          href="/notifications"
+          className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+          aria-label={`Notifications (${count} unread)`}
+        >
+          <Bell className="h-5 w-5" />
+          {count > 0 && (
             <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
               {count}
             </span>
-          </button>
-          {notifOpen && (
-            <div className="absolute right-0 top-full z-40 mt-2 w-80 rounded-xl border border-slate-100 bg-white p-3 shadow-popover">
-              <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="text-xs font-bold text-[#0f1b3d]">Platform Notifications ({count})</span>
-                <Link
-                  href={isPlatform ? "/platform-admin/settings/notifications" : "/notifications"}
-                  onClick={() => setNotifOpen(false)}
-                  className="text-xs font-semibold text-[#1a5cff] hover:underline"
-                >
-                  View all
-                </Link>
-              </div>
-              <ul className="space-y-2 text-xs">
-                <li>
-                  <Link
-                    href="/platform-admin/seats"
-                    onClick={() => setNotifOpen(false)}
-                    className="block rounded-lg p-2 hover:bg-slate-50"
-                  >
-                    <p className="font-semibold text-[#0f1b3d]">License Request: GlobalTech (+500 seats)</p>
-                    <p className="text-slate-500">GlobalTech · Urgent · 2h ago</p>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/platform-admin/seats"
-                    onClick={() => setNotifOpen(false)}
-                    className="block rounded-lg p-2 hover:bg-slate-50"
-                  >
-                    <p className="font-semibold text-[#0f1b3d]">Plan Expiration: Acme Corp (45 days)</p>
-                    <p className="text-slate-500">Acme Corp · Renewal upcoming · 5h ago</p>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/platform-admin/support"
-                    onClick={() => setNotifOpen(false)}
-                    className="block rounded-lg p-2 hover:bg-slate-50"
-                  >
-                    <p className="font-semibold text-[#0f1b3d]">Video not processing (#SUP-1042)</p>
-                    <p className="text-slate-500">BrightLearn · High severity · 6h ago</p>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/platform-admin/support"
-                    onClick={() => setNotifOpen(false)}
-                    className="block rounded-lg p-2 hover:bg-slate-50"
-                  >
-                    <p className="font-semibold text-[#0f1b3d]">SSO configuration help (#SUP-1041)</p>
-                    <p className="text-slate-500">GlobalTech · Medium severity · 1d ago</p>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/platform-admin/seats"
-                    onClick={() => setNotifOpen(false)}
-                    className="block rounded-lg p-2 hover:bg-slate-50"
-                  >
-                    <p className="font-semibold text-[#0f1b3d]">Add more seats (#SUP-1040)</p>
-                    <p className="text-slate-500">Acme Corp · Low severity · 2d ago</p>
-                  </Link>
-                </li>
-              </ul>
-            </div>
           )}
-        </div>
+        </Link>
 
         <Link
           href="/help"

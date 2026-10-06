@@ -1092,6 +1092,12 @@ interface BrandStats {
   assetStatus: { label: string; used: number; total: number; percent: number }[];
 }
 
+const BRAND_REVIEWS = [
+  { org: "InnovateSoft", action: "Custom domain CNAME verification", domain: "learn.innovatesoft.com" },
+  { org: "EduNext", action: "Updated graduation certificate template", domain: "edunext.proshikhon.com" },
+  { org: "Apex Manufacturing", action: "Re-branding brand palette submission", domain: "apexmfg.proshikhon.com" },
+];
+
 export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBrandingScreenProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1301,6 +1307,7 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [brandedTenantsModalOpen, setBrandedTenantsModalOpen] = useState(false);
   const [pendingReviewsModalOpen, setPendingReviewsModalOpen] = useState(false);
+  const [reviewDecisions, setReviewDecisions] = useState<Record<string, "Approved" | "Changes requested">>({});
   const [defaultThemesModalOpen, setDefaultThemesModalOpen] = useState(false);
   const [customDomainsModalOpen, setCustomDomainsModalOpen] = useState(false);
 
@@ -2835,13 +2842,13 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
                           Welcome back,<br />Sarah!
                         </h4>
                         <p className="mt-0.5 text-[8px] text-slate-400 font-medium">Continue your learning journey</p>
-                        <button
-                          type="button"
+                        {/* part of the preview picture, not a control */}
+                        <span
                           className="mt-1.5 inline-flex items-center rounded px-2 py-0.5 text-[8px] font-bold text-white shadow-2xs whitespace-nowrap"
                           style={{ backgroundColor: primaryColor || "#1a5cff" }}
                         >
                           Continue Learning
-                        </button>
+                        </span>
                       </div>
                       <div className="relative h-15 w-24 sm:h-16 sm:w-28 flex-none overflow-hidden rounded-lg shadow-2xs">
                         <img
@@ -2946,13 +2953,13 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
                   <div className="rounded-xl border border-slate-100 bg-white p-2.5 shadow-2xs">
                     <p className="text-xs font-bold text-[#0f1b3d]">Welcome back, Sarah!</p>
                     <p className="text-[9px] text-slate-400">Continue your learning journey</p>
-                    <button
-                      type="button"
-                      className="mt-2 w-full rounded-md py-1 text-[9px] font-bold text-white shadow-2xs text-center"
+                    {/* part of the preview picture, not a control */}
+                    <span
+                      className="mt-2 block w-full rounded-md py-1 text-[9px] font-bold text-white shadow-2xs text-center"
                       style={{ backgroundColor: primaryColor || "#1a5cff" }}
                     >
                       Continue Learning
-                    </button>
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-1.5">
@@ -3777,39 +3784,52 @@ export function PlatformTenantBrandingScreen({ initialOrgId }: PlatformTenantBra
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Clock className="h-5 w-5 text-amber-600" />
-                <h3 className="text-base font-bold text-[#0f1b3d]">Pending Brand Reviews (3)</h3>
+                <h3 className="text-base font-bold text-[#0f1b3d]">Pending Brand Reviews ({BRAND_REVIEWS.filter((r) => !reviewDecisions[r.org]).length})</h3>
               </div>
               <button type="button" onClick={() => setPendingReviewsModalOpen(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="mt-4 space-y-3 text-xs">
-              {[
-                { org: "InnovateSoft", action: "Custom domain CNAME verification", domain: "learn.innovatesoft.com" },
-                { org: "EduNext", action: "Updated graduation certificate template", domain: "edunext.proshikhon.com" },
-                { org: "Apex Manufacturing", action: "Re-branding brand palette submission", domain: "apexmfg.proshikhon.com" },
-              ].map((item) => (
+              {BRAND_REVIEWS.map((item) => (
                 <div key={item.org} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between">
                   <div>
                     <p className="font-bold text-[#0f1b3d]">{item.org}</p>
                     <p className="text-[11px] text-slate-500">{item.action} ({item.domain})</p>
                   </div>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => showToast(`Approved brand review for ${item.org}!`)}
-                      className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                  {reviewDecisions[item.org] ? (
+                    <span
+                      className={cn(
+                        "rounded px-2 py-1 text-[11px] font-bold",
+                        reviewDecisions[item.org] === "Approved" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
+                      )}
                     >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => showToast(`Requested changes from ${item.org}`)}
-                      className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      Review
-                    </button>
-                  </div>
+                      {reviewDecisions[item.org]}
+                    </span>
+                  ) : (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewDecisions((d) => ({ ...d, [item.org]: "Approved" }));
+                          showToast(`Approved brand review for ${item.org}!`);
+                        }}
+                        className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewDecisions((d) => ({ ...d, [item.org]: "Changes requested" }));
+                          showToast(`Requested changes from ${item.org}`);
+                        }}
+                        className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Review
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

@@ -51,5 +51,6 @@ export const trainerNav: NavItem[] = [
   { label: "Performance", href: "/studio/performance", icon: BarChart3 },
   { label: "Certificates", href: "/studio/certificates", icon: Award },
   { label: "Messages", href: "/studio/messages", icon: Mail },
+  { label: "Notifications", href: "/notifications", icon: Bell, badge: 3 },
   { label: "Settings", href: "/account-settings", icon: Settings },
 ];

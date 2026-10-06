@@ -1,17 +1,42 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useSession } from "@/components/providers/SessionProvider";
+import { collectionMemory as memory, type StoredRecord } from "@/lib/platformCache";
 
 // Client side of the Platform Admin store (/api/platform/store/[collection]).
 // `usePlatformCollection` behaves like `useState<T[]>` — screens update the
 // array as usual — and every change is diffed and saved to the local server.
+//
+// Loaded collections are kept in memory for the session (per signed-in account), so going back to
+// a screen shows its data at once while a fresh copy loads in the background; requests for the same
+// collection that are already on their way are shared instead of being sent again.
 
 export type LoadStatus = "loading" | "ready" | "error";
 
 interface Synced<T> {
   ref: T;
-  json: string;
+  /** JSON of `ref`, worked out only when it's needed to compare a change */
+  json?: string;
   sort: number;
+}
+
+const inFlight = new Map<string, Promise<StoredRecord<unknown>[]>>();
+
+function fetchRecords<T>(key: string, collection: string): Promise<StoredRecord<T>[]> {
+  let request = inFlight.get(key);
+  if (!request) {
+    request = fetch(`/api/platform/store/${encodeURIComponent(collection)}`, { cache: "no-store" })
+      .then((res) => res.json() as Promise<{ ok: boolean; records?: StoredRecord<unknown>[] }>)
+      .then((json) => {
+        if (!json.ok || !json.records) throw new Error("load failed");
+        memory.set(key, json.records);
+        return json.records;
+      })
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, request);
+  }
+  return request as Promise<StoredRecord<T>[]>;
 }
 
 const idOf = (item: unknown, index: number) => {
@@ -19,32 +44,68 @@ const idOf = (item: unknown, index: number) => {
   return id === undefined || id === null ? `idx-${index}` : String(id);
 };
 
+const toSynced = <T,>(records: StoredRecord<T>[]) => new Map(records.map((r) => [r.id, { ref: r.data, sort: r.sort } as Synced<T>]));
+
 const SORT_STEP = 1000;
 
 export function usePlatformCollection<T>(collection: string): [T[], Dispatch<SetStateAction<T[]>>, LoadStatus, () => Promise<void>] {
-  const [items, setItems] = useState<T[]>([]);
-  const [status, setStatus] = useState<LoadStatus>("loading");
-  const synced = useRef(new Map<string, Synced<T>>());
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const { user, isSignedIn } = useSession();
+  // until the session is restored the provider only has a placeholder account: don't load under it
+  const key = isSignedIn ? `${user.email.toLowerCase()}|${collection}` : "";
+  const cached = key ? (memory.get(key) as StoredRecord<T>[] | undefined) : undefined;
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const res = await fetch(`/api/platform/store/${encodeURIComponent(collection)}`, { cache: "no-store" });
-      const json = (await res.json()) as { ok: boolean; records?: { id: string; sort: number; data: T }[] };
-      if (!json.ok || !json.records) throw new Error("load failed");
-      const map = new Map<string, Synced<T>>();
-      const list = json.records.map((r) => {
-        map.set(r.id, { ref: r.data, json: JSON.stringify(r.data), sort: r.sort });
-        return r.data;
-      });
-      synced.current = map;
-      setItems(list);
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, [collection]);
+  const [items, setItems] = useState<T[]>(() => (cached ? cached.map((r) => r.data) : []));
+  const [status, setStatus] = useState<LoadStatus>(cached ? "ready" : "loading");
+  const synced = useRef(cached ? toSynced(cached) : new Map<string, Synced<T>>());
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  // the list as last received from the server; anything else means the screen has made local edits
+  const baseline = useRef<T[] | null>(cached ? items : null);
+  // which account|collection the data on screen belongs to (null while nothing is loaded)
+  const loadedKey = useRef<string | null>(cached ? key : null);
+  const currentKey = useRef(key);
+  currentKey.current = key;
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const apply = useCallback((forKey: string, records: StoredRecord<T>[]) => {
+    const list = records.map((r) => r.data);
+    synced.current = toSynced(records);
+    baseline.current = list;
+    loadedKey.current = forKey;
+    setItems(list);
+    setStatus("ready");
+  }, []);
+
+  const load = useCallback(
+    async (force = false) => {
+      if (!key) return;
+      const known = memory.get(key) as StoredRecord<T>[] | undefined;
+      if (loadedKey.current !== key) {
+        if (known && !force) {
+          // show what we already have for this account, then refresh quietly
+          apply(key, known);
+        } else {
+          // another account's (or no) data is on screen: clear it before loading
+          loadedKey.current = null;
+          baseline.current = null;
+          synced.current = new Map();
+          setItems([]);
+          setStatus("loading");
+        }
+      } else if (force) {
+        setStatus("loading");
+      }
+      try {
+        const fresh = await fetchRecords<T>(key, collection);
+        if (currentKey.current !== key) return; // the account changed while loading
+        // never overwrite changes the screen made while the refresh was on its way
+        if (force || loadedKey.current !== key || itemsRef.current === baseline.current) apply(key, fresh);
+      } catch {
+        if (currentKey.current === key && (loadedKey.current !== key || force)) setStatus("error");
+      }
+    },
+    [key, collection, apply],
+  );
 
   useEffect(() => {
     void load();
@@ -52,7 +113,8 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
 
   // Push every change to the server once React has committed it.
   useEffect(() => {
-    if (status !== "ready") return;
+    // only save data that belongs to the account and collection it was loaded for
+    if (status !== "ready" || loadedKey.current !== key) return;
     const prev = synced.current;
     const next = new Map<string, Synced<T>>();
     const upserts: { id: string; sort: number; data: T }[] = [];
@@ -80,15 +142,20 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
         known[i] = sort;
       }
       if (old && old.ref === item) {
-        next.set(id, old);
+        next.set(id, old.sort === sort ? old : { ...old, sort });
         continue;
       }
       const json = JSON.stringify(item);
       next.set(id, { ref: item, json, sort });
-      if (!old || old.json !== json) upserts.push({ id, sort, data: item });
+      if (!old || (old.json ?? JSON.stringify(old.ref)) !== json) upserts.push({ id, sort, data: item });
     }
     const deletes = Array.from(prev.keys()).filter((id) => !next.has(id));
     synced.current = next;
+    // keep the in-memory copy in step, so coming back to this screen shows the latest data
+    memory.set(
+      key,
+      items.map((item, i) => ({ id: ids[i], sort: next.get(ids[i])!.sort, data: item })),
+    );
     if (!upserts.length && !deletes.length) return;
 
     queue.current = queue.current
@@ -100,13 +167,14 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
         }),
       )
       .catch((err) => console.error(`Could not save ${collection}:`, err));
-  }, [items, status, collection]);
+  }, [items, status, collection, key]);
 
   const reset = useCallback(async () => {
     await queue.current;
     await fetch(`/api/platform/store/${encodeURIComponent(collection)}`, { method: "DELETE" });
-    await load();
-  }, [collection, load]);
+    memory.delete(key);
+    await load(true);
+  }, [collection, key, load]);
 
   return [items, setItems, status, reset];
 }

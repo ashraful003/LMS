@@ -73,6 +73,8 @@ export interface RenewalAlert {
   detail: string;
   urgency: RenewalUrgency;
   date: string;
+  /** day the last renewal reminder went out (e.g. "Oct 05, 2026") */
+  lastReminder?: string;
 }
 
 export const renewalAlerts: RenewalAlert[] = [

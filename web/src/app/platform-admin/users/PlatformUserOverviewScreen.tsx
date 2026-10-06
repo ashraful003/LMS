@@ -26,6 +26,7 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHero } from "@/components/layout/PageHero";
 import { cn } from "@/lib/utils";
+import { requestPasswordReset } from "@/lib/accounts";
 import { combineStatus, usePlatformCollection } from "@/lib/usePlatformCollection";
 import { PlatformDataState } from "@/components/platform-admin/PlatformDataState";
 import { CreateLoginModal, LoginCreatedModal, type LoginDone } from "@/components/org-admin/CreateLoginModal";
@@ -650,9 +651,15 @@ export function PlatformUserOverviewScreen() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    showToast(`Password reset link sent to ${user.email}`, "info");
+                                  onClick={async () => {
                                     setOpenActionRowId(null);
+                                    try {
+                                      // the same one-time reset link as "Forgot password" (only sent if the account exists)
+                                      await requestPasswordReset(user.email);
+                                      showToast(`Password reset link sent to ${user.email}`, "info");
+                                    } catch {
+                                      showToast(`Couldn't send a reset link to ${user.email}`, "warning");
+                                    }
                                   }}
                                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50 font-medium"
                                 >

@@ -24,6 +24,7 @@ import {
   Armchair,
   Settings,
   Library,
+  Bell,
 } from "lucide-react";
 
 export interface NavItem {
@@ -58,6 +59,7 @@ export const primaryNav: NavItem[] = [
   { label: "Seats", href: "/seats", icon: Armchair },
   { label: "Announcements", href: "/announcements", icon: Megaphone },
   { label: "Roles & Access", href: "/roles-access", icon: Lock },
+  { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -73,6 +75,7 @@ export const standardOrgNav: NavItem[] = [
   { label: "Certificates", href: "/certificates", icon: Award },
   { label: "Reports", href: "/reports", icon: BarChart3 },
   { label: "Announcements", href: "/announcements", icon: Megaphone },
+  { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -92,5 +95,6 @@ export const enrollmentsNav: NavItem[] = [
   { label: "Enrollments", href: "/enrollments", icon: UserPlus2 },
   { label: "Reports", href: "/reports", icon: BarChart3 },
   { label: "Announcements", href: "/announcements", icon: Megaphone },
+  { label: "Notifications", href: "/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

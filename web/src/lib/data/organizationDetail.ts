@@ -64,6 +64,7 @@ export interface SupportTicket {
   category: string;
   status: TicketStatus;
   created: string;
+  assignee?: string;
 }
 
 export interface OrganizationDetail {

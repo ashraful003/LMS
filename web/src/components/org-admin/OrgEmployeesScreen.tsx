@@ -272,6 +272,12 @@ export function OrgEmployeesScreen() {
     return emp;
   }
 
+  // resending moves the invitation to "just now" (it stays pending until accepted)
+  function resendInvitation(inv: OrgInvitation) {
+    setInvitations((prev) => prev.map((i) => (i.id === inv.id ? { ...i, kind: "Invitation sent", at: ORG_NOW + 1 } : i)));
+    notify(`Invitation resent to ${inv.email}.`);
+  }
+
   function approveInvitation(inv: OrgInvitation) {
     setInvitations((prev) => prev.map((i) => (i.id === inv.id ? { ...i, status: "Approved", kind: "Account activated" } : i)));
     const emp = employees.find((e) => e.email === inv.email);
@@ -696,7 +702,7 @@ export function OrgEmployeesScreen() {
                 <span className="text-[11px] text-slate-500">{ago(inv.at)}</span>
                 {inv.status === "Pending" ? (
                   <>
-                    <Small onClick={() => notify(`Invitation resent to ${inv.email}.`)} icon={<Mail className="h-3.5 w-3.5" />}>Resend</Small>
+                    <Small onClick={() => resendInvitation(inv)} icon={<Mail className="h-3.5 w-3.5" />}>Resend</Small>
                     <Small onClick={() => approveInvitation(inv)} icon={<UserCheck className="h-3.5 w-3.5" />}>Mark accepted</Small>
                   </>
                 ) : (

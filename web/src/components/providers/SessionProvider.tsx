@@ -21,6 +21,7 @@ import {
 import type { UserProfile } from "@/lib/profile";
 import { fetchSessionUser, signOutOnServer } from "@/lib/accounts";
 import { clearAccountInformation, purgeLegacyStorage } from "@/lib/clientStorage";
+import { clearCollectionMemory } from "@/lib/platformCache";
 
 interface SessionContextValue {
   role: Role;
@@ -217,6 +218,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const email = readAccount()?.email;
     void signOutOnServer();
     clearAccountInformation(email);
+    clearCollectionMemory();
     setSignedInRole(null);
     setAccount(null);
     setStoredAvatar(undefined);

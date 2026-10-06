@@ -44,30 +44,32 @@ function useLearnerMessagesUnread(enabled: boolean) {
   return count;
 }
 
-function useLearnerUnreadCount(enabled: boolean) {
-  const [count, setCount] = useState<number | null>(null);
+function useAppNotificationsCount() {
+  const [count, setCount] = useState<number>(3);
   useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    const load = () =>
-      fetch("/api/learner/notifications", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          if (!cancelled && json) setCount(json.unread);
-        })
-        .catch(() => undefined);
-    void load();
-    const onChange = (e: Event) => {
-      const detail = (e as CustomEvent<number>).detail;
-      if (typeof detail === "number") setCount(detail);
-      else void load();
+    const sync = () => {
+      try {
+        const raw = localStorage.getItem("proshikhon_notifications_data");
+        if (raw) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            setCount(list.filter((n: any) => n.unread).length);
+            return;
+          }
+        }
+      } catch {}
+      setCount(3);
     };
-    window.addEventListener(LEARNER_NOTIFICATIONS_EVENT, onChange);
+    sync();
+    window.addEventListener("proshikhon-notifications-updated", sync);
+    window.addEventListener("learner-notifications-changed", sync);
+    window.addEventListener("storage", sync);
     return () => {
-      cancelled = true;
-      window.removeEventListener(LEARNER_NOTIFICATIONS_EVENT, onChange);
+      window.removeEventListener("proshikhon-notifications-updated", sync);
+      window.removeEventListener("learner-notifications-changed", sync);
+      window.removeEventListener("storage", sync);
     };
-  }, [enabled]);
+  }, []);
   return count;
 }
 
@@ -98,17 +100,22 @@ function useTrainerBadges(enabled: boolean) {
 
 export function SharedShell({ children }: { children: ReactNode }) {
   const { role, user, isSignedIn } = useSession();
-  const unread = useLearnerUnreadCount(role === "learner" && isSignedIn);
+  const appNotifCount = useAppNotificationsCount();
   const unreadMessages = useLearnerMessagesUnread(role === "learner" && isSignedIn);
   const trainerBadges = useTrainerBadges(role === "trainer" && isSignedIn);
   const nav = useMemo(() => {
-    if (role !== "learner") return trainerNav.map((item) => (item.href === "/studio/messages" && trainerBadges?.messages ? { ...item, badge: trainerBadges.messages } : item));
+    if (role !== "learner")
+      return trainerNav.map((item) => {
+        if (item.href === "/studio/messages" && trainerBadges?.messages) return { ...item, badge: trainerBadges.messages };
+        if (item.href === "/notifications") return { ...item, badge: appNotifCount > 0 ? appNotifCount : undefined };
+        return item;
+      });
     return learnerNav.map((item) => {
-      if (item.href === "/notifications" && unread !== null) return { ...item, badge: unread > 0 ? unread : undefined };
+      if (item.href === "/notifications") return { ...item, badge: appNotifCount > 0 ? appNotifCount : undefined };
       if (item.href === "/learn/messages" && unreadMessages !== null) return { ...item, badge: unreadMessages > 0 ? unreadMessages : undefined };
       return item;
     });
-  }, [role, unread, unreadMessages, trainerBadges]);
+  }, [role, appNotifCount, unreadMessages, trainerBadges]);
 
   if (role === "learner" || role === "trainer") {
     return (
@@ -118,8 +125,8 @@ export function SharedShell({ children }: { children: ReactNode }) {
         userAvatar={user.avatarUrl}
         roleLabel={role === "trainer" ? "Instructor" : roleLabels[role]}
         searchPlaceholder={searchPlaceholderByRole[role]}
-        notificationCount={role === "learner" ? (unread ?? undefined) : trainerBadges ? trainerBadges.notifications : 0}
-        notificationsHref={role === "trainer" ? "/studio/notifications" : "/notifications"}
+        notificationCount={appNotifCount}
+        notificationsHref="/notifications"
         searchAction={role === "trainer" ? "/studio/search" : "/search"}
         wide={role === "trainer"}
       >
@@ -136,6 +143,7 @@ export function SharedShell({ children }: { children: ReactNode }) {
       searchPlaceholder={searchPlaceholderByRole[role]}
       sidebarFooter={["People Learn. Organizations Grow.", "Learn · Grow · Perform"]}
       user={{ name: user.name, org: roleLabels[role], avatarUrl: user.avatarUrl }}
+      notificationCount={appNotifCount}
     >
       {children}
     </AppShell>

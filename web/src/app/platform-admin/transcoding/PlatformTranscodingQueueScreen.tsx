@@ -1068,7 +1068,28 @@ export function PlatformTranscodingQueueScreen() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    showToast(`Downloading transcoded output for ${job.fileName}`, "success");
+                                    // the media itself lives on the delivery CDN; this downloads the job's output manifest
+                                    const manifest = {
+                                      jobId: job.id,
+                                      source: job.fileName,
+                                      organization: job.organization,
+                                      mediaType: job.mediaType,
+                                      codec: job.codec ?? null,
+                                      duration: job.duration ?? null,
+                                      sourceSize: job.fileSize ?? null,
+                                      renditions: ["1080p", "720p", "480p", "360p"].filter((r) => parseInt(r) <= (parseInt(job.resolution) || 1080)),
+                                      node: job.nodeAssigned ?? null,
+                                      completed: job.estCompletion,
+                                      exportedAt: new Date().toISOString(),
+                                    };
+                                    const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+                                    const url = URL.createObjectURL(blob);
+                                    const a = document.createElement("a");
+                                    a.href = url;
+                                    a.download = `${job.fileName.replace(/\.[^.]+$/, "")}-transcode-output.json`;
+                                    a.click();
+                                    URL.revokeObjectURL(url);
+                                    showToast(`Downloaded transcoded output manifest for ${job.fileName}`, "success");
                                     setActiveJobMenuId(null);
                                   }}
                                   className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"

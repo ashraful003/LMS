@@ -11,6 +11,7 @@ import {
   FileText,
   Receipt,
   Settings,
+  Bell,
 } from "lucide-react";
 import type { NavItem } from "./nav";
 
@@ -27,5 +28,6 @@ export const platformNav: NavItem[] = [
   { label: "Support Sessions", href: "/platform-admin/support", icon: Headset },
   { label: "Audit Logs", href: "/platform-admin/audit-logs", icon: FileText },
   { label: "Billing & Revenue", href: "/platform-admin/billing", icon: Receipt },
-  { label: "Settings", href: "/platform-admin/settings", icon: Settings },
+  { label: "Notifications", href: "/notifications", icon: Bell, badge: 3 },
+  { label: "Settings", href: "/platform-admin/settings", icon: Settings, exact: true },
 ];
