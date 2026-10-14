@@ -1,4 +1,4 @@
-export type LessonKind = "video" | "audio" | "reading" | "quiz";
+export type LessonKind = "video" | "audio" | "reading" | "quiz" | "assignment";
 export type ResourceFormat = "PDF" | "ZIP" | "PY" | "DOCX" | "LINK";
 export type CoverArt = "python" | "webdev" | "database" | "uiux" | "ai" | "gears" | "dsa" | "webdesign" | "aiintro" | "project" | "green";
 export type ModuleArt = "flow" | "code" | "braces" | "js" | "project" | "doc" | "data" | "stack" | "chart" | "rocket";
@@ -33,6 +33,15 @@ export interface Lesson {
   codeArt?: string[];
   tagline?: string;
   quiz?: Quiz;
+  media?: {
+    fileId?: string;
+    fileName?: string;
+    durationSec?: number;
+    format?: string;
+    sizeBytes?: number;
+    resolution?: string;
+  };
+  videoUrl?: string;
 }
 
 export interface QuizQuestion {
@@ -119,6 +128,14 @@ export interface Course {
   reviewsCount: number;
   instructor: Instructor;
   cover: CoverArt;
+  thumbnailFileId?: string;
+  imageUrl?: string;
+  promoVideo?: {
+    name: string;
+    size?: number;
+    fileId?: string;
+    url?: string;
+  };
   about: string;
   learn: string[];
   requirements: string[];
@@ -950,8 +967,46 @@ export const recommendedCourses: (Course & { recommendedLevel: string; recommend
 export const enrolledCourseIds = baseCourses.map((c) => c.id);
 export const allCourses: Course[] = [...baseCourses, ...recommendedCourses];
 
+const dynamicCourses = new Map<string, Course>();
+
+export function registerDynamicCourses(courses: Course[]) {
+  if (!Array.isArray(courses)) return;
+  let changed = false;
+  for (const c of courses) {
+    if (c && c.id) {
+      dynamicCourses.set(c.id, c);
+      changed = true;
+    }
+  }
+  if (changed && typeof window !== "undefined") {
+    try {
+      const arr = Array.from(dynamicCourses.values());
+      localStorage.setItem("learner_dynamic_courses", JSON.stringify(arr));
+    } catch {}
+  }
+}
+
+if (typeof window !== "undefined") {
+  try {
+    const raw = localStorage.getItem("learner_dynamic_courses");
+    if (raw) {
+      const arr = JSON.parse(raw) as Course[];
+      if (Array.isArray(arr)) {
+        // Purge any dummy courses from localStorage
+        const cleanArr = arr.filter((c) => c && c.id && !c.id.startsWith("crs-"));
+        if (cleanArr.length !== arr.length) {
+          localStorage.setItem("learner_dynamic_courses", JSON.stringify(cleanArr));
+        }
+        for (const c of cleanArr) {
+          if (c && c.id) dynamicCourses.set(c.id, c);
+        }
+      }
+    }
+  } catch {}
+}
+
 export function getCourse(courseId: string): Course | undefined {
-  return allCourses.find((c) => c.id === courseId);
+  return dynamicCourses.get(courseId) ?? allCourses.find((c) => c.id === courseId);
 }
 
 export function getModule(course: Course, moduleId: string): Module | undefined {
@@ -984,14 +1039,22 @@ export function findResource(resourceId: string): { resource: Resource; course: 
 
 export function findQuiz(course: Course, quizId: string): { mod: Module; quiz: Quiz; lesson?: Lesson } | null {
   for (const mod of course.modules) {
-    if (mod.quiz?.id === quizId) return { mod, quiz: mod.quiz };
-    for (const l of mod.lessons) if (l.quiz?.id === quizId) return { mod, quiz: l.quiz, lesson: l };
+    if (mod.quiz && (mod.quiz.id === quizId || mod.id === quizId || `${mod.id}-quiz` === quizId)) return { mod, quiz: mod.quiz };
+    for (const l of mod.lessons) {
+      if (l.quiz && (l.quiz.id === quizId || l.id === quizId || `${l.id}-quiz` === quizId)) return { mod, quiz: l.quiz, lesson: l };
+    }
   }
   return null;
 }
 
 export function findAssignment(course: Course, assignmentId: string): { mod: Module; assignment: Assignment } | null {
-  for (const mod of course.modules) if (mod.assignment?.id === assignmentId) return { mod, assignment: mod.assignment };
+  for (const mod of course.modules) {
+    if (mod.assignment && (mod.assignment.id === assignmentId || mod.id === assignmentId)) return { mod, assignment: mod.assignment };
+  }
+  // Fallback: if course has an assignment on any module, return the first matching one
+  for (const mod of course.modules) {
+    if (mod.assignment) return { mod, assignment: mod.assignment };
+  }
   return null;
 }
 

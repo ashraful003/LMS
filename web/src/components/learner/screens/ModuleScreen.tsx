@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BarChart3, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Clock, Download, FileText, Lightbulb, ListChecks, Lock, MessageSquareText, Play, Target } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
-import { getCourse, getModule, learnerHref, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
+import { getCourse, getModule, learnerHref, registerDynamicCourses, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
 import { seedDiscussion } from "@/lib/learner/content";
 import {
   bestAttempt,
@@ -24,9 +24,14 @@ import { ModuleBanner, ModuleTile } from "../art";
 import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, NAVY, NeedHelp, Pill, ResourceRow } from "../kit";
 import { Thread } from "../thread";
 
-export function ModuleScreen({ courseId, moduleId, snap }: { courseId: string; moduleId: string; snap: LearnerSnapshot }) {
-  const course = getCourse(courseId)!;
-  const mod = getModule(course, moduleId)!;
+export function ModuleScreen({ courseId, moduleId, snap, initialCourse }: { courseId: string; moduleId: string; snap: LearnerSnapshot; initialCourse?: Course }) {
+  useEffect(() => {
+    if (initialCourse) {
+      registerDynamicCourses([initialCourse]);
+    }
+  }, [initialCourse]);
+  const course = initialCourse ?? getCourse(courseId)!;
+  const mod = (course && getModule(course, moduleId)) ?? course?.modules?.[0]!;
   return course.moduleLayout === "tabs" ? <ModuleTabsLayout course={course} mod={mod} snap={snap} /> : <ModuleDetailedLayout course={course} mod={mod} snap={snap} />;
 }
 
@@ -320,6 +325,12 @@ function LessonIcon({ lesson, state }: { lesson: Lesson; state: LessonState }) {
         <PadlockGlyph className="h-6 w-6" />
       </span>
     );
+  if (lesson.kind === "assignment")
+    return (
+      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-[#fdeeee] text-[#dc2626]">
+        <FileText className="h-6 w-6 fill-current text-[#dc2626] [&>path]:stroke-white" />
+      </span>
+    );
   if (lesson.kind === "reading" || lesson.kind === "quiz")
     return (
       <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-[#ece7fb] text-[#7c3aed]">
@@ -334,7 +345,7 @@ function LessonIcon({ lesson, state }: { lesson: Lesson; state: LessonState }) {
 }
 
 function LessonRow({ course, mod, lesson, index, state }: { course: Course; mod: Module; lesson: Lesson; index: number; state: LessonState }) {
-  const href = learnerHref.lesson(course.id, mod.id, lesson.id);
+  const href = lesson.kind === "assignment" ? learnerHref.assignment(course.id, mod.id) : learnerHref.lesson(course.id, mod.id, lesson.id);
   const inner = (
     <>
       <span className="w-6 text-center text-[16px] text-[#1f2f5c]">{index}</span>

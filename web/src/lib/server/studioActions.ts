@@ -1,6 +1,7 @@
 import "server-only";
 import { getItem, loadKind, logActivity, putItem, removeItem } from "./studioRepository";
-import { LINKED_TRAINER, onCertificateIssued, onGraded, onReviewReply, onTrainerMessage } from "./bridge";
+import { LINKED_TRAINER, onCertificateIssued, onExamGraded, onGraded, onReviewReply, onTrainerMessage } from "./bridge";
+import { notifyCourseEnrolledLearners } from "./notificationsRepository";
 import type {
   ContentStatus,
   CourseStatus,
@@ -63,10 +64,129 @@ function findLesson(m: StudioModule, id: unknown) {
   if (!l) throw new ActionError("Lesson not found.", 404);
   return l;
 }
+import { getDb } from "./db";
+
+export function syncStudioCourseToDb(email: string, c: StudioCourse) {
+  try {
+    const db = getDb();
+    const trainerRow = db.prepare("SELECT full_name, tenant FROM users WHERE email = ?").get(email) as { full_name: string; tenant: string } | undefined;
+    const instructorName = trainerRow?.full_name || "Ahmad Rahman";
+    const tenant = trainerRow?.tenant || "Acme Corp";
+
+    const mappedModules = c.modules.map((m, mIdx) => ({
+      id: m.id,
+      number: mIdx + 1,
+      title: m.title,
+      subtitle: m.description || "",
+      type: "Module",
+      level: c.level,
+      estimatedHours: Math.max(1, Math.round((m.durationMin || 60) / 60)),
+      targetDate: "Flexible",
+      objectives: m.outcomes || [],
+      proTip: "Review the practice exercises to reinforce your learning.",
+      art: "code" as const,
+      artLines: ["// Module overview", "// Step by step learning"],
+      lessons: m.lessons.map((l, lIdx) => ({
+        id: l.id,
+        number: `${mIdx + 1}.${lIdx + 1}`,
+        title: l.title,
+        subtitle: l.description || "",
+        kind: (l.type.toLowerCase() === "quiz" ? "quiz" : l.type.toLowerCase() === "reading" ? "reading" : l.type.toLowerCase() === "audio" ? "audio" : l.type.toLowerCase() === "assignment" ? "assignment" : "video") as "video" | "audio" | "reading" | "quiz" | "assignment",
+        minutes: l.durationMin || 10,
+        durationLabel: `${l.durationMin || 10} min`,
+        about: l.description || "",
+        objectives: l.objectives || [],
+        topics: l.tags || [],
+        resources: (l.resources || []).map((r) => ({ id: r.id, name: r.name, format: (r.kind === "PDF" ? "PDF" : "DOCX") as "PDF" | "DOCX" })),
+        article: l.content ? [{ type: "p" as const, text: l.content }] : undefined,
+        media: l.media ? {
+          fileId: l.media.fileId,
+          fileName: l.media.fileName,
+          durationSec: l.media.durationSec,
+          format: l.media.format,
+          sizeBytes: l.media.sizeBytes,
+          resolution: l.media.resolution,
+        } : undefined,
+        videoUrl: l.media?.fileId ? `/api/trainer/files/${encodeURIComponent(l.media.fileId)}?inline=1` : undefined,
+      })),
+      resources: (m.resources || []).map((r) => ({ id: r.id, name: r.name, format: (r.kind === "PDF" ? "PDF" : "DOCX") as "PDF" | "DOCX" })),
+      learned: m.outcomes || [],
+    }));
+
+    const validCovers = ["python", "webdev", "database", "uiux", "ai", "gears", "dsa", "webdesign", "aiintro", "project", "green"];
+    const cover = validCovers.includes(c.cover) ? c.cover : (c.category?.toLowerCase().includes("python") ? "python" : c.category?.toLowerCase().includes("ai") ? "ai" : "webdev");
+    const hours = Math.max(1, Math.round((c.estimatedMin || 60) / 60));
+
+    db.prepare(`
+      INSERT INTO courses
+      (id, title, subtitle, summary, category, level, duration_label, hours, enrolled_learners, rating, reviews_count, instructor_email, instructor_name, tenant, cover, about, learn, requirements, modules, resources, recommended, status, thumbnail_file_id, promo_video, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        subtitle = excluded.subtitle,
+        summary = excluded.summary,
+        category = excluded.category,
+        level = excluded.level,
+        duration_label = excluded.duration_label,
+        hours = excluded.hours,
+        instructor_email = excluded.instructor_email,
+        instructor_name = excluded.instructor_name,
+        tenant = excluded.tenant,
+        cover = excluded.cover,
+        about = excluded.about,
+        learn = excluded.learn,
+        requirements = excluded.requirements,
+        modules = excluded.modules,
+        resources = excluded.resources,
+        status = excluded.status,
+        thumbnail_file_id = excluded.thumbnail_file_id,
+        promo_video = excluded.promo_video,
+        updated_at = datetime('now')
+    `).run(
+      c.id,
+      c.title,
+      c.subtitle || c.description.slice(0, 100) || "",
+      c.description || c.subtitle || "",
+      c.category || "General",
+      c.level || "Beginner",
+      `${hours} Hours`,
+      hours,
+      c.enrolled || 0,
+      c.rating || 4.8,
+      c.reviews || 0,
+      email,
+      instructorName,
+      tenant,
+      cover,
+      c.overview || c.description || "",
+      JSON.stringify(c.objectives?.length ? c.objectives : ["Master key concepts", "Hands-on practical experience"]),
+      JSON.stringify(c.prerequisites ? [c.prerequisites] : ["Basic computer literacy"]),
+      JSON.stringify(mappedModules),
+      JSON.stringify([]),
+      0,
+      c.status,
+      c.thumbnailFileId ?? null,
+      c.promoVideo ? JSON.stringify(c.promoVideo) : null,
+    );
+  } catch (e) {
+    console.error("Failed to sync studio course to DB:", e);
+  }
+}
+
+export function deleteStudioCourseFromDb(id: string) {
+  try {
+    const db = getDb();
+    db.prepare("DELETE FROM courses WHERE id = ?").run(id);
+  } catch (e) {
+    console.error("Failed to delete studio course from DB:", e);
+  }
+}
+
 function saveCourse(email: string, c: StudioCourse) {
   c.updatedAt = now();
   for (const m of c.modules) if (m.lessons.length) m.durationMin = Math.max(m.durationMin, 0);
   putItem(email, "courses", c);
+  syncStudioCourseToDb(email, c);
 }
 function move<T extends { id: string }>(list: T[], id: string, dir: number) {
   const i = list.findIndex((x) => x.id === id);
@@ -194,6 +314,7 @@ export function runAction(email: string, actor: string, action: string, p: P): u
         deadlines: [],
       };
       putItem(email, "courses", c);
+      syncStudioCourseToDb(email, c);
       logActivity(email, "You", `You created a new course|${c.title}`, "course");
       return { id };
     }
@@ -222,6 +343,7 @@ export function runAction(email: string, actor: string, action: string, p: P): u
       const copy: StudioCourse = { ...JSON.parse(JSON.stringify(c)), id: `${c.id}-copy-${Date.now().toString(36).slice(-4)}`, title: `${c.title} (Copy)`, status: "Draft", enrolled: 0, completionRate: 0, rating: 0, reviews: 0, createdAt: now(), updatedAt: now(), announcements: [] };
       copy.modules = c.modules.map((m) => cloneModule(m, ""));
       putItem(email, "courses", copy);
+      syncStudioCourseToDb(email, copy);
       logActivity(email, "You", `You duplicated a course|${c.title}`, "course");
       return { id: copy.id };
     }
@@ -229,12 +351,26 @@ export function runAction(email: string, actor: string, action: string, p: P): u
       const c = course(email, p.courseId);
       if (c.enrolled > 0) throw new ActionError("Courses with enrolled learners can't be deleted — archive it instead.");
       removeItem(email, "courses", c.id);
+      deleteStudioCourseFromDb(c.id);
       return { ok: true };
     }
     case "course.announce": {
       const c = course(email, p.courseId);
-      c.announcements.unshift({ id: newId("a"), title: str(p.title, "Title", 120, { required: true }), body: str(p.body, "Message", 1000, { required: true }), date: now(), pinned: bool(p.pinned) });
+      const title = str(p.title, "Title", 120, { required: true });
+      const body = str(p.body, "Message", 1000, { required: true });
+      c.announcements.unshift({ id: newId("a"), title, body, date: now(), pinned: bool(p.pinned) });
       saveCourse(email, c);
+      try {
+        notifyCourseEnrolledLearners(c.id, {
+          kind: "announcement",
+          category: "announcements",
+          title: `Course Announcement: ${title}`,
+          body,
+          actionUrl: `/learn/courses/${c.id}`,
+          actionLabel: "View Course",
+          meta: { "Course": c.title },
+        });
+      } catch {}
       logActivity(email, "You", `You sent an announcement|${c.title}`, "course");
       return { ok: true };
     }
@@ -358,6 +494,31 @@ export function runAction(email: string, actor: string, action: string, p: P): u
       m.lessons.push(l);
       m.durationMin += l.durationMin;
       saveCourse(email, c);
+      if (l.type === "Quiz") {
+        try {
+          notifyCourseEnrolledLearners(c.id, {
+            kind: "exam",
+            category: "exams",
+            title: `New Quiz: ${l.title}`,
+            body: `A new quiz "${l.title}" has been added to ${c.title}.`,
+            actionUrl: `/learn/courses/${c.id}`,
+            actionLabel: "Go to Course",
+            meta: { "Course": c.title, "Module": m.title },
+          });
+        } catch {}
+      } else if (l.type === "Assignment") {
+        try {
+          notifyCourseEnrolledLearners(c.id, {
+            kind: "assignment",
+            category: "assignments",
+            title: `New Assignment: ${l.title}`,
+            body: `A new assignment "${l.title}" has been added to ${c.title}.`,
+            actionUrl: `/learn/assignments`,
+            actionLabel: "View Assignment",
+            meta: { "Course": c.title, "Module": m.title },
+          });
+        } catch {}
+      }
       logActivity(email, actor, l.type === "Quiz" ? "added a new quiz" : "added a new lesson", "builder");
       return { id: l.id };
     }
@@ -506,11 +667,37 @@ export function runAction(email: string, actor: string, action: string, p: P): u
       };
       if (a.rubric.length && a.rubric.reduce((s, r) => s + r.max, 0) !== a.totalMarks) throw new ActionError(`Rubric marks add up to ${a.rubric.reduce((s, r) => s + r.max, 0)}, but total marks is ${a.totalMarks}.`);
       putItem(email, "assignments", a);
+      try {
+        const c = getItem(email, "courses", a.courseId) as StudioCourse | null;
+        if (c) syncStudioCourseToDb(email, c);
+        if (status === "Published") {
+          notifyCourseEnrolledLearners(a.courseId, {
+            kind: "assignment",
+            category: "assignments",
+            title: `New Assignment: ${a.title}`,
+            body: `A new assignment "${a.title}" has been published. Due: ${a.dueDate ? a.dueDate.slice(0, 10) : "TBA"}.`,
+            actionUrl: `/learn/assignments`,
+            actionLabel: "View Assignment",
+            meta: {
+              "Course": c?.title || a.courseId,
+              "Total Marks": `${a.totalMarks} Points`,
+              "Due Date": a.dueDate ? a.dueDate.slice(0, 10) : "TBA",
+            },
+          });
+        }
+      } catch {}
       logActivity(email, "You", `${status === "Published" ? "Published" : "Saved draft"} assignment|${a.title}`, "course");
       return { id };
     }
     case "assignment.delete": {
+      const existing = getItem(email, "assignments", String(p.assignmentId)) as StudioAssignment | null;
       removeItem(email, "assignments", String(p.assignmentId));
+      if (existing) {
+        try {
+          const c = getItem(email, "courses", existing.courseId) as StudioCourse | null;
+          if (c) syncStudioCourseToDb(email, c);
+        } catch {}
+      }
       return { ok: true };
     }
     case "submission.grade": {
@@ -544,9 +731,9 @@ export function runAction(email: string, actor: string, action: string, p: P): u
         s.history.push({ at: now(), text: `Revision requested by ${actor}` });
       } else s.history.push({ at: now(), text: "Grade saved as draft" });
       putItem(email, "submissions", s);
-      if (email === LINKED_TRAINER) onGraded(s, a);
+      onGraded(s, a);
       if (a) {
-        const pending = loadKind(email, "submissions").filter((x) => x.assignmentId === a.id && x.status !== "Graded").length;
+        const pending = loadKind(email, "submissions").filter((x) => (x.assignmentId === a.id || x.assignmentId.endsWith(`~${a.id}`)) && x.status !== "Graded").length;
         a.gradingCompleted = pending === 0;
         putItem(email, "assignments", a);
       }
@@ -775,6 +962,24 @@ export function runAction(email: string, actor: string, action: string, p: P): u
       if (marks !== e.totalMarks) throw new ActionError(`Question marks add up to ${marks}, but total marks is ${e.totalMarks}.`);
       e.status = p.unpublish === true ? "Draft" : "Published";
       putItem(email, "exams", e);
+      if (e.status === "Published" && e.courseId) {
+        try {
+          const c = getItem(email, "courses", e.courseId) as StudioCourse | null;
+          notifyCourseEnrolledLearners(e.courseId, {
+            kind: "exam",
+            category: "exams",
+            title: `New Exam/Quiz: ${e.title}`,
+            body: `A new assessment "${e.title}" is now available in ${c?.title || "your course"}. Total marks: ${e.totalMarks}.`,
+            actionUrl: `/learn/exams`,
+            actionLabel: "Take Exam",
+            meta: {
+              "Course": c?.title || e.courseId,
+              "Total Marks": `${e.totalMarks} Points`,
+              "Duration": `${e.durationMin} Minutes`,
+            },
+          });
+        } catch {}
+      }
       logActivity(email, "You", e.status === "Published" ? "Exam published" : "Exam moved to draft", `exam:${e.id}`);
       return { ok: true };
     }
@@ -795,6 +1000,7 @@ export function runAction(email: string, actor: string, action: string, p: P): u
         at.finalScore = Math.min(100, Math.round((at.autoScore * (100 - manualMax)) / 100 + manualScore));
         at.manual = "Graded";
         logActivity(email, "You", `Manual grade submitted for ${at.learnerName}`, `exam-results:${at.examId}`);
+        onExamGraded(at);
       }
       putItem(email, "attempts", at);
       return { ok: true, finalScore: at.finalScore };

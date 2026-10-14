@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, FileText, Flame, Loader2, Lock, Star, Video } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
-import { recommendedCourses, type Course } from "@/lib/learner/catalog";
+import { recommendedCourses, registerDynamicCourses, type Course } from "@/lib/learner/catalog";
 import { learnerCertificates, learnerTasks, type LearnerNotification } from "@/lib/learner/content";
 import { courseProgress, firstName, formatMinutes, learningStreak, nextStep, quizPassed, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,12 @@ export function Dashboard({ snap, courses, name, notifications, learningMinutes,
   const toast = useToast();
   const [enrolling, setEnrolling] = useState<string | null>(null);
   const [badge, setBadge] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (courses?.length) {
+      registerDynamicCourses(courses);
+    }
+  }, [courses]);
 
   const progress = useMemo(() => courses.map((c) => ({ course: c, p: courseProgress(snap, c), next: nextStep(snap, c) })), [snap, courses]);
   const inProgress = progress.filter((x) => x.p.status === "In Progress");
@@ -137,7 +143,7 @@ export function Dashboard({ snap, courses, name, notifications, learningMinutes,
               {inProgress.slice(0, 3).map(({ course, p, next }) => (
                 <article key={course.id} className="flex flex-col overflow-hidden rounded-lg border border-[#e3e9f5]">
                   <Link href={`/learn/courses/${course.id}`} className="relative block">
-                    <CourseCover art={course.cover} title={course.title} className="h-[92px]" />
+                    <CourseCover art={course.cover} title={course.title} thumbnailFileId={course.thumbnailFileId} className="h-[92px]" />
                     <span className="absolute right-2 top-2 rounded bg-[#e3ecfd] px-2 py-0.5 text-xs font-medium text-[#1a3fb8]">In Progress</span>
                   </Link>
                   <div className="flex flex-1 flex-col p-2.5">
@@ -270,7 +276,7 @@ export function Dashboard({ snap, courses, name, notifications, learningMinutes,
               return (
                 <article key={c.id} className="rounded-lg border border-[#e3e9f5] p-2.5">
                   <div className="flex gap-3">
-                    <CourseCover art={c.cover} title={c.title} className="h-[78px] w-[70px] flex-none rounded-md" />
+                    <CourseCover art={c.cover} title={c.title} thumbnailFileId={c.thumbnailFileId} className="h-[78px] w-[70px] flex-none rounded-md" />
                     <div className="min-w-0">
                       <h3 className={cn("text-[13px] font-bold leading-snug", NAVY)}>{c.title}</h3>
                       <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#4b5a7a]">

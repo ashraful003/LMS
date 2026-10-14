@@ -537,12 +537,31 @@ export function useStudio() {
     async (file: File): Promise<{ id: string; name: string; size: number } | null> => {
       setBusy("upload");
       try {
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/trainer/files", { method: "POST", body: form });
-        const json = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(json?.error ?? "Upload failed.");
-        return json;
+        if (file.size <= 10 * 1024 * 1024) {
+          const form = new FormData();
+          form.append("file", file);
+          const res = await fetch("/api/trainer/files", { method: "POST", body: form });
+          const json = await res.json().catch(() => null);
+          if (!res.ok) throw new Error(json?.error ?? "Upload failed.");
+          return json;
+        }
+
+        // High-speed parallel chunked upload for 3 GB - 6 GB+ files
+        let lastPct = -1;
+        const saved = await uploadLargeFileParallel(file, {
+          onProgress: (pct, speedMBps, eta) => {
+            if (pct >= lastPct + 15 || pct === 100) {
+              lastPct = pct;
+              const mbUploaded = ((file.size * (pct / 100)) / (1024 * 1024)).toFixed(0);
+              const mbTotal = (file.size / (1024 * 1024)).toFixed(0);
+              if (pct < 100) {
+                toast(`Uploading: ${pct}% (${mbUploaded} / ${mbTotal} MB) • ${speedMBps} MB/s • ~${eta}s left`);
+              }
+            }
+          },
+        });
+        toast(`Upload complete: ${file.name} (${(file.size / (1024 * 1024)).toFixed(0)} MB)`, "ok");
+        return saved;
       } catch (err) {
         toast(err instanceof Error ? err.message : "Upload failed.", "error");
         return null;
@@ -554,6 +573,102 @@ export function useStudio() {
   );
 
   return { run, upload, busy, toast, router };
+}
+
+/** High-speed parallel chunked uploader supporting files up to 10 GB+ */
+export async function uploadLargeFileParallel(
+  file: File,
+  opts?: { onProgress?: (percent: number, speedMbps: number, etaSeconds: number) => void },
+): Promise<{ id: string; name: string; size: number }> {
+  const CHUNK_SIZE = 12 * 1024 * 1024; // 12 MB chunks for optimal high-throughput transfer
+  const CONCURRENCY = 6; // 6 parallel chunk streams
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+  const uploadId = "upl_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
+
+  // 1. Initialize chunked session
+  const initForm = new FormData();
+  initForm.append("action", "init");
+  initForm.append("uploadId", uploadId);
+  initForm.append("fileName", file.name);
+  initForm.append("totalSize", String(file.size));
+  initForm.append("totalChunks", String(totalChunks));
+  initForm.append("chunkSize", String(CHUNK_SIZE));
+
+  const initRes = await fetch("/api/trainer/files/chunk", { method: "POST", body: initForm });
+  if (!initRes.ok) {
+    const err = await initRes.json().catch(() => null);
+    throw new Error(err?.error || "Failed to initialize high-speed upload session.");
+  }
+
+  let nextIndex = 0;
+  let bytesUploaded = 0;
+  const startTime = Date.now();
+
+  async function worker() {
+    while (nextIndex < totalChunks) {
+      const idx = nextIndex++;
+      const start = idx * CHUNK_SIZE;
+      const end = Math.min(file.size, (idx + 1) * CHUNK_SIZE);
+      const chunkBlob = file.slice(start, end);
+
+      const chunkForm = new FormData();
+      chunkForm.append("uploadId", uploadId);
+      chunkForm.append("chunkIndex", String(idx));
+      chunkForm.append("chunkSize", String(CHUNK_SIZE));
+      chunkForm.append("chunk", chunkBlob, file.name);
+
+      let success = false;
+      let attempts = 0;
+      while (!success && attempts < 3) {
+        attempts++;
+        try {
+          const res = await fetch("/api/trainer/files/chunk", { method: "POST", body: chunkForm });
+          if (res.ok) {
+            success = true;
+          } else {
+            await new Promise((r) => setTimeout(r, 400 * attempts));
+          }
+        } catch {
+          await new Promise((r) => setTimeout(r, 400 * attempts));
+        }
+      }
+
+      if (!success) {
+        throw new Error(`Upload stalled at chunk ${idx + 1} of ${totalChunks}. Please check your connection.`);
+      }
+
+      bytesUploaded += (end - start);
+      const elapsed = (Date.now() - startTime) / 1000;
+      const speedMBps = elapsed > 0 ? (bytesUploaded / (1024 * 1024)) / elapsed : 0;
+      const remainingBytes = file.size - bytesUploaded;
+      const eta = speedMBps > 0 ? Math.round((remainingBytes / (1024 * 1024)) / speedMBps) : 0;
+      const pct = Math.min(99, Math.round((bytesUploaded / file.size) * 100));
+
+      opts?.onProgress?.(pct, Math.round(speedMBps * 10) / 10, eta);
+    }
+  }
+
+  // Run 6 concurrent workers
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, totalChunks) }, () => worker()),
+  );
+
+  // 2. Finalize
+  const finalForm = new FormData();
+  finalForm.append("action", "finalize");
+  finalForm.append("uploadId", uploadId);
+  finalForm.append("fileName", file.name);
+  finalForm.append("totalSize", String(file.size));
+
+  const finalRes = await fetch("/api/trainer/files/chunk", { method: "POST", body: finalForm });
+  if (!finalRes.ok) {
+    const err = await finalRes.json().catch(() => null);
+    throw new Error(err?.error || "Failed to finalize video upload.");
+  }
+
+  const finalJson = await finalRes.json();
+  opts?.onProgress?.(100, 0, 0);
+  return finalJson.file;
 }
 
 /** Opens a hidden file picker and resolves with the chosen file. */
@@ -574,16 +689,24 @@ export function mediaDuration(file: File): Promise<number | null> {
     const el = document.createElement(file.type.startsWith("audio") ? "audio" : "video");
     const url = URL.createObjectURL(file);
     el.preload = "metadata";
+    let done = false;
+    const finish = (val: number | null) => {
+      if (done) return;
+      done = true;
+      try {
+        URL.revokeObjectURL(url);
+      } catch {}
+      resolve(val);
+    };
     el.onloadedmetadata = () => {
-      URL.revokeObjectURL(url);
-      resolve(Number.isFinite(el.duration) ? el.duration : null);
+      finish(Number.isFinite(el.duration) ? el.duration : null);
     };
     el.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
+      finish(null);
     };
     el.src = url;
-    setTimeout(() => resolve(null), 4000);
+    // Allow up to 15 seconds for 5+ hour large videos without hanging
+    setTimeout(() => finish(null), 15000);
   });
 }
 

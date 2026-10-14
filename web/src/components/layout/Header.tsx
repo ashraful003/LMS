@@ -44,6 +44,15 @@ export function Header({
     };
 
     sync();
+    fetch("/api/notifications", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.unreadCount === "number") {
+          setStoredCount(data.unreadCount);
+        }
+      })
+      .catch(() => {});
+
     window.addEventListener("proshikhon-notifications-updated", sync);
     window.addEventListener("learner-notifications-changed", sync);
     window.addEventListener("storage", sync);

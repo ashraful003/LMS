@@ -1,18 +1,18 @@
 import { notFound } from "next/navigation";
 import { ModuleScreen } from "@/components/learner/screens/ModuleScreen";
 import { getCourse, getModule } from "@/lib/learner/catalog";
-import { isEnrolled } from "@/lib/server/learnerRepository";
+import { getEnrichedCourse, isEnrolled } from "@/lib/server/learnerRepository";
 import { loadLearner } from "@/lib/server/learnerPage";
 import { enterModuleOverview } from "@/lib/server/moduleGate";
 
 export const dynamic = "force-dynamic";
 
 export default function ModulePage({ params }: { params: { courseId: string; moduleId: string } }) {
-  const course = getCourse(params.courseId);
+  const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod) notFound();
   const { learner, snap } = loadLearner(`/learn/courses/${course.id}/modules/${mod.id}`);
   if (!isEnrolled(snap, course.id)) notFound();
   enterModuleOverview(learner.email, snap, course, mod);
-  return <ModuleScreen courseId={course.id} moduleId={mod.id} snap={snap} />;
+  return <ModuleScreen courseId={course.id} moduleId={mod.id} snap={snap} initialCourse={course} />;
 }

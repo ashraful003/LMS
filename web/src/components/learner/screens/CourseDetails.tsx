@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BarChart3, Bookmark, BookOpen, CalendarDays, CheckCircle2, ChevronRight, Circle, CloudDownload, Clock, GraduationCap, Info, List, Loader2, Lock, Play, Share2, Users } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { Avatar } from "@/components/common/Avatar";
-import { getCourse, learnerHref, type Instructor } from "@/lib/learner/catalog";
+import { getCourse, learnerHref, registerDynamicCourses, type Course, type Instructor } from "@/lib/learner/catalog";
 import { courseReviews } from "@/lib/learner/content";
 import { courseProgress, moduleProgress, moduleState, nextStep, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
+import { studioFileHref } from "@/lib/studio/format";
 import { LessonSlide } from "../art";
 import { VideoPlayer } from "../player";
 import { BTN_PRIMARY, BTN_SOFT, CARD, Crumbs, Modal, NAVY, Pill, QuickAction, ReportIssueModal, ResourceRow, Stars, fileHref, postJson, shareLink, useToast } from "../kit";
@@ -19,6 +20,7 @@ type Review = { email: string; author: string; rating: number; body: string; cre
 
 export function CourseDetails({
   courseId,
+  initialCourse,
   snap,
   enrolled,
   reviews: initialReviews,
@@ -26,23 +28,45 @@ export function CourseDetails({
   initialInstructor,
 }: {
   courseId: string;
+  initialCourse?: Course;
   snap: LearnerSnapshot;
   enrolled: boolean;
   reviews: Review[];
   email: string;
   initialInstructor?: Instructor;
 }) {
-  const baseCourse = getCourse(courseId)!;
-  const course = initialInstructor ? { ...baseCourse, instructor: initialInstructor } : baseCourse;
+  const baseCourse = initialCourse ?? getCourse(courseId);
+  useEffect(() => {
+    if (initialCourse) {
+      registerDynamicCourses([initialCourse]);
+    }
+  }, [initialCourse]);
+
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("overview");
-  const [bookmarked, setBookmarked] = useState(snap.bookmarks.includes(`course:${course.id}`));
+  const [bookmarked, setBookmarked] = useState(snap.bookmarks.includes(`course:${courseId}`));
   const [report, setReport] = useState(false);
   const [certInfo, setCertInfo] = useState(false);
   const [preview, setPreview] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [reviews, setReviews] = useState(initialReviews);
+
+  if (!baseCourse) {
+    return (
+      <SharedShell>
+        <div className="p-8 text-center text-[#1f2f5c]">
+          <h2 className="text-xl font-bold">Course Not Found</h2>
+          <p className="mt-2 text-sm text-[#5b6479]">The requested course is not available.</p>
+          <Link href="/learn/courses" className="mt-4 inline-block text-[#1a5cff] underline">
+            Return to My Courses
+          </Link>
+        </div>
+      </SharedShell>
+    );
+  }
+
+  const course = initialInstructor ? { ...baseCourse, instructor: initialInstructor } : baseCourse;
   const p = courseProgress(snap, course);
   const next = nextStep(snap, course);
 
@@ -108,7 +132,7 @@ export function CourseDetails({
         <div className="flex min-w-0 flex-col gap-5">
           <section className={cn(CARD, "grid gap-5 p-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]")}>
             <button type="button" onClick={() => setPreview(true)} className="group relative overflow-hidden rounded-lg" aria-label="Play course introduction">
-              <LessonSlide cover={course.cover} title={course.title} tagline="Build • Practice • Create" className="aspect-[16/9]" />
+              <LessonSlide cover={course.cover} title={course.title} tagline="Build • Practice • Create" thumbnailFileId={course.thumbnailFileId} className="aspect-[16/9]" />
               <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/80 bg-black/30 transition-transform group-hover:scale-105">
                 <Play className="ml-1 h-8 w-8 fill-white text-white" />
               </span>
@@ -345,7 +369,19 @@ export function CourseDetails({
 
       {preview && (
         <Modal title={`${course.title} — Introduction`} onClose={() => setPreview(false)} wide>
-          <VideoPlayer label="Course introduction video" durationSec={150} art={<LessonSlide cover={course.cover} title={course.title} tagline="Build • Practice • Create" />} />
+          {course.promoVideo?.fileId ? (
+            <div className="space-y-3">
+              <video
+                src={studioFileHref(course.promoVideo.fileId, true)}
+                controls
+                autoPlay
+                className="aspect-video w-full rounded-xl bg-black shadow-inner"
+              />
+              <p className="text-sm font-medium text-[#0d1b52]">{course.promoVideo.name}</p>
+            </div>
+          ) : (
+            <VideoPlayer label="Course introduction video" durationSec={150} art={<LessonSlide cover={course.cover} title={course.title} tagline="Build • Practice • Create" thumbnailFileId={course.thumbnailFileId} />} />
+          )}
           <p className="mt-3 text-sm text-[#3d4b6b]">{course.about}</p>
         </Modal>
       )}

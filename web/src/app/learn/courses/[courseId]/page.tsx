@@ -12,6 +12,7 @@ export default function CourseDetailsPage({ params }: { params: { courseId: stri
   return (
     <CourseDetails
       courseId={course.id}
+      initialCourse={course}
       snap={snap}
       enrolled={isEnrolled(snap, course.id)}
       reviews={listReviews(course.id)}

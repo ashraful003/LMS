@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, FileText, List, Lock, MessageSquare, Play, Search, Users, Layers, ClipboardCheck } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
-import { getCourse, getModule, learnerHref, type Module } from "@/lib/learner/catalog";
+import { getCourse, getModule, learnerHref, registerDynamicCourses, type Course, type Module } from "@/lib/learner/catalog";
 import { learnerCertificates } from "@/lib/learner/content";
 import {
   bestAttempt,
@@ -216,8 +216,8 @@ function ResultCard({ label, value, extra }: { label: string; value: string; ext
 type PathTab = "all" | "in_progress" | "completed" | "not_started";
 type SortKey = "accessed" | "order" | "progress";
 
-export function LearningPath({ courseId, snap }: { courseId: string; snap: LearnerSnapshot }) {
-  const course = getCourse(courseId)!;
+export function LearningPath({ courseId, snap, initialCourse }: { courseId: string; snap: LearnerSnapshot; initialCourse?: Course }) {
+  const course = initialCourse ?? getCourse(courseId)!;
   const [tab, setTab] = useState<PathTab>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("accessed");

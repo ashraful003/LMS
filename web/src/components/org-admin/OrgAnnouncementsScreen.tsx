@@ -547,6 +547,22 @@ export function OrgAnnouncementsScreen() {
               patch([editingId], () => draft);
               log(draft.title ?? "", "HR-L&D Manager", draft.status === "Scheduled" ? "scheduled" : "updated");
               setToast(`${draft.title} updated`);
+              if (draft.status === "Published") {
+                fetch("/api/notifications", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    kind: "announcement",
+                    category: "announcements",
+                    title: draft.title || "Announcement Update",
+                    body: draft.message || draft.title || "Announcement updated",
+                    targetRole: "all",
+                    targetTenant: "Acme Corp",
+                    actionUrl: "/announcements",
+                    actionLabel: "View Announcements",
+                  }),
+                }).catch(() => {});
+              }
             } else {
               const aud = AUDIENCES.find((a) => a.label === draft.audience) ?? AUDIENCES[0];
               const full: OrgAnnouncement = { id: uid("ann"), title: draft.title ?? "", type: draft.type ?? "General Notice", audience: aud.label, audienceGroup: aud.group, recipients: aud.recipients, channel: draft.channel ?? "Email", publishDate: draft.publishDate ?? TODAY, status: draft.status ?? "Draft", opened: 0, clicked: 0, author: "HR-L&D Manager", message: draft.message ?? "", createdAt: ANNOUNCEMENTS_NOW, prevStatus: null };
@@ -554,6 +570,24 @@ export function OrgAnnouncementsScreen() {
               log(full.title, "HR-L&D Manager", full.status === "Published" ? "published" : full.status === "Scheduled" ? "scheduled" : "created");
               setSort(null);
               setToast(full.status === "Published" ? `"${full.title}" sent to ${fmt(full.recipients)} employees` : full.status === "Scheduled" ? `"${full.title}" scheduled for ${fmtDate(full.publishDate)}` : `"${full.title}" saved as a draft`);
+              if (full.status === "Published") {
+                const targetRole = aud.group === "Managers" ? "org_admin" : aud.group === "New Hires" ? "learner" : "all";
+                fetch("/api/notifications", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    kind: "announcement",
+                    category: "announcements",
+                    title: full.title,
+                    body: full.message || full.title,
+                    targetRole,
+                    targetTenant: "Acme Corp",
+                    actionUrl: "/announcements",
+                    actionLabel: "View Announcements",
+                    meta: { "Audience": aud.label, "Channel": full.channel, "Author": full.author },
+                  }),
+                }).catch(() => {});
+              }
             }
             setModal(null);
           }}

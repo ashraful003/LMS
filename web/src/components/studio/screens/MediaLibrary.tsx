@@ -42,8 +42,8 @@ export function MediaLibrary({ media, courses }: { media: MediaItem[]; courses: 
   async function addFiles(files: File[]) {
     let n = 0;
     for (const file of files) {
-      if (file.size > 200 * 1024 * 1024) {
-        toast(`${file.name} is larger than 200 MB.`, "error");
+      if (file.size > 10 * 1024 * 1024 * 1024) {
+        toast(`${file.name} is larger than 10 GB.`, "error");
         continue;
       }
       const saved = await upload(file);
@@ -88,7 +88,7 @@ export function MediaLibrary({ media, courses }: { media: MediaItem[]; courses: 
         {busy === "upload" ? <Loader2 className="h-10 w-10 animate-spin text-[#1a5cff]" /> : <CloudUpload className="h-10 w-10 text-[#1a5cff]" />}
         <div className="flex-1">
           <p className={cn("font-semibold", NAVY)}>Drag &amp; drop files here to upload</p>
-          <p className={cn("text-sm", MUTED)}>Videos, audio, PDFs, images and archives — up to 200 MB each.</p>
+          <p className={cn("text-sm", MUTED)}>Videos, audio, PDFs, images and archives — up to 10 GB each.</p>
         </div>
         <select value={uploadCourse} onChange={(e) => setUploadCourse(e.target.value)} aria-label="Attach uploads to course" className={inputCls("h-10 w-60")}>
           <option value="">No course (library only)</option>

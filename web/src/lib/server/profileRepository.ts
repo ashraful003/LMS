@@ -1,5 +1,5 @@
 import "server-only";
-import { getDb } from "./db";
+import { getDb, syncUserToDedicatedTable } from "./db";
 import { demoUsers } from "@/lib/session";
 import type { EducationEntry, ProfileUpdate, SkillEntry, SocialLink, UserProfile } from "@/lib/profile";
 import { syncProfileToPlatformStore } from "./platformStore";
@@ -90,6 +90,7 @@ export function updateProfile(email: string, update: ProfileUpdate): UserProfile
   }
   const updated = getProfile(email);
   if (updated) {
+    syncUserToDedicatedTable(getDb(), email);
     syncProfileToPlatformStore(updated, prevProfile?.fullName);
   }
   return updated;

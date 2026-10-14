@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { onLiveSync } from "@/lib/liveSync";
 import Link from "next/link";
 import {
   Activity,
@@ -135,6 +136,9 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
 
   // Seats allocation state
   const [allocSeats, setAllocSeats] = useState<number>(initialData.seatsTotal);
+  // a reload also refills the edit forms, so it waits while one is open
+  const editingRef = useRef(false);
+  editingRef.current = editOrgModalOpen || editAdminModalOpen || brandingModalOpen || allocateSeatsModalOpen || suspendModalOpen || billingModalOpen;
 
   // Team members & tickets interactive state
   // members live on the local server (one collection for all organizations)
@@ -258,8 +262,13 @@ export function PlatformOrganizationDetailScreen({ orgId }: PlatformOrganization
       }
     }
     loadServerOrg();
+    // the organization updates its own details too: keep the open screen current
+    const stopLive = onLiveSync(() => {
+      if (!editingRef.current) loadServerOrg();
+    });
     return () => {
       mounted = false;
+      stopLive();
     };
   }, [orgId]);
 

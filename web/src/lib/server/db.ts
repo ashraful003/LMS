@@ -20,7 +20,7 @@ type SqliteModule = { DatabaseSync: new (file: string) => DatabaseSync };
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "proshikhon.db");
 
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 19;
 
 const globalForDb = globalThis as unknown as { proshikhonDb?: DatabaseSync; proshikhonSchema?: number };
 
@@ -296,6 +296,35 @@ function migrate(db: DatabaseSync) {
       updated_ms  INTEGER NOT NULL,
       PRIMARY KEY (scope, collection, id)
     );
+
+    -- Unified multi-tenant role-based notifications
+    CREATE TABLE IF NOT EXISTS app_notifications (
+      id               TEXT PRIMARY KEY,
+      kind             TEXT NOT NULL,
+      category         TEXT NOT NULL,
+      title            TEXT NOT NULL,
+      body             TEXT NOT NULL,
+      detailed_message TEXT,
+      action_url       TEXT,
+      action_label     TEXT,
+      target_role      TEXT NOT NULL DEFAULT 'all',
+      target_tenant    TEXT NOT NULL DEFAULT 'all',
+      target_email     TEXT NOT NULL DEFAULT '',
+      course_id        TEXT,
+      meta_json        TEXT,
+      created_at_ms    INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS app_notifications_target ON app_notifications (target_role, target_tenant, target_email);
+
+    CREATE TABLE IF NOT EXISTS user_notification_state (
+      email            TEXT NOT NULL,
+      notification_id  TEXT NOT NULL,
+      read             INTEGER NOT NULL DEFAULT 0,
+      archived         INTEGER NOT NULL DEFAULT 0,
+      deleted          INTEGER NOT NULL DEFAULT 0,
+      updated_at_ms    INTEGER NOT NULL,
+      PRIMARY KEY (email, notification_id)
+    );
   `);
   addColumnIfMissing(db, "assignment_submissions", "comment", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "account_settings", "email_notifications", "INTEGER NOT NULL DEFAULT 1");
@@ -311,6 +340,255 @@ function migrate(db: DatabaseSync) {
   repairSharedAvatars(db);
   if (addedProfile) backfillProfiles(db);
   if (addedSections) backfillSections(db);
+  migrateDedicatedTables(db);
+}
+
+/** Dedicated tables for each user type (Platform Admin, HR Admin, Trainer, Learner) and Courses */
+function migrateDedicatedTables(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS platform_admins (
+      email           TEXT PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE,
+      full_name       TEXT NOT NULL,
+      phone           TEXT NOT NULL DEFAULT '',
+      date_of_birth   TEXT NOT NULL DEFAULT '',
+      location        TEXT NOT NULL DEFAULT '',
+      gender          TEXT NOT NULL DEFAULT '',
+      bio             TEXT NOT NULL DEFAULT '',
+      avatar          TEXT,
+      super_admin     INTEGER NOT NULL DEFAULT 1,
+      security_level  TEXT NOT NULL DEFAULT 'Level 5 (Full Access)',
+      education       TEXT NOT NULL DEFAULT '[]',
+      skills          TEXT NOT NULL DEFAULT '[]',
+      interests       TEXT NOT NULL DEFAULT '[]',
+      social_links    TEXT NOT NULL DEFAULT '[]',
+      created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS hr_admins (
+      email           TEXT PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE,
+      full_name       TEXT NOT NULL,
+      tenant          TEXT NOT NULL,
+      department      TEXT NOT NULL DEFAULT 'Human Resources',
+      phone           TEXT NOT NULL DEFAULT '',
+      date_of_birth   TEXT NOT NULL DEFAULT '',
+      location        TEXT NOT NULL DEFAULT '',
+      gender          TEXT NOT NULL DEFAULT '',
+      bio             TEXT NOT NULL DEFAULT '',
+      avatar          TEXT,
+      employee_id     TEXT,
+      education       TEXT NOT NULL DEFAULT '[]',
+      skills          TEXT NOT NULL DEFAULT '[]',
+      interests       TEXT NOT NULL DEFAULT '[]',
+      social_links    TEXT NOT NULL DEFAULT '[]',
+      created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS hr_admins_tenant ON hr_admins (tenant);
+
+    CREATE TABLE IF NOT EXISTS trainers (
+      email           TEXT PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE,
+      full_name       TEXT NOT NULL,
+      tenant          TEXT,
+      department      TEXT NOT NULL DEFAULT 'Training & Development',
+      title           TEXT NOT NULL DEFAULT 'Lead Instructor',
+      phone           TEXT NOT NULL DEFAULT '',
+      date_of_birth   TEXT NOT NULL DEFAULT '',
+      location        TEXT NOT NULL DEFAULT '',
+      gender          TEXT NOT NULL DEFAULT '',
+      bio             TEXT NOT NULL DEFAULT '',
+      avatar          TEXT,
+      specialization  TEXT NOT NULL DEFAULT 'General',
+      rating          REAL NOT NULL DEFAULT 4.8,
+      courses_count   INTEGER NOT NULL DEFAULT 0,
+      learners_count  TEXT NOT NULL DEFAULT '0',
+      education       TEXT NOT NULL DEFAULT '[]',
+      skills          TEXT NOT NULL DEFAULT '[]',
+      interests       TEXT NOT NULL DEFAULT '[]',
+      social_links    TEXT NOT NULL DEFAULT '[]',
+      created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS trainers_tenant ON trainers (tenant);
+
+    CREATE TABLE IF NOT EXISTS learners (
+      email               TEXT PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE,
+      full_name           TEXT NOT NULL,
+      tenant              TEXT,
+      department          TEXT,
+      phone               TEXT NOT NULL DEFAULT '',
+      date_of_birth       TEXT NOT NULL DEFAULT '',
+      location            TEXT NOT NULL DEFAULT '',
+      gender              TEXT NOT NULL DEFAULT '',
+      bio                 TEXT NOT NULL DEFAULT '',
+      avatar              TEXT,
+      enrolled_courses    INTEGER NOT NULL DEFAULT 0,
+      completed_courses   INTEGER NOT NULL DEFAULT 0,
+      learning_points     INTEGER NOT NULL DEFAULT 0,
+      education           TEXT NOT NULL DEFAULT '[]',
+      skills              TEXT NOT NULL DEFAULT '[]',
+      interests           TEXT NOT NULL DEFAULT '[]',
+      social_links        TEXT NOT NULL DEFAULT '[]',
+      created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS learners_tenant ON learners (tenant);
+
+    CREATE TABLE IF NOT EXISTS courses (
+      id                  TEXT PRIMARY KEY,
+      title               TEXT NOT NULL,
+      subtitle            TEXT NOT NULL DEFAULT '',
+      summary             TEXT NOT NULL DEFAULT '',
+      category            TEXT NOT NULL DEFAULT 'General',
+      level               TEXT NOT NULL DEFAULT 'Beginner',
+      duration_label      TEXT NOT NULL DEFAULT '6 Hours',
+      hours               REAL NOT NULL DEFAULT 6.0,
+      enrolled_learners   INTEGER NOT NULL DEFAULT 0,
+      rating              REAL NOT NULL DEFAULT 4.8,
+      reviews_count       INTEGER NOT NULL DEFAULT 0,
+      instructor_email    TEXT,
+      instructor_name     TEXT NOT NULL DEFAULT '',
+      tenant              TEXT NOT NULL DEFAULT 'Acme Corp',
+      cover               TEXT NOT NULL DEFAULT 'webdev',
+      about               TEXT NOT NULL DEFAULT '',
+      learn               TEXT NOT NULL DEFAULT '[]',
+      requirements        TEXT NOT NULL DEFAULT '[]',
+      modules             TEXT NOT NULL DEFAULT '[]',
+      resources           TEXT NOT NULL DEFAULT '[]',
+      recommended         INTEGER NOT NULL DEFAULT 0,
+      status              TEXT NOT NULL DEFAULT 'Published',
+      created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS courses_tenant ON courses (tenant);
+    CREATE INDEX IF NOT EXISTS courses_category ON courses (category);
+    CREATE INDEX IF NOT EXISTS courses_instructor ON courses (instructor_email);
+  `);
+
+  addColumnIfMissing(db, "courses", "thumbnail_file_id", "TEXT");
+  addColumnIfMissing(db, "courses", "promo_video", "TEXT");
+
+  syncAllUsersToDedicated(db);
+}
+
+function syncAllUsersToDedicated(db: DatabaseSync) {
+  try {
+    const users = db.prepare("SELECT email FROM users").all() as { email: string }[];
+    for (const u of users) {
+      syncUserToDedicatedTable(db, u.email);
+    }
+  } catch {}
+}
+
+export function syncUserToDedicatedTable(db: DatabaseSync, email: string) {
+  const u = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as Record<string, unknown> | undefined;
+  if (!u) return;
+  const role = String(u.role);
+  if (role === "platform_admin") {
+    db.prepare(`
+      INSERT INTO platform_admins 
+      (email, full_name, phone, date_of_birth, location, gender, bio, avatar, education, skills, interests, social_links, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(email) DO UPDATE SET
+        full_name = excluded.full_name,
+        phone = excluded.phone,
+        date_of_birth = excluded.date_of_birth,
+        location = excluded.location,
+        gender = excluded.gender,
+        bio = excluded.bio,
+        avatar = excluded.avatar,
+        education = excluded.education,
+        skills = excluded.skills,
+        interests = excluded.interests,
+        social_links = excluded.social_links,
+        updated_at = datetime('now')
+    `).run(
+      u.email, u.full_name, u.phone || "", u.date_of_birth || "", u.location || "",
+      u.gender || "", u.bio || "", u.avatar || null,
+      u.education || "[]", u.skills || "[]", u.interests || "[]", u.social_links || "[]"
+    );
+  } else if (role === "org_admin") {
+    db.prepare(`
+      INSERT INTO hr_admins 
+      (email, full_name, tenant, department, phone, date_of_birth, location, gender, bio, avatar, education, skills, interests, social_links, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(email) DO UPDATE SET
+        full_name = excluded.full_name,
+        tenant = excluded.tenant,
+        department = excluded.department,
+        phone = excluded.phone,
+        date_of_birth = excluded.date_of_birth,
+        location = excluded.location,
+        gender = excluded.gender,
+        bio = excluded.bio,
+        avatar = excluded.avatar,
+        education = excluded.education,
+        skills = excluded.skills,
+        interests = excluded.interests,
+        social_links = excluded.social_links,
+        updated_at = datetime('now')
+    `).run(
+      u.email, u.full_name, u.tenant || "Acme Corp", u.department || "Human Resources",
+      u.phone || "", u.date_of_birth || "", u.location || "",
+      u.gender || "", u.bio || "", u.avatar || null,
+      u.education || "[]", u.skills || "[]", u.interests || "[]", u.social_links || "[]"
+    );
+  } else if (role === "trainer") {
+    db.prepare(`
+      INSERT INTO trainers 
+      (email, full_name, tenant, department, phone, date_of_birth, location, gender, bio, avatar, education, skills, interests, social_links, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(email) DO UPDATE SET
+        full_name = excluded.full_name,
+        tenant = excluded.tenant,
+        department = excluded.department,
+        phone = excluded.phone,
+        date_of_birth = excluded.date_of_birth,
+        location = excluded.location,
+        gender = excluded.gender,
+        bio = excluded.bio,
+        avatar = excluded.avatar,
+        education = excluded.education,
+        skills = excluded.skills,
+        interests = excluded.interests,
+        social_links = excluded.social_links,
+        updated_at = datetime('now')
+    `).run(
+      u.email, u.full_name, u.tenant || "Acme Corp", u.department || "Data Science Academy",
+      u.phone || "", u.date_of_birth || "", u.location || "",
+      u.gender || "", u.bio || "", u.avatar || null,
+      u.education || "[]", u.skills || "[]", u.interests || "[]", u.social_links || "[]"
+    );
+    try {
+      db.prepare("UPDATE courses SET instructor_name = ? WHERE instructor_email = ?").run(u.full_name, u.email);
+    } catch {}
+  } else if (role === "learner") {
+    db.prepare(`
+      INSERT INTO learners 
+      (email, full_name, tenant, department, phone, date_of_birth, location, gender, bio, avatar, education, skills, interests, social_links, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(email) DO UPDATE SET
+        full_name = excluded.full_name,
+        tenant = excluded.tenant,
+        department = excluded.department,
+        phone = excluded.phone,
+        date_of_birth = excluded.date_of_birth,
+        location = excluded.location,
+        gender = excluded.gender,
+        bio = excluded.bio,
+        avatar = excluded.avatar,
+        education = excluded.education,
+        skills = excluded.skills,
+        interests = excluded.interests,
+        social_links = excluded.social_links,
+        updated_at = datetime('now')
+    `).run(
+      u.email, u.full_name, u.tenant || "Acme Corp", u.department || "Engineering",
+      u.phone || "", u.date_of_birth || "", u.location || "",
+      u.gender || "", u.bio || "", u.avatar || null,
+      u.education || "[]", u.skills || "[]", u.interests || "[]", u.social_links || "[]"
+    );
+  }
 }
 
 /** Server-side sessions, failed sign-in tracking and one-time password reset links. */

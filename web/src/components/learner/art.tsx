@@ -1,5 +1,6 @@
 import type { CoverArt, ModuleArt } from "@/lib/learner/catalog";
 import { cn } from "@/lib/utils";
+import { studioFileHref } from "@/lib/studio/format";
 
 export function PythonLogo({ className }: { className?: string }) {
   return (
@@ -20,8 +21,20 @@ function Frame({ from, to, className, children, label }: { from: string; to: str
   );
 }
 
-export function CourseCover({ art, className, title }: { art: CoverArt; className?: string; title: string }) {
+export function CourseCover({ art, className, title, thumbnailFileId }: { art: CoverArt; className?: string; title: string; thumbnailFileId?: string }) {
   const label = `${title} cover`;
+  if (thumbnailFileId) {
+    return (
+      <div role="img" aria-label={label} className={cn("relative overflow-hidden bg-[#0b1b4d]", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={studioFileHref(thumbnailFileId, true)}
+          alt={label}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
   switch (art) {
     case "python":
       return (
@@ -621,9 +634,25 @@ export function MountainScene({ className }: { className?: string }) {
 }
 
 /** Title-card slide shown in the video player (course logo, big title, tagline and code). */
-export function LessonSlide({ cover, title, tagline, code, className }: { cover: CoverArt; title: string; tagline?: string; code?: string[]; className?: string }) {
+export function LessonSlide({ cover, title, tagline, code, className, thumbnailFileId }: { cover: CoverArt; title: string; tagline?: string; code?: string[]; className?: string; thumbnailFileId?: string }) {
   const words = title.split(" ");
   const half = Math.max(1, Math.floor(words.length / 2));
+  if (thumbnailFileId) {
+    return (
+      <div className={cn("relative aspect-[16/7.2] w-full overflow-hidden bg-[#0b1b4d]", className)} style={{ containerType: "inline-size" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={studioFileHref(thumbnailFileId, true)}
+          alt={`${title} cover`}
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-col justify-end p-5 md:p-8">
+          <p className="text-[clamp(16px,4.5cqw,36px)] font-bold leading-tight text-white drop-shadow-md">{title}</p>
+          {tagline && <p className="mt-1 text-[clamp(11px,2.2cqw,18px)] text-[#dbeafe] drop-shadow">{tagline}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={cn("relative aspect-[16/7.2] w-full overflow-hidden", className)} style={{ containerType: "inline-size", background: "radial-gradient(circle at 30% 40%, #173a7a 0, #0b1b3f 55%, #081430 100%)" }}>
       <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "linear-gradient(#3b82f6 1px, transparent 1px), linear-gradient(90deg, #3b82f6 1px, transparent 1px)", backgroundSize: "80px 80px" }} />

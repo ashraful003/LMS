@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { findQuiz, getCourse } from "@/lib/learner/catalog";
 import { isLessonDone, lessonState, moduleComplete, moduleLocked, nextStep } from "@/lib/learner/progress";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
-import { getSnapshot, isEnrolled, recordQuizAttempt, setLessonDone } from "@/lib/server/learnerRepository";
+import { getSnapshot, getEnrichedCourse, isEnrolled, recordQuizAttempt, setLessonDone } from "@/lib/server/learnerRepository";
+import { onQuizAttempt } from "@/lib/server/bridge";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   const { learner, error } = requireLearner();
   if (error) return error;
   const body = await readJson(request);
-  const course = getCourse(String(body?.courseId ?? ""));
+  const course = getEnrichedCourse(String(body?.courseId ?? "")) ?? getCourse(String(body?.courseId ?? ""));
   const found = course && findQuiz(course, String(body?.quizId ?? ""));
   if (!course || !found || !Array.isArray(body?.answers)) return bad("Send { courseId, quizId, answers, flagged, timeTakenSeconds }.");
   const { mod, quiz, lesson } = found;
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   const correct = quiz.questions.filter((q, i) => answers[i] === q.answer).length;
   const percent = Math.round((correct / quiz.questions.length) * 100);
   const passed = percent >= quiz.passingPercent;
+  onQuizAttempt(learner.email, course.id, quiz.id, percent, passed, timeTaken);
   if (lesson && passed) setLessonDone(learner.email, course.id, lesson.id, true);
 
   const after = getSnapshot(learner.email);

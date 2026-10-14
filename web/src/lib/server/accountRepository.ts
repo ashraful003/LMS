@@ -1,5 +1,5 @@
 import "server-only";
-import { getDb } from "./db";
+import { getDb, syncUserToDedicatedTable } from "./db";
 import type { AccountInfo, AccountSettings, AccountSettingsResponse, SettingsUpdate } from "@/lib/accountSettings";
 import type { SessionUser } from "@/lib/session";
 
@@ -85,10 +85,10 @@ export function updateAccountSettings(email: string, update: SettingsUpdate): Ac
 }
 
 export function ensureAccount(user: SessionUser, dateOfBirth = ""): void {
-  getDb()
-    .prepare(
-      `INSERT OR IGNORE INTO users (email, role, full_name, phone, date_of_birth, location, tenant, department, member_since)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(user.email, user.role, user.name, user.phone, dateOfBirth, user.location, user.tenant, user.department, user.memberSince);
+  const db = getDb();
+  db.prepare(
+    `INSERT OR IGNORE INTO users (email, role, full_name, phone, date_of_birth, location, tenant, department, member_since)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(user.email, user.role, user.name, user.phone, dateOfBirth, user.location, user.tenant, user.department, user.memberSince);
+  syncUserToDedicatedTable(db, user.email);
 }

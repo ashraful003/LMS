@@ -80,14 +80,14 @@ export function AddResourceModal({ course, mod, lesson, onClose }: { course: Stu
           onClick={async () => {
             const file = await pickFile("*/*");
             if (!file) return;
-            if (file.size > 200 * 1024 * 1024) return toast("Files must be 200 MB or smaller.", "error");
+            if (file.size > 10 * 1024 * 1024 * 1024) return toast("Files must be 10 GB or smaller.", "error");
             const saved = await upload(file);
             if (saved && (await run("lesson.addResource", { ...base, name: saved.name, size: saved.size, fileId: saved.id }, { success: `${saved.name} attached.` }))) onClose();
           }}
           className="flex w-full flex-col items-center rounded-lg border-2 border-dashed border-[#bcd0f7] py-8 text-sm font-semibold text-[#1a3fb8] hover:bg-[#f7f9fd]"
         >
           {busy === "upload" ? "Uploading…" : "Choose a file to upload"}
-          <span className={cn("mt-1 text-xs font-normal", MUTED)}>PDF, ZIP, slides, documents… up to 200 MB</span>
+          <span className={cn("mt-1 text-xs font-normal", MUTED)}>PDF, ZIP, slides, documents, videos… up to 10 GB</span>
         </button>
       ) : (
         <form

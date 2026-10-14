@@ -886,6 +886,21 @@ export function PlatformNotificationsScreen() {
             setItems((prev) => [...created.reverse(), ...prev]);
             setModal(null);
             notify(`Announcement sent to ${orgs.length === 1 ? orgs[0] : `${orgs.length} organizations`} via ${channel}.`);
+            fetch("/api/notifications", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                kind: "announcement",
+                category: "announcements",
+                title,
+                body: message,
+                targetTenant: target === ALL_ORGS ? "all" : target,
+                targetRole: "all",
+                actionUrl: "/notifications",
+                actionLabel: "View Details",
+                meta: { Priority: p, Channel: channel, Organization: target },
+              }),
+            }).catch(() => {});
           }} />
       )}
 

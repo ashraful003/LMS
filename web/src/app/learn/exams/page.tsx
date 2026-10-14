@@ -4,7 +4,7 @@ import { learnerHref } from "@/lib/learner/catalog";
 import { learnerTasks } from "@/lib/learner/content";
 import { bestAttempt, isLessonDone, latestAttempt, lessonState, moduleLocked, quizAttempts } from "@/lib/learner/progress";
 import { loadLearner } from "@/lib/server/learnerPage";
-import { myCourses } from "@/lib/server/learnerRepository";
+import { isEnrolled, myCourses } from "@/lib/server/learnerRepository";
 import { getAttempt } from "@/lib/server/quizRepository";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,9 @@ export const dynamic = "force-dynamic";
 export default function MyExamsPage() {
   const { learner, snap } = loadLearner("/learn/exams");
 
-  const catalogRows: ExamRow[] = myCourses(snap).flatMap((course) =>
+  const catalogRows: ExamRow[] = myCourses(snap)
+    .filter((course) => isEnrolled(snap, course.id))
+    .flatMap((course) =>
     course.modules.flatMap((mod) => {
       const items: ExamRow[] = [];
       const lessonsDone = mod.lessons.filter((l) => isLessonDone(snap, course.id, l.id)).length;
@@ -133,8 +135,10 @@ export default function MyExamsPage() {
     }),
   );
 
-  // Legacy Machine Learning course quiz (kept reachable alongside catalog quizzes, matching /learn/assignments)
-  const legacyRows: ExamRow[] = legacyCourses.map((course) => {
+  // Legacy Machine Learning course quiz (only if enrolled)
+  const legacyRows: ExamRow[] = legacyCourses
+    .filter((course) => isEnrolled(snap, course.id))
+    .map((course) => {
     const state = getAttempt(learner.email, course.id);
     const result = state?.result ?? null;
     const quizHref = `/learn/courses/${course.id}/quizzes/${legacyQuiz.id}`;

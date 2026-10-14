@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 export default function AssignmentSubmitPage({ params }: { params: { courseId: string; moduleId: string } }) {
   const { snap, course, mod, assignment } = loadAssignment(params, `/learn/courses/${params.courseId}/modules/${params.moduleId}/assignment/submit`);
   if (moduleLocked(snap, course, mod)) redirect(learnerHref.mod(course.id, mod.id));
-  return <AssignmentSubmit courseId={course.id} assignmentId={assignment.id} snap={snap} />;
+  return <AssignmentSubmit courseId={course.id} assignmentId={assignment.id} snap={snap} initialCourse={course} initialAssignment={assignment} />;
 }

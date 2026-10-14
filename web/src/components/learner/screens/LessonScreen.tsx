@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Bookmark, CheckCircle2, CheckSquare, ChevronLeft, ChevronRight, Circle, Clock, Copy, Download, Flag, Loader2, Lock, NotebookPen, Play, Plus, Square, SunMoon, Lightbulb } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
-import { allLessons, getCourse, getLesson, getModule, learnerHref, type ArticleBlock, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
+import { allLessons, getCourse, getLesson, getModule, learnerHref, registerDynamicCourses, type ArticleBlock, type Course, type Lesson, type Module } from "@/lib/learner/catalog";
 import { isLessonDone, lessonState, moduleProgress, type LearnerSnapshot, type LessonState } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
+import { studioFileHref } from "@/lib/studio/format";
 import { LessonSlide, MicTile } from "../art";
 import { BTN_SOFT, CARD, Crumbs, Modal, NAVY, QuickAction, ReportIssueModal, ResourceRow, fileHref, postJson, useToast } from "../kit";
 import { AudioPlayer, VideoPlayer } from "../player";
@@ -19,10 +20,16 @@ export interface LessonProps {
   moduleId: string;
   lessonId: string;
   snap: LearnerSnapshot;
+  initialCourse?: Course;
 }
 
-export function useLessonContext({ courseId, moduleId, lessonId, snap }: LessonProps) {
-  const course = getCourse(courseId)!;
+export function useLessonContext({ courseId, moduleId, lessonId, snap, initialCourse }: LessonProps) {
+  useEffect(() => {
+    if (initialCourse) {
+      registerDynamicCourses([initialCourse]);
+    }
+  }, [initialCourse]);
+  const course = initialCourse ?? getCourse(courseId)!;
   const mod = getModule(course, moduleId)!;
   const lesson = getLesson(mod, lessonId)!;
   const flat = allLessons(course);
@@ -284,6 +291,16 @@ export function VideoLesson(props: LessonProps) {
   const key = `${course.id}~${mod.id}~${lesson.id}`;
 
   async function downloadVideo() {
+    if (lesson.media?.fileId) {
+      const a = document.createElement("a");
+      a.href = studioFileHref(lesson.media.fileId, false);
+      a.download = lesson.media.fileName || `${lesson.title}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast("Video download started");
+      return;
+    }
     setDownloading(true);
     try {
       saveBlob(await recordLessonVideo(slideTitle, lesson.tagline ?? lesson.subtitle), `${lesson.number} ${lesson.title}.webm`);
@@ -300,15 +317,29 @@ export function VideoLesson(props: LessonProps) {
       <LessonHeader {...ctx} subtitle={course.id === "programming-with-python" ? `${lesson.subtitle} in Python.` : lesson.subtitle} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <VideoPlayer
-            label={`${lesson.title} video`}
-            durationSec={Math.round(lesson.minutes * 60 * 0.21)}
-            startAt={Math.round(lesson.minutes * 60 * 0.21 * 0.18)}
-            art={<LessonSlide cover={course.cover} title={slideTitle} tagline={lesson.tagline} code={lesson.codeArt} />}
-            onEnded={() => {
-              if (!completion.done) void completion.set(true, true);
-            }}
-          />
+          {lesson.media?.fileId ? (
+            <div className="relative overflow-hidden rounded-xl bg-black">
+              <video
+                controls
+                src={studioFileHref(lesson.media.fileId, true)}
+                className="aspect-video w-full rounded-xl bg-black"
+                aria-label={`${lesson.title} video`}
+                onEnded={() => {
+                  if (!completion.done) void completion.set(true, true);
+                }}
+              />
+            </div>
+          ) : (
+            <VideoPlayer
+              label={`${lesson.title} video`}
+              durationSec={Math.round(lesson.minutes * 60 * 0.21)}
+              startAt={Math.round(lesson.minutes * 60 * 0.21 * 0.18)}
+              art={<LessonSlide cover={course.cover} title={slideTitle} tagline={lesson.tagline} code={lesson.codeArt} thumbnailFileId={course.thumbnailFileId} />}
+              onEnded={() => {
+                if (!completion.done) void completion.set(true, true);
+              }}
+            />
+          )}
           <section className={cn(CARD, "p-4 sm:p-5")}>
             <div className="flex flex-col gap-2 border-b border-[#eef2f8] sm:flex-row sm:items-center sm:justify-between">
               <div className="flex overflow-x-auto" role="tablist">
@@ -397,24 +428,44 @@ export function AudioLesson(props: LessonProps) {
       <LessonHeader {...ctx} title={`${lesson.number} ${lesson.title} (Audio)`} />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_368px]">
         <div className="flex min-w-0 flex-col gap-5">
-          <AudioPlayer
-            label={`${lesson.title} audio`}
-            durationSec={seconds}
-            startAt={Math.round(seconds * 0.2)}
-            onEnded={() => {
-              if (!completion.done) void completion.set(true, true);
-            }}
-            art={
-              <div className="flex items-center gap-8">
-                <MicTile className="h-40 w-40 flex-none" />
+          {lesson.media?.fileId ? (
+            <div className="relative overflow-hidden rounded-xl bg-[#0b1733] p-5 sm:p-8">
+              <div className="flex items-center gap-8 mb-6">
+                <MicTile className="h-28 w-28 flex-none" />
                 <div className="text-white">
-                  <p className="text-[34px] font-bold leading-tight">{words.slice(0, 2).join(" ")}</p>
-                  <p className="text-[34px] font-bold leading-tight">{words.slice(2).join(" ")}</p>
-                  <p className="mt-3 max-w-md text-lg text-[#dbeafe]">{lesson.tagline ?? lesson.subtitle}</p>
+                  <p className="text-2xl font-bold leading-tight">{lesson.title}</p>
+                  <p className="mt-2 text-sm text-[#dbeafe]">{lesson.tagline ?? lesson.subtitle}</p>
                 </div>
               </div>
-            }
-          />
+              <audio
+                controls
+                src={studioFileHref(lesson.media.fileId, true)}
+                className="w-full"
+                onEnded={() => {
+                  if (!completion.done) void completion.set(true, true);
+                }}
+              />
+            </div>
+          ) : (
+            <AudioPlayer
+              label={`${lesson.title} audio`}
+              durationSec={seconds}
+              startAt={Math.round(seconds * 0.2)}
+              onEnded={() => {
+                if (!completion.done) void completion.set(true, true);
+              }}
+              art={
+                <div className="flex items-center gap-8">
+                  <MicTile className="h-40 w-40 flex-none" />
+                  <div className="text-white">
+                    <p className="text-[34px] font-bold leading-tight">{words.slice(0, 2).join(" ")}</p>
+                    <p className="text-[34px] font-bold leading-tight">{words.slice(2).join(" ")}</p>
+                    <p className="mt-3 max-w-md text-lg text-[#dbeafe]">{lesson.tagline ?? lesson.subtitle}</p>
+                  </div>
+                </div>
+              }
+            />
+          )}
           <section className={cn(CARD, "p-4 sm:p-5")}>
             <div className="flex overflow-x-auto border-b border-[#eef2f8]" role="tablist">
               {[

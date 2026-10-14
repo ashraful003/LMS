@@ -17,6 +17,10 @@ import {
 // Loaded collections are cached in localStorage and memory per signed-in account,
 // so screens load instantly (< 0.2s) without blocking spinners, while a fresh copy
 // syncs quietly with the local server in the background.
+//
+// Many records are shared with other accounts (another admin, a trainer, the Platform Admin),
+// so an open screen also re-syncs when its tab comes back into view and every
+// LIVE_SYNC_MS while visible — never over changes the screen has not saved yet.
 
 export type LoadStatus = "loading" | "ready" | "error";
 
@@ -54,6 +58,7 @@ const idOf = (item: unknown, index: number) => {
 const toSynced = <T,>(records: StoredRecord<T>[]) => new Map(records.map((r) => [r.id, { ref: r.data, sort: r.sort } as Synced<T>]));
 
 const SORT_STEP = 1000;
+const LIVE_SYNC_MS = 20_000;
 
 export function usePlatformCollection<T>(collection: string): [T[], Dispatch<SetStateAction<T[]>>, LoadStatus, () => Promise<void>] {
   const { user, isSignedIn } = useSession();
@@ -120,9 +125,12 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
         setStatus("loading");
       }
       try {
+        const before = loadedKey.current === key && !force ? JSON.stringify(memory.get(key) ?? null) : null;
         const fresh = await fetchRecords<T>(key, collection);
         if (currentKey.current !== key) return; // the account changed while loading
         setCollectionStorage(key, fresh);
+        // nothing changed since the screen last saw it: keep the current objects (no re-render)
+        if (before !== null && before === JSON.stringify(fresh) && itemsRef.current === baseline.current) return;
         // never overwrite changes the screen made while the refresh was on its way
         if (force || loadedKey.current !== key || itemsRef.current === baseline.current) apply(key, fresh);
       } catch {
@@ -135,6 +143,22 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Pick up changes other accounts made to shared records while this screen is open.
+  useEffect(() => {
+    if (!key) return;
+    const sync = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const timer = window.setInterval(sync, LIVE_SYNC_MS);
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [key, load]);
 
   // Push every change to the server once React has committed it.
   useEffect(() => {
@@ -190,6 +214,10 @@ export function usePlatformCollection<T>(collection: string): [T[], Dispatch<Set
           body: JSON.stringify({ upserts, deletes }),
         }),
       )
+      .then((res) => {
+        // saved: what is on screen is now the server copy, so later syncs may update it again
+        if (res.ok && currentKey.current === key && itemsRef.current === items) baseline.current = items;
+      })
       .catch((err) => console.error(`Could not save ${collection}:`, err));
   }, [items, status, collection, key]);
 

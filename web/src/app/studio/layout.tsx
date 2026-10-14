@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mr_Dafoe } from "next/font/google";
 import { ToastProvider } from "@/components/learner/kit";
+import { LiveRefresh } from "@/components/common/LiveRefresh";
 
 export const metadata: Metadata = { title: "Proshikhon | Trainer Studio" };
 
@@ -10,7 +11,10 @@ const signature = Mr_Dafoe({ weight: "400", subsets: ["latin"], variable: "--fon
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className={signature.variable}>
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        {children}
+        <LiveRefresh />
+      </ToastProvider>
     </div>
   );
 }

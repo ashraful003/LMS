@@ -3,6 +3,7 @@ import { getDb } from "./db";
 import { PLATFORM_SEEDS, type PlatformCollection } from "./platformSeeds";
 import { demoUsers } from "@/lib/session";
 import type { UserProfile } from "@/lib/profile";
+import { linksOf, pushLinked, refreshLinked } from "./sharedData";
 
 // Generic record store for the Platform Admin screens. Every collection lives in
 // `platform_store` (one row per record, ordered by `sort`) and is seeded from
@@ -98,6 +99,8 @@ export function listRecords(collection: PlatformCollection, scope?: string): Sto
   if (collection === "users.list" || collection === "org.employees" || collection === "org.trainers") {
     syncAllUsersToPlatformStores();
   }
+  // records owned by another role (trainer courses, platform branding, …) are brought up to date first
+  refreshLinked(collection, scope);
   const rows = getDb()
     .prepare(`SELECT id, sort, data FROM platform_store WHERE collection = ? ORDER BY sort ASC, id ASC`)
     .all(storageKey(collection, scope)) as { id: string; sort: number; data: string }[];
@@ -127,6 +130,7 @@ export function applyChanges(
      ON CONFLICT (collection, id) DO UPDATE SET sort = excluded.sort, data = excluded.data, updated_ms = excluded.updated_ms`,
   );
   const del = db.prepare(`DELETE FROM platform_store WHERE collection = ? AND id = ?`);
+  const deletedLinks = linksOf(collection, scope, deletes);
   db.exec("BEGIN");
   try {
     for (const u of upserts) put.run(key, String(u.id), Number(u.sort) || 0, JSON.stringify(u.data), now);
@@ -136,6 +140,8 @@ export function applyChanges(
     db.exec("ROLLBACK");
     throw err;
   }
+  // share the change with the other roles that see the same data
+  pushLinked(collection, scope, upserts, deletedLinks);
   return { upserted: upserts.length, deleted: deletes.length };
 }
 

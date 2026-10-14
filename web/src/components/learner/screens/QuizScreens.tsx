@@ -249,8 +249,8 @@ function ConfirmSubmit({ unanswered, onCancel, onConfirm, submitting }: { unansw
 
 /* ------------------------------------------------------------------ Lesson quiz (Screens 10 & 11) */
 
-export function LessonQuiz({ courseId, moduleId, lessonId, snap }: { courseId: string; moduleId: string; lessonId: string; snap: LearnerSnapshot }) {
-  const course = getCourse(courseId)!;
+export function LessonQuiz({ courseId, moduleId, lessonId, snap, initialCourse }: { courseId: string; moduleId: string; lessonId: string; snap: LearnerSnapshot; initialCourse?: Course }) {
+  const course = initialCourse ?? getCourse(courseId)!;
   const mod = getModule(course, moduleId)!;
   const lesson = mod.lessons.find((l) => l.id === lessonId)!;
   const quiz = lesson.quiz!;
@@ -646,10 +646,10 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
 
 /* ------------------------------------------------------------------ Module quiz (Screens 15 & 16) */
 
-export function ModuleQuiz({ courseId, moduleId }: { courseId: string; moduleId: string }) {
-  const course = getCourse(courseId)!;
-  const mod = getModule(course, moduleId)!;
-  const quiz = mod.quiz!;
+export function ModuleQuiz({ courseId, moduleId, initialCourse }: { courseId: string; moduleId: string; initialCourse?: Course }) {
+  const course = initialCourse ?? getCourse(courseId)!;
+  const mod = getModule(course, moduleId) ?? course.modules.find((m) => m.quiz) ?? course.modules[0];
+  const quiz = mod.quiz ?? course.modules.find((m) => m.quiz)?.quiz!;
   const router = useRouter();
   const toast = useToast();
   const onSubmitted = useCallback(
@@ -812,10 +812,10 @@ export function ModuleQuiz({ courseId, moduleId }: { courseId: string; moduleId:
   );
 }
 
-export function ModuleQuizResult({ courseId, moduleId, snap }: { courseId: string; moduleId: string; snap: LearnerSnapshot }) {
-  const course = getCourse(courseId)!;
-  const mod = getModule(course, moduleId)!;
-  const quiz = mod.quiz!;
+export function ModuleQuizResult({ courseId, moduleId, snap, initialCourse }: { courseId: string; moduleId: string; snap: LearnerSnapshot; initialCourse?: Course }) {
+  const course = initialCourse ?? getCourse(courseId)!;
+  const mod = getModule(course, moduleId) ?? course.modules.find((m) => m.quiz) ?? course.modules[0];
+  const quiz = mod.quiz ?? course.modules.find((m) => m.quiz)?.quiz!;
   const attempts = quizAttempts(snap, course.id, quiz.id);
   const a = attempts[0];
   const [review, setReview] = useState(false);

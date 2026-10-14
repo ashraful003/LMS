@@ -16,7 +16,46 @@ export async function GET() {
   const gate = requireSession(["platform_admin"]);
   if (gate.error) return gate.error;
   try {
-    const organizations = listOrganizations();
+    let organizations: DirectoryOrganization[] = [];
+    try {
+      const resp = await fetch("http://localhost:4000/api/v1/organizations/directory", {
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        const items = json.data?.items || json.data || [];
+        if (Array.isArray(items) && items.length > 0) {
+          organizations = items.map((org: any, idx: number) => ({
+            id: org.id,
+            code: org.slug ? org.slug.substring(0, 2).toUpperCase() : "OR",
+            name: org.name,
+            admin: org.memberships?.[0]?.user?.fullName || "Sarah Khan",
+            adminEmail: org.contactEmail || org.memberships?.[0]?.user?.email || "admin@example.com",
+            domain: org.customDomain || `${org.slug}.proshikhon.com`,
+            industry: "Technology" as const,
+            plan: (org.plan || "Enterprise") as any,
+            activeLearners: org.usedSeats || org._count?.memberships || 0,
+            seatsUsed: org.usedSeats || 0,
+            seatsTotal: org.maxSeats || 1000,
+            seatPercent: org.maxSeats ? Math.round(((org.usedSeats || 0) / org.maxSeats) * 100) : 0,
+            status: (org.isActive ? "Active" : "Suspended") as any,
+            renewalDate: "Jun 14, 2027",
+            renewalSortKey: "2027-06-14",
+            addedSortOrder: idx + 1,
+            phone: org.contactPhone || undefined,
+            country: org.address || undefined,
+          }));
+        }
+      }
+    } catch {
+      // Backend fallback
+    }
+
+    if (organizations.length === 0) {
+      organizations = listOrganizations();
+    }
+
     const activities = listActivities();
     const requests = listRequests();
     return NextResponse.json({

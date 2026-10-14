@@ -753,7 +753,7 @@ function PublishStep({ course, f, setCover, busy }: { course: StudioCourse; f: F
   async function addPromo() {
     const file = await pickFile("video/mp4,video/webm,video/quicktime");
     if (!file) return;
-    if (file.size > 200 * 1024 * 1024) return toast("Promo videos must be 200 MB or smaller.", "error");
+    if (file.size > 10 * 1024 * 1024 * 1024) return toast("Promo videos must be 10 GB or smaller.", "error");
     const saved = await upload(file);
     if (!saved) return;
     await run("course.update", { courseId: course.id, patch: { promoVideo: { name: saved.name, size: saved.size, fileId: saved.id } } }, { success: "Promo video uploaded." });
@@ -783,7 +783,7 @@ function PublishStep({ course, f, setCover, busy }: { course: StudioCourse; f: F
             <button type="button" onClick={addPromo} className="flex aspect-video w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-[#c9d6ee] text-center hover:bg-[#f7f9fd]">
               {busy === "upload" ? <Loader2 className="h-8 w-8 animate-spin text-[#1a5cff]" /> : <CloudUpload className="h-9 w-9 text-[#1a5cff]" />}
               <span className={cn("mt-2 text-sm font-medium", NAVY)}>Upload a short promo video</span>
-              <span className={cn("text-xs", MUTED)}>MP4, WebM or MOV • up to 200 MB</span>
+              <span className={cn("text-xs", MUTED)}>MP4, WebM or MOV • up to 10 GB</span>
             </button>
           )}
         </Card>

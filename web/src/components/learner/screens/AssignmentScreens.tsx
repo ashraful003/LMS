@@ -38,9 +38,11 @@ const COMMENT_MAX = 500;
 
 const sizeLabel = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
-function useAssignment(courseId: string, assignmentId: string) {
-  const course = getCourse(courseId)!;
-  const { mod, assignment } = findAssignment(course, assignmentId)!;
+function useAssignment(courseId: string, assignmentId: string, initialCourse?: Course, initialAssignment?: Assignment) {
+  const course = initialCourse ?? getCourse(courseId)!;
+  const found = course ? findAssignment(course, assignmentId) : undefined;
+  const mod = found?.mod ?? course?.modules?.find((m) => m.assignment?.id === assignmentId || m.assignment) ?? course?.modules?.[0]!;
+  const assignment = initialAssignment ?? found?.assignment ?? mod?.assignment!;
   return { course, mod, assignment };
 }
 
@@ -170,13 +172,17 @@ export function AssignmentOverview({
   assignmentId,
   snap,
   grade,
+  initialCourse,
+  initialAssignment,
 }: {
   courseId: string;
   assignmentId: string;
   snap: LearnerSnapshot;
   grade?: { status: "Pending" | "Graded" | "Revision"; marks: number | null; total: number; feedback: string } | null;
+  initialCourse?: Course;
+  initialAssignment?: Assignment;
 }) {
-  const { course, mod, assignment } = useAssignment(courseId, assignmentId);
+  const { course, mod, assignment } = useAssignment(courseId, assignmentId, initialCourse, initialAssignment);
   const [tab, setTab] = useState<ATab>("instructions");
   const subs = submissionsFor(snap, course.id, assignment.id);
   const locked = moduleLocked(snap, course, mod);
@@ -377,8 +383,20 @@ export function AssignmentOverview({
 
 /* ------------------------------------------------------------------ Screen 18 */
 
-export function AssignmentSubmit({ courseId, assignmentId, snap }: { courseId: string; assignmentId: string; snap: LearnerSnapshot }) {
-  const { course, mod, assignment } = useAssignment(courseId, assignmentId);
+export function AssignmentSubmit({
+  courseId,
+  assignmentId,
+  snap,
+  initialCourse,
+  initialAssignment,
+}: {
+  courseId: string;
+  assignmentId: string;
+  snap: LearnerSnapshot;
+  initialCourse?: Course;
+  initialAssignment?: Assignment;
+}) {
+  const { course, mod, assignment } = useAssignment(courseId, assignmentId, initialCourse, initialAssignment);
   const router = useRouter();
   const subs = submissionsFor(snap, course.id, assignment.id);
   const [file, setFile] = useState<File | null>(null);
@@ -560,8 +578,20 @@ export function submissionCode(mod: Module, assignment: Assignment, s: Submissio
   return `ASG${mod.number}-${String(assignment.number).padStart(3, "0")}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-export function AssignmentSubmitted({ courseId, assignmentId, submission }: { courseId: string; assignmentId: string; submission: SubmissionSummary }) {
-  const { course, mod, assignment } = useAssignment(courseId, assignmentId);
+export function AssignmentSubmitted({
+  courseId,
+  assignmentId,
+  submission,
+  initialCourse,
+  initialAssignment,
+}: {
+  courseId: string;
+  assignmentId: string;
+  submission: SubmissionSummary;
+  initialCourse?: Course;
+  initialAssignment?: Assignment;
+}) {
+  const { course, mod, assignment } = useAssignment(courseId, assignmentId, initialCourse, initialAssignment);
   const rows = [
     { icon: <FileText className="h-7 w-7" />, label: "Assignment", value: assignment.title },
     { icon: <BookOpen className="h-7 w-7" />, label: "Course", value: course.title },

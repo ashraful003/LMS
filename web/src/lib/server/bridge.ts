@@ -4,13 +4,28 @@ import { getItem, loadKind, logActivity, putItem } from "./studioRepository";
 import { demoUsers } from "@/lib/session";
 import { allLessons, findAssignment, getCourse } from "@/lib/learner/catalog";
 import { assignment as legacyAssignment, courses as legacyCourses } from "@/lib/data/learnCourse";
-import type { StudioAssignment, StudioConversation, StudioCourse, StudioLearner, StudioNotification, StudioReview, StudioSubmission } from "@/lib/studio/types";
+import type { ExamAttempt, StudioAssignment, StudioConversation, StudioCourse, StudioLearner, StudioNotification, StudioReview, StudioSubmission } from "@/lib/studio/types";
 
 /**
  * Connects what learners do with what their instructor sees (and back).
  * Every learner course is taught by the demo trainer account; each learner course maps to one studio course.
  */
 export const LINKED_TRAINER = demoUsers.trainer.email;
+
+export function trainerForCourse(learnerCourseId: string): string {
+  try {
+    const db = getDb();
+    const cRow = db.prepare("SELECT instructor_email FROM courses WHERE id = ?").get(learnerCourseId) as { instructor_email: string } | undefined;
+    if (cRow?.instructor_email) return cRow.instructor_email;
+
+    const doc = db.prepare("SELECT email FROM trainer_docs WHERE kind = 'courses' AND id = ?").get(learnerCourseId) as { email: string } | undefined;
+    if (doc?.email) return doc.email;
+
+    const asg = db.prepare("SELECT email FROM trainer_docs WHERE kind = 'assignments' AND (id = ? OR json_extract(data, '$.courseId') = ?)").get(learnerCourseId, learnerCourseId) as { email: string } | undefined;
+    if (asg?.email) return asg.email;
+  } catch {}
+  return LINKED_TRAINER;
+}
 
 const COURSE_LINK: Record<string, string> = {
   "web-development-fundamentals": "web-dev-bootcamp",
@@ -28,7 +43,7 @@ const COURSE_LINK: Record<string, string> = {
 };
 
 export function studioCourseFor(learnerCourseId: string) {
-  return COURSE_LINK[learnerCourseId] ?? "web-dev-bootcamp";
+  return COURSE_LINK[learnerCourseId] ?? learnerCourseId;
 }
 
 const now = () => new Date().toISOString();
@@ -48,8 +63,14 @@ function safely(fn: () => void) {
   }
 }
 
-function notifyTrainer(n: Omit<StudioNotification, "id" | "at" | "read">) {
-  putItem(LINKED_TRAINER, "notifications", { id: `nt-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: now(), read: false, ...n });
+function notifyTrainer(
+  trainerOrNotice: string | Omit<StudioNotification, "id" | "at" | "read">,
+  maybeNotice?: Omit<StudioNotification, "id" | "at" | "read">,
+) {
+  const trainerEmail = typeof trainerOrNotice === "string" ? trainerOrNotice : LINKED_TRAINER;
+  const n = typeof trainerOrNotice === "string" ? maybeNotice! : trainerOrNotice;
+  if (!n) return;
+  putItem(trainerEmail, "notifications", { id: `nt-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: now(), read: false, ...n });
 }
 
 /* ------------------------------------------------------------------ learner → trainer */
@@ -63,11 +84,12 @@ function learnerProgress(email: string, learnerCourseId: string) {
 }
 
 function upsertLearner(email: string, learnerCourseId: string, isNewEnrollment: boolean) {
+  const trainerEmail = trainerForCourse(learnerCourseId);
   const studioCourseId = studioCourseFor(learnerCourseId);
-  const course = getItem(LINKED_TRAINER, "courses", studioCourseId) as StudioCourse | null;
+  const course = getItem(trainerEmail, "courses", studioCourseId) as StudioCourse | null;
   if (!course) return;
   const id = learnerItemId(email, studioCourseId);
-  const existing = getItem(LINKED_TRAINER, "learners", id) as StudioLearner | null;
+  const existing = getItem(trainerEmail, "learners", id) as StudioLearner | null;
   const progress = learnerProgress(email, learnerCourseId);
   const learner: StudioLearner = {
     id,
@@ -78,12 +100,12 @@ function upsertLearner(email: string, learnerCourseId: string, isNewEnrollment: 
     lastActive: now(),
     status: progress >= 100 ? "Completed" : progress > 0 ? "Active" : "Not Started",
   };
-  putItem(LINKED_TRAINER, "learners", learner);
+  putItem(trainerEmail, "learners", learner);
   if (!existing && isNewEnrollment) {
     course.enrolled += 1;
-    putItem(LINKED_TRAINER, "courses", course);
-    logActivity(LINKED_TRAINER, learner.name, `Enrolled in ${course.title}`, `course:${course.id}`);
-    notifyTrainer({ title: "New enrollment", body: `${learner.name} enrolled in ${course.title}.`, href: `/studio/courses/${course.id}?tab=learners`, kind: "enrollment" });
+    putItem(trainerEmail, "courses", course);
+    logActivity(trainerEmail, learner.name, `Enrolled in ${course.title}`, `course:${course.id}`);
+    notifyTrainer(trainerEmail, { title: "New enrollment", body: `${learner.name} enrolled in ${course.title}.`, href: `/studio/courses/${course.id}?tab=learners`, kind: "enrollment" });
   }
 }
 
@@ -104,9 +126,9 @@ function assignmentInfo(learnerCourseId: string, assignmentId: string) {
   return { title: assignmentId.replace(/[-_]+/g, " "), description: "", marks: 100, courseTitle: course?.title ?? learnerCourseId };
 }
 
-function ensureMirrorAssignment(learnerCourseId: string, assignmentId: string): StudioAssignment {
+function ensureMirrorAssignment(learnerCourseId: string, assignmentId: string, trainerEmail = LINKED_TRAINER): StudioAssignment {
   const id = mirrorAssignmentId(learnerCourseId, assignmentId);
-  const existing = getItem(LINKED_TRAINER, "assignments", id) as StudioAssignment | null;
+  const existing = getItem(trainerEmail, "assignments", id) as StudioAssignment | null;
   if (existing) return existing;
   const info = assignmentInfo(learnerCourseId, assignmentId);
   const a: StudioAssignment = {
@@ -126,19 +148,34 @@ function ensureMirrorAssignment(learnerCourseId: string, assignmentId: string): 
     createdAt: now(),
     gradingCompleted: false,
   };
-  putItem(LINKED_TRAINER, "assignments", a);
+  putItem(trainerEmail, "assignments", a);
   return a;
 }
 
 /** A learner handed in an assignment: it lands in the instructor's grading queue. */
 export function onSubmission(email: string, learnerCourseId: string, assignmentId: string, rowId: number, file: { name: string; size: number } | null, text: string | null) {
   safely(() => {
-    const a = ensureMirrorAssignment(learnerCourseId, assignmentId);
-    const attempts = loadKind(LINKED_TRAINER, "submissions").filter((s) => s.assignmentId === a.id && s.email === email).length + 1;
+    const trainerEmail = trainerForCourse(learnerCourseId);
+    let a = getItem(trainerEmail, "assignments", assignmentId) as StudioAssignment | null;
+    if (!a) {
+      try {
+        const db = getDb();
+        const aDoc = db.prepare("SELECT email, data FROM trainer_docs WHERE kind = 'assignments' AND id = ?").get(assignmentId) as { email: string; data: string } | undefined;
+        if (aDoc) a = JSON.parse(aDoc.data) as StudioAssignment;
+      } catch {}
+    }
+    if (!a) {
+      a = ensureMirrorAssignment(learnerCourseId, assignmentId, trainerEmail);
+    }
+    const realAssignmentId = a.id;
+    const existingSubs = loadKind(trainerEmail, "submissions").filter(
+      (s) => (s.assignmentId === realAssignmentId || s.assignmentId.endsWith(`~${realAssignmentId}`)) && s.email === email
+    );
+    const attempts = existingSubs.length + 1;
     const name = nameOf(email);
     const s: StudioSubmission & { learnerRowId: number } = {
       id: `lks-${rowId}`,
-      assignmentId: a.id,
+      assignmentId: realAssignmentId,
       learnerName: name,
       email,
       submittedAt: now(),
@@ -156,21 +193,31 @@ export function onSubmission(email: string, learnerCourseId: string, assignmentI
       history: [{ at: now(), text: `Submitted by ${name}` }],
       learnerRowId: rowId,
     };
-    putItem(LINKED_TRAINER, "submissions", s);
+    putItem(trainerEmail, "submissions", s);
     a.gradingCompleted = false;
-    putItem(LINKED_TRAINER, "assignments", a);
-    logActivity(LINKED_TRAINER, name, `Submitted ${a.title}`, "grading");
-    notifyTrainer({ title: "New submission", body: `${name} submitted "${a.title}".`, href: `/studio/assignments/${encodeURIComponent(a.id)}/review?s=${s.id}`, kind: "submission" });
+    putItem(trainerEmail, "assignments", a);
+    logActivity(trainerEmail, name, `Submitted ${a.title}`, "grading");
+    notifyTrainer(trainerEmail, {
+      title: "New submission",
+      body: `${name} submitted "${a.title}".`,
+      href: `/studio/assignments/${encodeURIComponent(a.id)}/review?s=${s.id}`,
+      kind: "submission",
+    });
     upsertLearner(email, learnerCourseId, false);
   });
 }
 
 export function setSubmissionNote(rowId: number, note: string) {
   safely(() => {
-    const s = getItem(LINKED_TRAINER, "submissions", `lks-${rowId}`) as StudioSubmission | null;
-    if (!s) return;
-    s.note = note;
-    putItem(LINKED_TRAINER, "submissions", s);
+    const db = getDb();
+    const rows = db.prepare("SELECT email, data FROM trainer_docs WHERE kind = 'submissions' AND id = ?").all(`lks-${rowId}`) as { email: string; data: string }[];
+    for (const r of rows) {
+      try {
+        const s = JSON.parse(r.data) as StudioSubmission;
+        s.note = note;
+        putItem(r.email, "submissions", s);
+      } catch {}
+    }
   });
 }
 
@@ -185,17 +232,54 @@ export interface LearnerGrade {
 /** The instructor's verdict on the learner's latest submission, if any. */
 export function gradeFor(email: string, learnerCourseId: string, assignmentId: string): LearnerGrade | null {
   try {
-    const id = mirrorAssignmentId(learnerCourseId, assignmentId);
-    const a = getItem(LINKED_TRAINER, "assignments", id) as StudioAssignment | null;
-    if (!a) return null;
-    const mine = loadKind(LINKED_TRAINER, "submissions")
-      .filter((s) => s.assignmentId === id && s.email === email)
-      .sort((x, y) => y.submittedAt.localeCompare(x.submittedAt))[0];
-    if (!mine) return null;
+    const db = getDb();
+    const rows = db.prepare("SELECT email as trainer_email, data FROM trainer_docs WHERE kind = 'submissions'").all() as { trainer_email: string; data: string }[];
+    const mirrorId = mirrorAssignmentId(learnerCourseId, assignmentId);
+    const matching: StudioSubmission[] = [];
+
+    for (const row of rows) {
+      try {
+        const s = JSON.parse(row.data) as StudioSubmission;
+        if (s && s.email === email) {
+          if (
+            s.assignmentId === assignmentId ||
+            s.assignmentId === mirrorId ||
+            s.assignmentId.endsWith(`~${assignmentId}`) ||
+            (s.assignmentId.startsWith("lk-") && s.assignmentId.includes(assignmentId))
+          ) {
+            matching.push(s);
+          }
+        }
+      } catch {}
+    }
+
+    if (matching.length === 0) return null;
+    matching.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    const mine = matching[0];
+
+    let totalMarks = 100;
+    try {
+      const aDoc = db.prepare("SELECT data FROM trainer_docs WHERE kind = 'assignments' AND (id = ? OR id = ?)").get(mine.assignmentId, assignmentId) as { data: string } | undefined;
+      if (aDoc) {
+        const aObj = JSON.parse(aDoc.data) as StudioAssignment;
+        if (aObj?.totalMarks) totalMarks = aObj.totalMarks;
+      } else {
+        const info = assignmentInfo(learnerCourseId, assignmentId);
+        if (info.marks) totalMarks = info.marks;
+      }
+    } catch {}
+
     const graded = mine.status === "Graded";
-    const last = [...mine.history].reverse().find((h) => /^Graded|Revision/.test(h.text));
-    return { status: graded ? "Graded" : mine.status === "Revision" ? "Revision" : "Pending", marks: graded ? mine.marks : null, total: a.totalMarks, feedback: graded || mine.status === "Revision" ? mine.feedback : "", gradedAt: last?.at ?? null };
-  } catch {
+    const last = [...(mine.history || [])].reverse().find((h) => /^Graded|Revision/.test(h.text));
+    return {
+      status: graded ? "Graded" : mine.status === "Revision" ? "Revision" : "Pending",
+      marks: graded ? mine.marks : null,
+      total: totalMarks,
+      feedback: graded || mine.status === "Revision" ? mine.feedback : "",
+      gradedAt: last?.at ?? mine.submittedAt ?? null,
+    };
+  } catch (err) {
+    console.error("[bridge] gradeFor error:", err);
     return null;
   }
 }
@@ -289,13 +373,111 @@ export function isLinkedContact(email: string, contactId: string) {
 /** Trainer graded (or asked for a revision on) a bridged submission. */
 export function onGraded(s: StudioSubmission, a: StudioAssignment | null) {
   if (!s.id.startsWith("lks-")) return;
-  const [learnerCourseId, assignmentId] = (a?.id ?? s.assignmentId).replace(/^lk-/, "").split("~");
-  const course = getCourse(learnerCourseId);
-  const found = course && assignmentId ? findAssignment(course, assignmentId) : null;
-  const href = found ? `/learn/courses/${learnerCourseId}/modules/${found.mod.id}/assignment` : "/learn/assignments";
+  const rawId = a?.id ?? s.assignmentId;
+  let learnerCourseId = "";
+  let asgId = "";
+  if (rawId.includes("~")) {
+    const parts = rawId.replace(/^lk-/, "").split("~");
+    learnerCourseId = parts[0];
+    asgId = parts[1];
+  } else {
+    learnerCourseId = a?.courseId ?? "";
+    asgId = rawId;
+  }
+
+  let modId: string | null = null;
+  const staticCourse = getCourse(learnerCourseId);
+  if (staticCourse) {
+    const found = findAssignment(staticCourse, asgId);
+    if (found) modId = found.mod.id;
+  }
+  if (!modId) {
+    try {
+      const db = getDb();
+      const doc = db.prepare("SELECT data FROM trainer_docs WHERE kind = 'courses' AND id = ?").get(learnerCourseId) as { data: string } | undefined;
+      if (doc) {
+        const sc = JSON.parse(doc.data) as StudioCourse;
+        const mod = sc.modules?.find((m) => (m as any).assignment?.id === asgId || m.lessons?.some((l) => l.id === asgId));
+        if (mod) modId = mod.id;
+        else if (sc.modules?.[0]) modId = sc.modules[0].id;
+      }
+    } catch {}
+  }
+
+  const href = learnerCourseId && modId ? `/learn/courses/${learnerCourseId}/modules/${modId}/assignment` : "/learn/assignments";
   const title = a?.title ?? "Your assignment";
-  if (s.status === "Graded") pushLearnerNotice(s.email, { title: "Assignment Graded", body: `"${title}" has been graded. Score: ${s.marks}/${a?.totalMarks ?? 100}.`, topic: "assignments", icon: "assignment", href });
-  else if (s.status === "Revision") pushLearnerNotice(s.email, { title: "Revision Requested", body: `Your instructor asked for changes to "${title}".`, topic: "assignments", icon: "reminder", href });
+  if (s.status === "Graded") {
+    pushLearnerNotice(s.email, {
+      title: "Assignment Graded",
+      body: `"${title}" has been graded. Score: ${s.marks}/${a?.totalMarks ?? 100}.${s.feedback ? ` Feedback: ${s.feedback}` : ""}`,
+      topic: "assignments",
+      icon: "assignment",
+      href,
+    });
+  } else if (s.status === "Revision") {
+    pushLearnerNotice(s.email, {
+      title: "Revision Requested",
+      body: `Your instructor asked for changes to "${title}".${s.feedback ? ` Note: ${s.feedback}` : ""}`,
+      topic: "assignments",
+      icon: "reminder",
+      href,
+    });
+  }
+}
+
+/** A learner completed a quiz/exam attempt: sync to trainer Studio. */
+export function onQuizAttempt(email: string, courseId: string, quizId: string, percent: number, passed: boolean, timeTaken: number) {
+  safely(() => {
+    const trainerEmail = trainerForCourse(courseId);
+    const trainerExams = loadKind(trainerEmail, "exams");
+    const exam = trainerExams.find((e) => e.id === quizId || e.courseId === courseId);
+    const examId = exam?.id ?? quizId;
+    const name = nameOf(email);
+    const existing = loadKind(trainerEmail, "attempts").filter((at) => at.examId === examId && at.email === email);
+    const attemptNumber = existing.length + 1;
+    const atId = `att-lq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const attempt: ExamAttempt = {
+      id: atId,
+      examId,
+      learnerName: name,
+      email,
+      attempt: attemptNumber,
+      submittedAt: now(),
+      autoScore: percent,
+      manual: "None",
+      finalScore: percent,
+      manualItems: [],
+      feedback: passed ? "Passed automatically." : "Needs improvement.",
+    };
+    putItem(trainerEmail, "attempts", attempt);
+    logActivity(trainerEmail, name, `Completed quiz (${percent}%)`, `exam-results:${examId}`);
+    notifyTrainer(trainerEmail, {
+      title: "New Quiz Attempt",
+      body: `${name} completed quiz (${percent}% - ${passed ? "Passed" : "Failed"}).`,
+      href: `/studio/assessments/exams/${encodeURIComponent(examId)}/results`,
+      kind: "submission",
+    });
+  });
+}
+
+/** Trainer graded an exam attempt in Studio. */
+export function onExamGraded(at: ExamAttempt) {
+  safely(() => {
+    const db = getDb();
+    try {
+      db.prepare(
+        "UPDATE learner_quiz_attempts SET percent = ?, passed = ? WHERE email = ? AND (quiz_id = ? OR quiz_id LIKE ?)"
+      ).run(at.finalScore ?? at.autoScore, (at.finalScore ?? at.autoScore) >= 70 ? 1 : 0, at.email, at.examId, `%${at.examId}%`);
+    } catch {}
+
+    pushLearnerNotice(at.email, {
+      title: "Quiz / Exam Graded",
+      body: `Your exam has been graded by the instructor. Final Score: ${at.finalScore}%.${at.feedback ? ` Feedback: ${at.feedback}` : ""}`,
+      topic: "exams",
+      icon: "exam",
+      href: "/learn/exams",
+    });
+  });
 }
 
 export function onReviewReply(r: StudioReview & { link?: { email: string; courseId: string } }) {

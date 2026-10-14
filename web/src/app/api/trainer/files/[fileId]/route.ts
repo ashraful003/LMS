@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { createReadStream, existsSync } from "node:fs";
+import { Readable } from "node:stream";
 import { bad } from "@/lib/server/learnerApi";
 import { requireTrainer } from "@/lib/server/studioApi";
-import { getItem, loadKind, readFile } from "@/lib/server/studioRepository";
+import { getItem, loadKind, readFile, readTrainerFile } from "@/lib/server/studioRepository";
 import { buildCertificatePdf, buildDocumentPdf, buildWav, buildZip } from "@/lib/server/learnerFiles";
 import { LINKED_TRAINER, learnerSubmissionRow } from "@/lib/server/bridge";
 import { readSubmittedFileById } from "@/lib/server/submissionRepository";
@@ -31,14 +33,86 @@ const types: Record<string, string> = {
 };
 const typeOf = (name: string) => types[name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
 
-function file(body: Buffer | string, name: string, inline = false) {
+function file(body: Buffer | string, name: string, inline = false, request?: Request) {
   const buf = typeof body === "string" ? Buffer.from(body, "utf8") : body;
+  const mime = typeOf(name);
+  const rangeHeader = request?.headers.get("range");
+
+  if (rangeHeader && rangeHeader.startsWith("bytes=") && buf.length > 0) {
+    const parts = rangeHeader.replace(/bytes=/, "").split("-");
+    const start = parseInt(parts[0], 10) || 0;
+    const end = parts[1] ? parseInt(parts[1], 10) : buf.length - 1;
+    if (start < buf.length && end < buf.length && start <= end) {
+      const chunk = buf.subarray(start, end + 1);
+      return new NextResponse(new Uint8Array(chunk), {
+        status: 206,
+        headers: {
+          "Content-Type": mime,
+          "Content-Range": `bytes ${start}-${end}/${buf.length}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(chunk.length),
+          "X-Content-Type-Options": "nosniff",
+          "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${safe(name)}"`,
+          "Cache-Control": "public, max-age=3600",
+        },
+      });
+    }
+  }
+
   return new NextResponse(new Uint8Array(buf), {
+    status: 200,
     headers: {
-      "Content-Type": typeOf(name),
+      "Content-Type": mime,
+      "Content-Length": String(buf.length),
+      "Accept-Ranges": "bytes",
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${safe(name)}"`,
-      "Cache-Control": "private, no-store",
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}
+
+function streamFileFromDisk(absPath: string, name: string, totalSize: number, inline = false, request?: Request) {
+  const mime = typeOf(name);
+  const rangeHeader = request?.headers.get("range");
+
+  if (rangeHeader && rangeHeader.startsWith("bytes=") && totalSize > 0) {
+    const parts = rangeHeader.replace(/bytes=/, "").split("-");
+    const start = parseInt(parts[0], 10) || 0;
+    const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+
+    if (start < totalSize && end < totalSize && start <= end) {
+      const chunkLength = end - start + 1;
+      const nodeStream = createReadStream(absPath, { start, end });
+      const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
+
+      return new NextResponse(webStream, {
+        status: 206,
+        headers: {
+          "Content-Type": mime,
+          "Content-Range": `bytes ${start}-${end}/${totalSize}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": String(chunkLength),
+          "X-Content-Type-Options": "nosniff",
+          "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${safe(name)}"`,
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    }
+  }
+
+  const nodeStream = createReadStream(absPath);
+  const webStream = Readable.toWeb(nodeStream) as ReadableStream<Uint8Array>;
+
+  return new NextResponse(webStream, {
+    status: 200,
+    headers: {
+      "Content-Type": mime,
+      "Content-Length": String(totalSize),
+      "Accept-Ranges": "bytes",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${safe(name)}"`,
+      "Cache-Control": "public, max-age=86400",
     },
   });
 }
@@ -79,18 +153,30 @@ function generated(name: string, title: string) {
 }
 
 export function GET(request: Request, { params }: { params: { fileId: string } }) {
-  const { trainer, error } = requireTrainer();
-  if (error) return error;
   const id = decodeURIComponent(params.fileId);
   const url = new URL(request.url);
   const inline = url.searchParams.get("inline") === "1";
-  const email = trainer.email;
 
+  // 1. Direct file from trainer_files (covers, promo videos, lesson media, etc.)
+  const storedFile = readTrainerFile(id);
+  if (storedFile) {
+    if (storedFile.absPath && existsSync(storedFile.absPath)) {
+      return streamFileFromDisk(storedFile.absPath, storedFile.name, storedFile.size, inline, request);
+    }
+    return file(storedFile.bytes, storedFile.name, inline, request);
+  }
+
+  // 2. Generated demo files
   if (id === "generated") {
     const name = (url.searchParams.get("name") ?? "").slice(0, 200);
     if (!name) return bad("File not found.", 404);
     return generated(name, (url.searchParams.get("title") ?? "Proshikhon").slice(0, 200));
   }
+
+  // 3. Trainer-specific management and grading routes
+  const { trainer, error } = requireTrainer();
+  if (error) return error;
+  const email = trainer.email;
 
   if (id.startsWith("learner-submission-")) {
     if (email !== LINKED_TRAINER) return bad("File not found.", 404);
@@ -123,9 +209,9 @@ export function GET(request: Request, { params }: { params: { fileId: string } }
     const [courseId, moduleId, lessonId] = id.slice(13).split("~");
     const lesson = getItem(email, "courses", courseId)?.modules.find((m) => m.id === moduleId)?.lessons.find((l) => l.id === lessonId);
     if (!lesson?.media) return bad("This lesson has no media file.", 404);
-    const stored = lesson.media.fileId ? readFile(email, lesson.media.fileId) : null;
-    if (stored) return file(stored.bytes, stored.name);
-    return generated(lesson.media.fileName, lesson.title);
+    const stored = lesson.media.fileId ? readTrainerFile(lesson.media.fileId) : null;
+    if (stored) return file(stored.bytes, stored.name, inline, request);
+    return file(generatedBytes(lesson.media.fileName, lesson.title).data, lesson.media.fileName, inline, request);
   }
 
   if (id.startsWith("certificate-")) {

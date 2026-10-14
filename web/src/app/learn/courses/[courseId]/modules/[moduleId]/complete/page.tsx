@@ -2,13 +2,13 @@ import { notFound, redirect } from "next/navigation";
 import { ModuleCompleted } from "@/components/learner/screens/CourseFlow";
 import { getCourse, getModule, learnerHref } from "@/lib/learner/catalog";
 import { moduleComplete } from "@/lib/learner/progress";
-import { isEnrolled, markModuleCelebrated } from "@/lib/server/learnerRepository";
+import { getEnrichedCourse, isEnrolled, markModuleCelebrated } from "@/lib/server/learnerRepository";
 import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
 export default function ModuleCompletePage({ params }: { params: { courseId: string; moduleId: string } }) {
-  const course = getCourse(params.courseId);
+  const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod) notFound();
   const { learner, snap } = loadLearner(learnerHref.moduleComplete(course.id, mod.id));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { onLiveSync } from "@/lib/liveSync";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -170,8 +171,11 @@ export function PlatformOrganizationsScreen() {
       loadServerData();
     };
     window.addEventListener("proshikhon-organizations-changed", onOrgChanged);
+    // organizations update their own details too: keep the open screen current
+    const stopLive = onLiveSync(loadServerData);
     return () => {
       mounted = false;
+      stopLive();
       window.removeEventListener("proshikhon-organizations-changed", onOrgChanged);
     };
   }, []);

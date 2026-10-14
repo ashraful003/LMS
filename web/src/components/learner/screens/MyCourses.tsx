@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, CheckCircle2, ChevronDown, Clock, Filter, Headphones, Play, Search } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { Avatar } from "@/components/common/Avatar";
-import { categories, learnerHref, type Course } from "@/lib/learner/catalog";
+import { categories, learnerHref, registerDynamicCourses, type Course } from "@/lib/learner/catalog";
 import { courseProgress, nextStep, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
 import { BookSolid } from "@/components/layout/learner/LearnerIcons";
@@ -21,6 +21,12 @@ export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: C
   const [category, setCategory] = useState<string>("All Categories");
   const [catOpen, setCatOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (courses?.length) {
+      registerDynamicCourses(courses);
+    }
+  }, [courses]);
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
@@ -118,7 +124,7 @@ export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: C
               {visible.map(({ course, p, next }) => (
                 <article key={course.id} className="flex flex-col overflow-hidden rounded-lg border border-[#e3e9f5]">
                   <Link href={learnerHref.course(course.id)} className="relative block">
-                    <CourseCover art={course.cover} title={course.title} className="h-[140px]" />
+                    <CourseCover art={course.cover} title={course.title} thumbnailFileId={course.thumbnailFileId} className="h-[140px]" />
                     <span
                       className={cn(
                         "absolute bottom-2 right-2 rounded-full px-3 py-0.5 text-xs font-medium",

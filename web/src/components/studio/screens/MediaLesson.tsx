@@ -83,7 +83,7 @@ export function MediaLesson({ kind, course, module: mod, lesson, activity }: { k
     const file = await pickFile(audio ? "audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/ogg" : "video/mp4,video/webm,video/quicktime");
     if (!file) return;
     if (audio ? !file.type.startsWith("audio") : !file.type.startsWith("video")) return toast(`Choose ${audio ? "an audio" : "a video"} file.`, "error");
-    if (file.size > 200 * 1024 * 1024) return toast("Files must be 200 MB or smaller.", "error");
+    if (file.size > 10 * 1024 * 1024 * 1024) return toast("Files must be 10 GB or smaller.", "error");
     const duration = await mediaDuration(file);
     const saved = await upload(file);
     if (!saved) return;

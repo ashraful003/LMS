@@ -13,5 +13,5 @@ export default function AssignmentSubmittedPage({ params, searchParams }: { para
   const submission = subs.find((s) => String(s.id) === searchParams.id) ?? subs[0];
   if (!submission) redirect(learnerHref.assignment(course.id, mod.id));
   markAssignmentSuccessSeen(learner.email, course.id, assignment.id);
-  return <AssignmentSubmitted courseId={course.id} assignmentId={assignment.id} submission={submission} />;
+  return <AssignmentSubmitted courseId={course.id} assignmentId={assignment.id} submission={submission} initialCourse={course} initialAssignment={assignment} />;
 }

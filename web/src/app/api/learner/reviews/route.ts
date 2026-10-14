@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCourse } from "@/lib/learner/catalog";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
-import { getSnapshot, isEnrolled, listReviews, saveReview } from "@/lib/server/learnerRepository";
+import { getSnapshot, getEnrichedCourse, isEnrolled, listReviews, saveReview } from "@/lib/server/learnerRepository";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const { learner, error } = requireLearner();
   if (error) return error;
   const body = await readJson(request);
-  const course = getCourse(String(body?.courseId ?? ""));
+  const course = getEnrichedCourse(String(body?.courseId ?? "")) ?? getCourse(String(body?.courseId ?? ""));
   const rating = Number(body?.rating);
   const text = typeof body?.body === "string" ? body.body.trim() : "";
   if (!course) return bad("Course not found.", 404);

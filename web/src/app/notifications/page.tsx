@@ -110,7 +110,7 @@ function NotificationsMainView() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // 1. Initial load from localStorage
+  // 1. Initial load from localStorage and sync from server API
   useEffect(() => {
     const loadedItems = getStoredNotifications(user?.email);
     const loadedArchived = getStoredArchivedNotifications(user?.email);
@@ -124,6 +124,21 @@ function NotificationsMainView() {
       setArchived(getStoredArchivedNotifications(user?.email));
       setEmailEnabled(getEmailNotificationsPref(user?.email));
     };
+
+    const syncServerNotifs = async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.items)) {
+            setItems(data.items);
+            saveStoredNotifications(data.items, user?.email);
+          }
+        }
+      } catch {}
+    };
+
+    syncServerNotifs();
 
     window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleStorageUpdate);
     window.addEventListener("storage", handleStorageUpdate);
@@ -158,17 +173,30 @@ function NotificationsMainView() {
     });
   }, [items, selectedFilter]);
 
-  // Actions that persist to localStorage
+  // Actions that persist to localStorage & server
   const handleMarkAllRead = () => {
     const updated = markAllNotificationsRead(user?.email);
     setItems(updated);
     showToast("All notifications marked as read");
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ allRead: true }),
+    }).catch(() => {});
   };
 
   const handleToggleRead = (id: string) => {
     const updated = toggleNotificationRead(id, user?.email);
     setItems(updated);
     setActiveMenuId(null);
+    const target = updated.find((n) => n.id === id);
+    if (target) {
+      fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, read: !target.unread }),
+      }).catch(() => {});
+    }
   };
 
   const handleArchive = (id: string) => {
@@ -177,6 +205,11 @@ function NotificationsMainView() {
     setArchived(result.archived);
     setActiveMenuId(null);
     showToast("Notification moved to archive");
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, archived: true }),
+    }).catch(() => {});
   };
 
   const handleDelete = (id: string) => {
@@ -184,6 +217,11 @@ function NotificationsMainView() {
     setItems(updated);
     setActiveMenuId(null);
     showToast("Notification deleted");
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, deleted: true }),
+    }).catch(() => {});
   };
 
   const handleOpenDetails = (notif: AppNotification) => {
@@ -191,6 +229,11 @@ function NotificationsMainView() {
       const updated = toggleNotificationRead(notif.id, user?.email);
       setItems(updated);
       setSelectedNotif({ ...notif, unread: false });
+      fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: notif.id, read: true }),
+      }).catch(() => {});
     } else {
       setSelectedNotif(notif);
     }
@@ -200,25 +243,43 @@ function NotificationsMainView() {
     if (!selectedNotif) return;
     const updated = toggleNotificationRead(selectedNotif.id, user?.email);
     setItems(updated);
-    setSelectedNotif((prev) => (prev ? { ...prev, unread: !prev.unread } : null));
+    const nextUnread = !selectedNotif.unread;
+    setSelectedNotif((prev) => (prev ? { ...prev, unread: nextUnread } : null));
     showToast(`Marked as ${selectedNotif.unread ? "read" : "unread"}`);
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: selectedNotif.id, read: !nextUnread }),
+    }).catch(() => {});
   };
 
   const handleArchiveInModal = () => {
     if (!selectedNotif) return;
-    const result = archiveNotification(selectedNotif.id, user?.email);
+    const notifId = selectedNotif.id;
+    const result = archiveNotification(notifId, user?.email);
     setItems(result.items);
     setArchived(result.archived);
     setSelectedNotif(null);
     showToast("Notification moved to archive");
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: notifId, archived: true }),
+    }).catch(() => {});
   };
 
   const handleDeleteInModal = () => {
     if (!selectedNotif) return;
-    const updated = deleteNotification(selectedNotif.id, user?.email);
+    const notifId = selectedNotif.id;
+    const updated = deleteNotification(notifId, user?.email);
     setItems(updated);
     setSelectedNotif(null);
     showToast("Notification deleted");
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: notifId, deleted: true }),
+    }).catch(() => {});
   };
 
   const handleToggleEmail = () => {

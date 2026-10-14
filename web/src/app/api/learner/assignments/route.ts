@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { findAssignment, getCourse } from "@/lib/learner/catalog";
 import { moduleLocked, submissionsFor } from "@/lib/learner/progress";
 import { bad, requireLearner } from "@/lib/server/learnerApi";
-import { getSnapshot, isEnrolled, readSubmission, saveSubmission } from "@/lib/server/learnerRepository";
+import { getSnapshot, getEnrichedCourse, isEnrolled, readSubmission, saveSubmission } from "@/lib/server/learnerRepository";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (error) return error;
   const form = await request.formData().catch(() => null);
   if (!form) return bad("Send the submission as form data.");
-  const course = getCourse(String(form.get("courseId") ?? ""));
+  const course = getEnrichedCourse(String(form.get("courseId") ?? "")) ?? getCourse(String(form.get("courseId") ?? ""));
   const found = course && findAssignment(course, String(form.get("assignmentId") ?? ""));
   if (!course || !found) return bad("Assignment not found.", 404);
   const { mod, assignment } = found;
@@ -46,7 +46,9 @@ export async function POST(request: Request) {
   if (file.size === 0) return bad("The file is empty.");
   if (file.size > assignment.maxMb * 1024 * 1024) return bad(`The file is larger than ${assignment.maxMb} MB.`, 413);
   const bytes = Buffer.from(await file.arrayBuffer());
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return bad("That file isn't a valid ZIP archive.");
+  if (assignment.acceptExtension.toLowerCase() === ".zip" && (bytes[0] !== 0x50 || bytes[1] !== 0x4b)) {
+    return bad("That file isn't a valid ZIP archive.");
+  }
   const comment = String(form.get("comment") ?? "").trim();
   if (comment.length > COMMENT_MAX) return bad(`Keep comments under ${COMMENT_MAX} characters.`);
 

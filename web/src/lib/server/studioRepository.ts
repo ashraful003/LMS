@@ -21,19 +21,48 @@ export function currentTrainer(): { email: string; name: string } | null {
 }
 
 /** Bump when the demo seed changes shape so existing trainers get fresh data. */
-const SEED_VERSION = 9;
+const SEED_VERSION = 10;
 
 function ensureSeeded(email: string) {
   const db = getDb();
-  const key = email + "#v" + SEED_VERSION;
+  const normalized = email.trim().toLowerCase();
+  const key = normalized + "#v" + SEED_VERSION;
   if (db.prepare("SELECT 1 FROM trainer_seed WHERE email = ?").get(key)) return;
-  const data = buildSeed();
+  const isDemoTrainer = normalized === demoUsers.trainer.email.toLowerCase();
+  const demoSeed = buildSeed();
+  const demoCourseIds = new Set(demoSeed.courses.map((c) => c.id));
   const insert = db.prepare("INSERT OR REPLACE INTO trainer_docs (email, kind, id, position, data) VALUES (?, ?, ?, ?, ?)");
   db.exec("BEGIN");
   try {
+    // Preserve custom courses created by this trainer if any
+    const existingCustomCourses = db.prepare("SELECT data FROM trainer_docs WHERE email = ? AND kind = 'courses'").all(email) as { data: string }[];
+    const ownCourses: string[] = [];
+    if (!isDemoTrainer) {
+      for (const row of existingCustomCourses) {
+        try {
+          const parsed = JSON.parse(row.data);
+          if (parsed?.id && !demoCourseIds.has(parsed.id)) {
+            ownCourses.push(row.data);
+          }
+        } catch {}
+      }
+    }
+
     db.prepare("DELETE FROM trainer_docs WHERE email = ?").run(email);
     db.prepare("DELETE FROM trainer_seed WHERE email = ? OR email LIKE ?").run(email, email + "#v%");
-    for (const kind of kinds) (data[kind] as { id: string }[]).forEach((item, i) => insert.run(email, kind, item.id, i, JSON.stringify(item)));
+
+    if (isDemoTrainer) {
+      for (const kind of kinds) (demoSeed[kind] as { id: string }[]).forEach((item, i) => insert.run(email, kind, item.id, i, JSON.stringify(item)));
+    } else {
+      // Non-demo trainers start with empty demo data and only keep their own uploaded courses
+      ownCourses.forEach((cData, i) => {
+        try {
+          const c = JSON.parse(cData);
+          insert.run(email, "courses", c.id, i, cData);
+        } catch {}
+      });
+    }
+
     db.prepare("INSERT INTO trainer_seed (email) VALUES (?)").run(key);
     db.exec("COMMIT");
   } catch (e) {
@@ -88,6 +117,7 @@ export function logActivity(email: string, who: string, text: string, scope: Act
 /* ---------------------------------------------------------------- File store */
 
 const safe = (v: string) => v.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "").slice(0, 120) || "file";
+const CHUNK_ROOT = path.join(UPLOAD_ROOT, "_chunks");
 
 export function saveFile(email: string, name: string, bytes: Buffer) {
   const id = `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -99,10 +129,73 @@ export function saveFile(email: string, name: string, bytes: Buffer) {
   return { id, name, size: bytes.length };
 }
 
-export function readFile(email: string, id: string): { name: string; bytes: Buffer } | null {
+export function initChunkUpload(email: string, uploadId: string, fileName: string, totalSize: number) {
+  const safeId = safe(uploadId);
+  fs.mkdirSync(CHUNK_ROOT, { recursive: true });
+  const partPath = path.join(CHUNK_ROOT, `${safeId}.part`);
+  const fd = fs.openSync(partPath, "w");
+  fs.closeSync(fd);
+  return { uploadId, partPath };
+}
+
+export function writeChunk(uploadId: string, chunkIndex: number, chunkSize: number, bytes: Buffer) {
+  const safeId = safe(uploadId);
+  fs.mkdirSync(CHUNK_ROOT, { recursive: true });
+  const partPath = path.join(CHUNK_ROOT, `${safeId}.part`);
+  const offset = chunkIndex * chunkSize;
+  const fd = fs.openSync(partPath, fs.existsSync(partPath) ? "r+" : "w");
+  try {
+    fs.writeSync(fd, bytes, 0, bytes.length, offset);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return { chunkIndex, bytesWritten: bytes.length };
+}
+
+export function finalizeChunkUpload(email: string, uploadId: string, fileName: string, totalSize: number) {
+  const safeId = safe(uploadId);
+  const partPath = path.join(CHUNK_ROOT, `${safeId}.part`);
+  if (!fs.existsSync(partPath)) {
+    throw new Error("Chunk upload temporary file not found.");
+  }
+
+  const id = `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const rel = path.join(safe(email), "studio", `${id}-${safe(fileName)}`);
+  const abs = path.join(UPLOAD_ROOT, rel);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+
+  fs.renameSync(partPath, abs);
+
+  const stat = fs.statSync(abs);
+  const actualSize = stat.size || totalSize;
+
+  getDb().prepare("INSERT INTO trainer_files (id, email, name, size, path) VALUES (?, ?, ?, ?, ?)").run(id, email, fileName, actualSize, rel);
+
+  return { id, name: fileName, size: actualSize };
+}
+
+export function getTrainerFileInfo(id: string): { name: string; absPath: string; size: number } | null {
+  const row = getDb().prepare("SELECT name, path, size FROM trainer_files WHERE id = ?").get(id) as { name: string; path: string; size: number } | undefined;
+  if (!row) return null;
+  const abs = path.join(UPLOAD_ROOT, row.path);
+  if (!abs.startsWith(UPLOAD_ROOT) || !fs.existsSync(abs)) return null;
+  const stat = fs.statSync(abs);
+  return { name: row.name, absPath: abs, size: stat.size };
+}
+
+export function readFile(email: string, id: string): { name: string; bytes: Buffer; absPath?: string } | null {
   const row = getDb().prepare("SELECT name, path FROM trainer_files WHERE id = ? AND email = ?").get(id, email) as { name: string; path: string } | undefined;
   if (!row) return null;
   const abs = path.join(UPLOAD_ROOT, row.path);
   if (!abs.startsWith(UPLOAD_ROOT) || !fs.existsSync(abs)) return null;
-  return { name: row.name, bytes: fs.readFileSync(abs) };
+  const stat = fs.statSync(abs);
+  const bytes = stat.size < 50 * 1024 * 1024 ? fs.readFileSync(abs) : Buffer.alloc(0);
+  return { name: row.name, bytes, absPath: abs };
+}
+
+export function readTrainerFile(id: string): { name: string; bytes: Buffer; absPath: string; size: number } | null {
+  const info = getTrainerFileInfo(id);
+  if (!info) return null;
+  const bytes = info.size < 50 * 1024 * 1024 ? fs.readFileSync(info.absPath) : Buffer.alloc(0);
+  return { name: info.name, bytes, absPath: info.absPath, size: info.size };
 }

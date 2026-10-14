@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCourse, getLesson, getModule } from "@/lib/learner/catalog";
 import { lessonState, moduleComplete, nextStep } from "@/lib/learner/progress";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
-import { getSnapshot, isEnrolled, setLessonDone } from "@/lib/server/learnerRepository";
+import { getSnapshot, getEnrichedCourse, isEnrolled, setLessonDone } from "@/lib/server/learnerRepository";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const { learner, error } = requireLearner();
   if (error) return error;
   const body = await readJson(request);
-  const course = getCourse(String(body?.courseId ?? ""));
+  const course = getEnrichedCourse(String(body?.courseId ?? "")) ?? getCourse(String(body?.courseId ?? ""));
   const mod = course && getModule(course, String(body?.moduleId ?? ""));
   const lesson = mod && getLesson(mod, String(body?.lessonId ?? ""));
   if (!course || !mod || !lesson || typeof body?.completed !== "boolean") return bad("Send { courseId, moduleId, lessonId, completed }.");

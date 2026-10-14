@@ -75,7 +75,7 @@ export function ModuleBuilder({ course, module: mod, learners, activity }: { cou
 
   async function uploadResource(file: File | null) {
     if (!file) return;
-    if (file.size > 200 * 1024 * 1024) return toast("Files must be 200 MB or smaller.", "error");
+    if (file.size > 10 * 1024 * 1024 * 1024) return toast("Files must be 10 GB or smaller.", "error");
     const saved = await upload(file);
     if (saved) await run("module.addResource", { courseId: course.id, moduleId: mod.id, name: saved.name, size: saved.size, fileId: saved.id }, { success: `${saved.name} uploaded.` });
   }

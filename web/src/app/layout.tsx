@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { NavigationProgress } from "@/components/providers/NavigationProgress";
+import { LocalStoragePurge } from "@/components/providers/LocalStoragePurge";
 import "./globals.css";
 
 const inter = Inter({
@@ -24,6 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
+        <LocalStoragePurge />
         <NavigationProgress />
         <SessionProvider>{children}</SessionProvider>
       </body>
