@@ -26,6 +26,7 @@ class AppRoutes {
   static const String changePassword = '/change-password';
 
   static const String selectOrganization = '/select-organization';
+  static const String training = '/training';
 
   static const Set<String> publicRoutes = {
     splash,
@@ -36,6 +37,9 @@ class AppRoutes {
   };
 
   static String category(String id) => '$categories/$id';
+  static String trainingCourse(String id) => '$training/$id';
+  static String trainingSegment(String courseId, String segmentId) =>
+      '$training/$courseId/segment/$segmentId';
   static String course(String id) => '/course/$id';
   static String lesson(String courseId, String lessonId) =>
       '/course/$courseId/lesson/$lessonId';

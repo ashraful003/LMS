@@ -22,8 +22,18 @@ describe('ProgressService (Unit Tests)', () => {
       },
       lesson: {
         count: jest.fn(),
+        findMany: jest.fn(),
       },
+      // what the shared completion roll-up reads: no segments or quizzes in these courses
+      courseModule: { findMany: jest.fn().mockResolvedValue([]) },
+      segmentProgress: { findMany: jest.fn().mockResolvedValue([]) },
+      sectionQuiz: { findMany: jest.fn().mockResolvedValue([]) },
+      quizAttempt: { findMany: jest.fn().mockResolvedValue([]) },
+      quizResponse: { count: jest.fn().mockResolvedValue(0) },
     };
+    prisma.enrollment.findUniqueOrThrow = jest
+      .fn()
+      .mockResolvedValue({ id: 'enr-1', courseId: 'c1', courseVersion: 1, cycle: 1, status: 'IN_PROGRESS' });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -58,6 +68,7 @@ describe('ProgressService (Unit Tests)', () => {
 
       // Total 4 lessons in course, 2 completed -> 50%
       prisma.lesson.count.mockResolvedValue(4);
+      prisma.lesson.findMany.mockResolvedValue([1, 2, 3, 4].map((id) => ({ id: `l${id}` })));
       prisma.lessonProgress.count.mockResolvedValue(2);
       prisma.enrollment.update.mockResolvedValue({
         id: 'enr-1',
@@ -90,6 +101,7 @@ describe('ProgressService (Unit Tests)', () => {
 
       // Total 5 lessons in course, all 5 completed -> 100%
       prisma.lesson.count.mockResolvedValue(5);
+      prisma.lesson.findMany.mockResolvedValue([1, 2, 3, 4, 5].map((id) => ({ id: `l${id}` })));
       prisma.lessonProgress.count.mockResolvedValue(5);
       prisma.enrollment.update.mockResolvedValue({
         id: 'enr-1',

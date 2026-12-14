@@ -12,6 +12,9 @@ Source: `Proshikhon_Developer_Technical_Proposal.docx`. This file maps its secti
 | API (port 4000) | `backend`: `npm run start:dev` |
 | Web (port 3000) | `web`: `npm run dev` |
 
+On other ports, set `PORT`, `APP_URL` and `CORS_ORIGINS` for the API and `BACKEND_API_URL` for the web app.
+Browser tests: `web`: `npx playwright test` (`E2E_BASE_URL` if the site is not on port 3000).
+
 ## Sprint 1: tenancy, roles, dashboard (§4.1, §9)
 
 | Requirement | Where |
@@ -47,6 +50,36 @@ publishes a Windows build), and without Redis media jobs run inside the API proc
 Not verified: DOC, DOCX and PPTX conversion (LibreOffice is not installed on this machine), the S3
 driver, the cloud voices, and `backend/Dockerfile.media` (no Docker here).
 
-## Sprints 3 to 6
+## Sprint 3: slicer and anti-skip player (§4.2, §4.3, §8)
+
+| Requirement | Where |
+|---|---|
+| Server judges every report: interval merge, speed lock, high-water mark, tab focus, replay | `backend/src/modules/playback/integrity.rules.ts` |
+| One player per learner (Redis lock, mirrored in PostgreSQL), violations audit log | `playback-lock.ts`, `playback.service.ts`, migration `0003_playback_sessions` |
+| Sequential unlocking, module and enrolment roll-up, `enrollment.completed` event | `backend/src/modules/progression` |
+| Web player: no native controls or PiP, blocked seek keys, pause on tab blur, idle check, 10 s reports kept in IndexedDB while offline | web `/learn/training/[courseId]`, `web/src/components/lms/player` |
+| Narrated slides: "Next" locked until the page is heard and its transcript read to the end | `SlidePlayer.tsx`, `slide_segment.dart` |
+| Mobile player: same rules, app lifecycle pause, no scrubber | `Mobile/lib/presentation/screens/training`, `services/playback_reporter.dart` |
+| Anti-skip, tab-blur, one-player and slide-lock proofs | `web/e2e/player.spec.ts` |
+
+Where this differs from the proposal, on purpose:
+
+- The proposal allows each report to run 2.5 s over real time. Granted per report, that adds up to a skip,
+  so the margin is lent once and has to be paid back by the following reports.
+- Moving the high-water mark costs as much as watching the stretch, so it cannot creep forward in jumps.
+- Unused time is banked for 120 s at most. So after a network drop at most that much is credited at once;
+  both players pause before more than 100 s is waiting to be sent.
+
+Mobile: the app keeps its own offline demo accounts. Company training is a separate screen (My Learning)
+where the learner signs in with the website account. Run it with
+`flutter run --dart-define=WEB_URL=http://<computer address>:3000` (the Android emulator default is already
+`http://10.0.2.2:3000`). Video needs the API reachable on the same address.
+
+Not verified: the mobile screens on a device or emulator (this machine has no emulator image). The app's
+client and reporting logic were run against the live server (`Mobile/test/training_live_test.dart`).
+Three older tests in `Mobile/test/organization_setup_test.dart` fail: they expect organisation ids the seed
+data no longer has.
+
+## Sprints 4 to 6
 
 Not built yet.

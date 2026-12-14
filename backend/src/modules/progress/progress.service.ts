@@ -2,8 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { TenantDb } from '../../database/tenant-db';
 import { latestEnrollment } from '../enrollments/enrollment.rules';
+import { rollup } from '../progression/progression';
 import { UpdateLessonProgressDto } from './progress.dto';
-import { EnrollmentStatus } from '@prisma/client';
 
 @Injectable()
 export class ProgressService {
@@ -41,7 +41,8 @@ export class ProgressService {
         },
       });
 
-      // 3. Dynamically calculate overall course progress on the backend
+      // 3. Completion is decided by the same roll-up everything else uses
+      const result = await rollup(tx, userId, enrollment.id);
       const totalLessons = await tx.lesson.count({
         where: { module: { courseId: dto.courseId, courseVersion: enrollment.courseVersion } },
       });
@@ -49,27 +50,15 @@ export class ProgressService {
         where: { userId, courseId: dto.courseId, isCompleted: true },
       });
 
-      const percent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
-      const isCompleted = percent >= 100;
-
-      const updatedEnrollment = await tx.enrollment.update({
-        where: { id: enrollment.id },
-        data: {
-          progressPercent: percent,
-          status: isCompleted
-            ? EnrollmentStatus.COMPLETED
-            : enrollment.status === 'NOT_STARTED'
-              ? EnrollmentStatus.IN_PROGRESS
-              : enrollment.status,
-          completedAt: isCompleted && !enrollment.completedAt ? new Date() : enrollment.completedAt,
-          lastAccessedAt: new Date(),
-        },
-      });
-
       return {
         lessonProgress: progress,
-        courseProgress: { totalLessons, completedLessons, progressPercent: percent, isCompleted },
-        enrollment: updatedEnrollment,
+        courseProgress: {
+          totalLessons,
+          completedLessons,
+          progressPercent: result.progressPct,
+          isCompleted: result.status === 'COMPLETED',
+        },
+        enrollment: await tx.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } }),
       };
     });
   }

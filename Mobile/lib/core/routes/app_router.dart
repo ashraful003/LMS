@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/entities/learning_summary.dart';
 import '../../presentation/controllers/auth_controller.dart';
+import '../../presentation/screens/training/segment_player_screen.dart';
+import '../../presentation/screens/training/training_course_screen.dart';
+import '../../presentation/screens/training/training_screen.dart';
 import '../../presentation/screens/auth/forgot_password_screen.dart';
 import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/register_screen.dart';
@@ -172,6 +175,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: ':id',
             builder: (_, s) =>
                 CategoryCoursesScreen(categoryId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.training,
+        builder: (_, _) => const TrainingScreen(),
+        routes: [
+          GoRoute(
+            path: ':courseId',
+            builder: (_, s) =>
+                TrainingCourseScreen(courseId: s.pathParameters['courseId']!),
+            routes: [
+              GoRoute(
+                path: 'segment/:segmentId',
+                builder: (_, s) => SegmentPlayerScreen(
+                  segmentId: s.pathParameters['segmentId']!,
+                ),
+              ),
+            ],
           ),
         ],
       ),

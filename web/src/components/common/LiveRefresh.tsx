@@ -16,6 +16,7 @@ const SKIP = [
   /\/assignment\/submitted$/,
   /\/quiz(\/|$)/,
   /\/quizzes\//,
+  /^\/learn\/training\//,
 ];
 
 export function LiveRefresh({ intervalMs = LIVE_SYNC_MS }: { intervalMs?: number }) {

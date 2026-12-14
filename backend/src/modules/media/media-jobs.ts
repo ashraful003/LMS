@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
-import Redis from 'ioredis';
+import { connectRedis } from '../../common/utils/redis.util';
 
 export interface AssetJob {
   tenantId: string;
@@ -32,28 +32,10 @@ export class MediaJobs implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private async redisAnswers() {
-    const client = new Redis({
-      ...this.connection(),
-      lazyConnect: true,
-      connectTimeout: 1000,
-      maxRetriesPerRequest: 0,
-      retryStrategy: () => null,
-    });
-    client.on('error', () => undefined);
-    try {
-      await client.connect();
-      await client.ping();
-      return true;
-    } catch {
-      return false;
-    } finally {
-      client.disconnect();
-    }
-  }
-
   async onModuleInit() {
-    if (!(await this.redisAnswers())) {
+    const probe = await connectRedis(this.connection());
+    probe?.disconnect();
+    if (!probe) {
       this.logger.warn('Redis is not reachable: media processing runs inside the API process');
       return;
     }

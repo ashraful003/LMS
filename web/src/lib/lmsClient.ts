@@ -14,12 +14,13 @@ export class LmsError extends Error {
 }
 
 /** Calls the training API through this site and unwraps its `{ success, data }` envelope. */
-export async function lms<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function lms<T = unknown>(path: string, init: { method?: string; body?: unknown; keepalive?: boolean } = {}): Promise<T> {
   const res = await fetch(`/api/lms/${path}`, {
     method: init.method || (init.body === undefined ? "GET" : "POST"),
     headers: init.body === undefined ? undefined : { "content-type": "application/json" },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
+    keepalive: init.keepalive, // lets a last report leave as the tab closes
   }).catch(() => null);
   if (!res) throw new LmsError("Can't reach the server. Check your connection.", 0);
   const json = await res.json().catch(() => ({}));

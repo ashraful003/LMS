@@ -6,6 +6,7 @@ import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../domain/entities/learning_summary.dart';
@@ -46,6 +47,26 @@ class MyLearningScreen extends ConsumerWidget {
                       subtitle:
                           'Track your courses, continue where you left off, '
                           'and achieve your goals.',
+                    ),
+                  ),
+                ),
+                SliverResponsivePadding(
+                  top: AppSpacing.sm,
+                  sliver: SliverToBoxAdapter(
+                    child: AppCard(
+                      onTap: () => context.push(AppRoutes.training),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.workspace_premium_outlined),
+                          SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Company training\nCourses your organisation assigns to you',
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
                     ),
                   ),
                 ),

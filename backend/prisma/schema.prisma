@@ -148,6 +148,7 @@ model User {
   jobRoles          UserJobRole[]
   segmentProgress   SegmentProgress[]
   quizAttempts      QuizAttempt[]
+  playbackSessions  PlaybackSession[]
 
   @@map("users")
 }
@@ -1119,6 +1120,7 @@ model ModuleSegment {
   slides    DocumentSlide[]
   progress  SegmentProgress[]
   quiz      SectionQuiz?
+  playbackSessions PlaybackSession[]
 
   @@index([tenantId, moduleId, sortOrder], name: "idx_module_segments_order")
   @@map("module_segments")
@@ -1197,6 +1199,22 @@ model SegmentProgress {
   @@unique([userId, segmentId, cycle], name: "uq_user_segment_progress")
   @@index([tenantId, userId, status], name: "idx_segment_progress_user")
   @@map("segment_progress")
+}
+
+// §4.2: one live player per learner; it also holds the wall-clock allowance that caps progress
+model PlaybackSession {
+  tenantId     String   @map("tenant_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  sessionId    String   @map("session_id") @db.Uuid
+  segmentId    String   @map("segment_id") @db.Uuid
+  allowanceSec Float    @default(0) @map("allowance_sec")
+  updatedAt    DateTime @map("updated_at") @db.Timestamptz(6)
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  segment ModuleSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, userId])
+  @@map("playback_sessions")
 }
 
 model PlaybackAuditLog {
