@@ -31,6 +31,7 @@ const accountNav: NavItem[] = [
 export const learnerNav: NavItem[] = [
   { label: "Dashboard", href: "/learn", icon: Home, exact: true },
   { label: "My Tasks", href: "/learn/tasks", icon: CheckSquare },
+  { label: "My Training", href: "/learn/training", icon: CheckSquare },
   { label: "My Courses", href: "/learn/courses", icon: BookOpen },
   { label: "My Assignments", href: "/learn/assignments", icon: FileText },
   { label: "My Exams", href: "/learn/exams", icon: FilePen },

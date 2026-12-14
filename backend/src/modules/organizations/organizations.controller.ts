@@ -11,7 +11,9 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { OrganizationsService } from './organizations.service';
+import { USER_JOB_ROLES_UPDATED } from '../role-assignment/auto-enrollment.service';
 import {
   CreateOrganizationDto,
   createOrganizationSchema,
@@ -35,7 +37,10 @@ import { TenantGuard } from '../../common/guards/tenant.guard';
 @UseGuards(TenantGuard)
 @Controller('organizations')
 export class OrganizationsController {
-  constructor(private readonly orgService: OrganizationsService) {}
+  constructor(
+    private readonly orgService: OrganizationsService,
+    private readonly events: EventEmitter2,
+  ) {}
 
   @Public()
   @Get('directory')
@@ -165,6 +170,7 @@ export class OrganizationsController {
       throw new ForbiddenException('Access denied');
     }
     const member = await this.orgService.inviteMember(id, dto);
+    this.events.emit(USER_JOB_ROLES_UPDATED, { tenantId: id, userId: (member as { userId: string }).userId });
     return { _message: 'Member invited successfully', ...member };
   }
 

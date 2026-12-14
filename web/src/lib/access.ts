@@ -4,6 +4,7 @@ const orgAdminPrefixes = [
   "/dashboard",
   "/employees",
   "/departments",
+  "/job-roles",
   "/learning-plans",
   "/courses",
   "/trainers",

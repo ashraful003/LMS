@@ -2,6 +2,7 @@ import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 import configuration from './config/configuration';
 import { DatabaseModule } from './database/database.module';
@@ -34,6 +35,9 @@ import { MetaModule } from './modules/meta/meta.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { HealthModule } from './modules/health/health.module';
+import { RoleAssignmentModule } from './modules/role-assignment/role-assignment.module';
+import { LearnerModule } from './modules/learner/learner.module';
+import { WebBridgeModule } from './modules/web-bridge/web-bridge.module';
 
 @Module({
   imports: [
@@ -54,6 +58,9 @@ import { HealthModule } from './modules/health/health.module';
         },
       ],
     }),
+
+    // Internal event bus between modules
+    EventEmitterModule.forRoot(),
 
     // Core Global Modules
     DatabaseModule,
@@ -78,6 +85,9 @@ import { HealthModule } from './modules/health/health.module';
     WebhooksModule,
     AdminModule,
     HealthModule,
+    RoleAssignmentModule,
+    LearnerModule,
+    WebBridgeModule,
   ],
   providers: [
     // Global Exception Filter

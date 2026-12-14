@@ -5,9 +5,11 @@ import {
   QUEUE_NOTIFICATIONS,
   QUEUE_META_WEBHOOKS,
   QUEUE_CERTIFICATES,
+  QUEUE_EMAILS,
 } from './queue.constants';
 import { NotificationsProcessor } from './processors/notifications.processor';
 import { MetaWebhooksProcessor } from './processors/meta-webhooks.processor';
+import { EmailsProcessor } from './processors/emails.processor';
 
 @Module({
   imports: [
@@ -35,9 +37,10 @@ import { MetaWebhooksProcessor } from './processors/meta-webhooks.processor';
       { name: QUEUE_NOTIFICATIONS },
       { name: QUEUE_META_WEBHOOKS },
       { name: QUEUE_CERTIFICATES },
+      { name: QUEUE_EMAILS },
     ),
   ],
-  providers: [NotificationsProcessor, MetaWebhooksProcessor],
+  providers: [NotificationsProcessor, MetaWebhooksProcessor, EmailsProcessor],
   exports: [BullModule],
 })
 export class AppQueueModule {}
