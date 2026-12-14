@@ -1,6 +1,6 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 
@@ -38,6 +38,9 @@ import { HealthModule } from './modules/health/health.module';
 import { RoleAssignmentModule } from './modules/role-assignment/role-assignment.module';
 import { LearnerModule } from './modules/learner/learner.module';
 import { WebBridgeModule } from './modules/web-bridge/web-bridge.module';
+import { MediaModule } from './modules/media/media.module';
+import { AuthoringModule } from './modules/authoring/authoring.module';
+import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
 
 @Module({
   imports: [
@@ -88,6 +91,8 @@ import { WebBridgeModule } from './modules/web-bridge/web-bridge.module';
     RoleAssignmentModule,
     LearnerModule,
     WebBridgeModule,
+    MediaModule,
+    AuthoringModule,
   ],
   providers: [
     // Global Exception Filter
@@ -105,15 +110,15 @@ import { WebBridgeModule } from './modules/web-bridge/web-bridge.module';
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
     },
-    // Global Throttler Guard
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
     // Global JWT Auth Guard (Public endpoints marked with @Public())
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Rate limits count per signed-in person, else per address; runs after authentication
+    {
+      provide: APP_GUARD,
+      useClass: UserThrottlerGuard,
     },
     // Global Roles Guard
     {

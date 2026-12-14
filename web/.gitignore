@@ -31,3 +31,7 @@ dev.err.log
 
 # local SQLite database (created on first run)
 /data
+
+# playwright
+/test-results/
+/playwright-report/

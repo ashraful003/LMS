@@ -14,6 +14,7 @@ import {
   CreateCategoryDto,
 } from './courses.dto';
 import { CourseStatus } from '@prisma/client';
+import { assertModulesPublishable } from '../authoring/publish-gate';
 
 @Injectable()
 export class CoursesService {
@@ -181,6 +182,8 @@ export class CoursesService {
       throw new ForbiddenException('You do not have access to this organization course');
     }
 
+    // learners see the live version only; a trainer's draft modules stay in the studio
+    course.modules = course.modules.filter((m) => m.courseVersion === course.version);
     return course;
   }
 
@@ -255,6 +258,10 @@ export class CoursesService {
     if (!isSuperAdmin && course.instructorId !== userId) {
       throw new ForbiddenException('Only the course instructor or an administrator can publish this course');
     }
+
+    // the same voiceover and segment gate as the studio's publish
+    const live = course.modules.filter((m) => m.courseVersion === course.version);
+    await assertModulesPublishable(this.platform, live.map((m) => m.id));
 
     return this.prisma.course.update({
       where: { id },
