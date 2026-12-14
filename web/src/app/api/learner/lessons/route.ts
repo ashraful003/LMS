@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getCourse, getLesson, getModule } from "@/lib/learner/catalog";
 import { lessonState, moduleComplete, nextStep } from "@/lib/learner/progress";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
-import { getSnapshot, getEnrichedCourse, isEnrolled, setLessonDone } from "@/lib/server/learnerRepository";
+import { getSnapshot, getEnrichedCourse, isEnrolled } from "@/lib/server/learnerRepository";
+import { completeLesson, learningError } from "@/lib/server/learningRecords";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,12 @@ export async function POST(request: Request) {
   if (!isEnrolled(snap, course.id)) return bad("You're not enrolled in this course.", 403);
   if (lesson.kind === "quiz") return bad("Quiz lessons are completed by passing the quiz.", 409);
   if (body.completed && lessonState(snap, course, mod, lesson) === "locked") return bad("Complete the previous lesson first.", 409);
-
-  setLessonDone(learner.email, course.id, lesson.id, body.completed);
+  try {
+    // the API refuses video and audio it hasn't seen watched
+    await completeLesson(learner, { courseId: course.id, moduleId: mod.id, lessonId: lesson.id }, lesson.kind, body.completed);
+  } catch (e) {
+    return learningError(e);
+  }
   const after = getSnapshot(learner.email);
   return NextResponse.json({ completed: body.completed, moduleComplete: moduleComplete(after, course, mod), next: nextStep(after, course) });
 }

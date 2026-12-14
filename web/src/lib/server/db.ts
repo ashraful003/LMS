@@ -20,7 +20,7 @@ type SqliteModule = { DatabaseSync: new (file: string) => DatabaseSync };
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "proshikhon.db");
 
-const SCHEMA_VERSION = 19;
+const SCHEMA_VERSION = 21;
 
 const globalForDb = globalThis as unknown as { proshikhonDb?: DatabaseSync; proshikhonSchema?: number };
 
@@ -82,6 +82,13 @@ function migrate(db: DatabaseSync) {
       lesson_id     TEXT NOT NULL,
       completed_at  TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (email, course_id, lesson_id)
+    );
+
+    -- watch time the server has verified, per video or audio lesson
+    -- which API user each learner's records were last synced with (see learningRecords.ts)
+    CREATE TABLE IF NOT EXISTS learning_sync (
+      email       TEXT PRIMARY KEY,
+      api_user_id TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS assignment_submissions (

@@ -127,6 +127,9 @@ model User {
   refreshTokens   RefreshToken[]
   enrollments     Enrollment[]
   lessonProgress  LessonProgress[]
+  lessonRecords   LearnerLessonRecord[]
+  playbackSession PlaybackSession?
+  playbackAudit   PlaybackAuditLog[]
   attempts        AssessmentAttempt[]
   submissions     AssignmentSubmission[]
   certificates    Certificate[]
@@ -863,4 +866,70 @@ model AuditLog {
   @@index([organizationId, createdAt])
   @@index([userId, createdAt])
   @@map("audit_logs")
+}
+
+// =========================================================
+// LEARNING RECORDS FOR COURSES THE WEB APP OWNS
+// Courses, modules and lessons are named by the web catalogue's ids
+// (courseRef, moduleRef, lessonRef) until the catalogue moves into this database.
+// =========================================================
+
+enum CompletionSource {
+  WATCHED
+  MARKED
+  QUIZ
+  IMPORTED
+}
+
+model LearnerLessonRecord {
+  id           String            @id @default(uuid())
+  userId       String
+  courseRef    String            @db.VarChar(120)
+  moduleRef    String            @default("") @db.VarChar(120)
+  lessonRef    String            @db.VarChar(120)
+  watchedSec   Float             @default(0) // furthest verified position of a video or audio lesson
+  durationSec  Int               @default(0)
+  completedAt  DateTime?
+  completedVia CompletionSource?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseRef, lessonRef])
+  @@map("learner_lesson_records")
+}
+
+// One live player per learner: opening another replaces it.
+model PlaybackSession {
+  userId       String   @id
+  sessionId    String   @db.VarChar(64)
+  courseRef    String   @db.VarChar(120)
+  moduleRef    String   @db.VarChar(120)
+  lessonRef    String   @db.VarChar(120)
+  durationSec  Int
+  allowanceSec Float
+  updatedMs    BigInt
+  version      Int      @default(0)
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("playback_sessions")
+}
+
+model PlaybackAuditLog {
+  id          String   @id @default(uuid())
+  userId      String
+  sessionId   String   @db.VarChar(64)
+  courseRef   String   @db.VarChar(120)
+  lessonRef   String   @db.VarChar(120)
+  issue       String
+  claimedSec  Float
+  creditedSec Float
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("playback_audit_logs")
 }

@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
 import { studioFileHref } from "@/lib/studio/format";
 import { LessonSlide, MicTile } from "../art";
 import { BTN_SOFT, CARD, Crumbs, Modal, NAVY, QuickAction, ReportIssueModal, ResourceRow, fileHref, postJson, useToast } from "../kit";
-import { AudioPlayer, VideoPlayer } from "../player";
+import { AudioPlayer, LessonMediaPlayer, VideoPlayer } from "../player";
+import { useWatchGuard, type WatchGuard } from "../watchGuard";
+import { lessonDurationSec, requiredSec } from "@/lib/playback/rules";
 import { recordLessonVideo, saveBlob } from "../recordVideo";
 import { NotesPanel, Thread, type NotesHandle } from "../thread";
 
@@ -21,6 +23,8 @@ export interface LessonProps {
   lessonId: string;
   snap: LearnerSnapshot;
   initialCourse?: Course;
+  /** Verified watch time for a video or audio lesson */
+  watchedSec?: number;
 }
 
 export function useLessonContext({ courseId, moduleId, lessonId, snap, initialCourse }: LessonProps) {
@@ -106,7 +110,31 @@ export function useCompletion(course: Course, mod: Module, lesson: Lesson, initi
       setSaving(false);
     }
   }
-  return { done, saving, set };
+  /** The server completed the lesson from verified watch time. */
+  const markVerified = () => {
+    setDone(true);
+    toast("Lesson completed!");
+    router.refresh();
+  };
+  return { done, saving, set, markVerified };
+}
+
+/** Playback rules for the video or audio lesson on screen. */
+function useLessonGuard({ course, mod, lesson }: { course: Course; mod: Module; lesson: Lesson }, completion: ReturnType<typeof useCompletion>, savedSec: number) {
+  const router = useRouter();
+  const guard = useWatchGuard({
+    courseId: course.id,
+    moduleId: mod.id,
+    lessonId: lesson.id,
+    durationSec: lessonDurationSec(lesson),
+    savedSec,
+    completed: completion.done,
+    onCompleted: completion.markVerified,
+  });
+  const onEnded = async () => {
+    if (await guard.finish()) router.push(learnerHref.moduleComplete(course.id, mod.id));
+  };
+  return { guard, onEnded };
 }
 
 function StateIcon({ state, active }: { state: LessonState; active: boolean }) {
@@ -265,7 +293,16 @@ function AboutLesson({ lesson, audio }: { lesson: Lesson; audio?: boolean }) {
   );
 }
 
-function CompleteAction({ done, saving, onToggle }: { done: boolean; saving: boolean; onToggle: () => void }) {
+function CompleteAction({ done, saving, onToggle, watch }: { done: boolean; saving: boolean; onToggle: () => void; watch?: WatchGuard }) {
+  // video and audio complete themselves once enough has been watched
+  if (!done && watch && watch.watchedSec < requiredSec(watch.durationSec)) {
+    const percent = Math.floor((watch.watchedSec / watch.durationSec) * 100);
+    return (
+      <QuickAction icon={<Clock className="h-6 w-6" />} disabled>
+        Watched {percent}% — completes at {Math.round((requiredSec(watch.durationSec) / watch.durationSec) * 100)}%
+      </QuickAction>
+    );
+  }
   return (
     <QuickAction icon={saving ? <Loader2 className="h-5 w-5 animate-spin text-[#1a5cff]" /> : done ? <CheckCircle2 className="h-6 w-6 fill-[#16a34a] text-white" /> : <CheckSquare className="h-6 w-6 fill-[#1a5cff] text-white" />} onClick={onToggle} active={done}>
       {done ? "Completed — Mark as Incomplete" : "Mark as Completed"}
@@ -289,6 +326,7 @@ export function VideoLesson(props: LessonProps) {
   const notes = useRef<NotesHandle>(null);
   const slideTitle = course.id === "programming-with-python" ? `${lesson.title} in Python` : lesson.title;
   const key = `${course.id}~${mod.id}~${lesson.id}`;
+  const { guard, onEnded } = useLessonGuard(ctx, completion, props.watchedSec ?? 0);
 
   async function downloadVideo() {
     if (lesson.media?.fileId) {
@@ -318,26 +356,14 @@ export function VideoLesson(props: LessonProps) {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_372px]">
         <div className="flex min-w-0 flex-col gap-5">
           {lesson.media?.fileId ? (
-            <div className="relative overflow-hidden rounded-xl bg-black">
-              <video
-                controls
-                src={studioFileHref(lesson.media.fileId, true)}
-                className="aspect-video w-full rounded-xl bg-black"
-                aria-label={`${lesson.title} video`}
-                onEnded={() => {
-                  if (!completion.done) void completion.set(true, true);
-                }}
-              />
-            </div>
+            <LessonMediaPlayer kind="video" label={`${lesson.title} video`} src={studioFileHref(lesson.media.fileId, true)} guard={guard} onEnded={onEnded} />
           ) : (
             <VideoPlayer
               label={`${lesson.title} video`}
-              durationSec={Math.round(lesson.minutes * 60 * 0.21)}
-              startAt={Math.round(lesson.minutes * 60 * 0.21 * 0.18)}
+              durationSec={guard.durationSec}
+              guard={guard}
               art={<LessonSlide cover={course.cover} title={slideTitle} tagline={lesson.tagline} code={lesson.codeArt} thumbnailFileId={course.thumbnailFileId} />}
-              onEnded={() => {
-                if (!completion.done) void completion.set(true, true);
-              }}
+              onEnded={onEnded}
             />
           )}
           <section className={cn(CARD, "p-4 sm:p-5")}>
@@ -382,7 +408,7 @@ export function VideoLesson(props: LessonProps) {
               >
                 Add to Notebook
               </QuickAction>
-              <CompleteAction done={completion.done} saving={completion.saving} onToggle={() => completion.set(!completion.done)} />
+              <CompleteAction done={completion.done} saving={completion.saving} onToggle={() => completion.set(!completion.done)} watch={guard} />
               <QuickAction icon={<Flag className="h-6 w-6 fill-[#1a5cff] text-[#1a5cff]" />} onClick={() => setReport(true)}>
                 Report an Issue
               </QuickAction>
@@ -410,7 +436,7 @@ export function AudioLesson(props: LessonProps) {
   const playlistKey = `playlist:${course.id}~${mod.id}~${lesson.id}`;
   const [inPlaylist, setInPlaylist] = useState(props.snap.bookmarks.includes(playlistKey));
   const key = `${course.id}~${mod.id}~${lesson.id}`;
-  const seconds = Math.round(lesson.minutes * 60);
+  const { guard, onEnded } = useLessonGuard(ctx, completion, props.watchedSec ?? 0);
   const words = lesson.title.split(" ");
 
   async function togglePlaylist() {
@@ -429,31 +455,28 @@ export function AudioLesson(props: LessonProps) {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_368px]">
         <div className="flex min-w-0 flex-col gap-5">
           {lesson.media?.fileId ? (
-            <div className="relative overflow-hidden rounded-xl bg-[#0b1733] p-5 sm:p-8">
-              <div className="flex items-center gap-8 mb-6">
-                <MicTile className="h-28 w-28 flex-none" />
-                <div className="text-white">
-                  <p className="text-2xl font-bold leading-tight">{lesson.title}</p>
-                  <p className="mt-2 text-sm text-[#dbeafe]">{lesson.tagline ?? lesson.subtitle}</p>
+            <LessonMediaPlayer
+              kind="audio"
+              label={`${lesson.title} audio`}
+              src={studioFileHref(lesson.media.fileId, true)}
+              guard={guard}
+              onEnded={onEnded}
+              header={
+                <div className="flex items-center gap-8">
+                  <MicTile className="h-28 w-28 flex-none" />
+                  <div className="text-white">
+                    <p className="text-2xl font-bold leading-tight">{lesson.title}</p>
+                    <p className="mt-2 text-sm text-[#dbeafe]">{lesson.tagline ?? lesson.subtitle}</p>
+                  </div>
                 </div>
-              </div>
-              <audio
-                controls
-                src={studioFileHref(lesson.media.fileId, true)}
-                className="w-full"
-                onEnded={() => {
-                  if (!completion.done) void completion.set(true, true);
-                }}
-              />
-            </div>
+              }
+            />
           ) : (
             <AudioPlayer
               label={`${lesson.title} audio`}
-              durationSec={seconds}
-              startAt={Math.round(seconds * 0.2)}
-              onEnded={() => {
-                if (!completion.done) void completion.set(true, true);
-              }}
+              durationSec={guard.durationSec}
+              guard={guard}
+              onEnded={onEnded}
               art={
                 <div className="flex items-center gap-8">
                   <MicTile className="h-40 w-40 flex-none" />
@@ -513,7 +536,7 @@ export function AudioLesson(props: LessonProps) {
               <QuickAction icon={inPlaylist ? <CheckCircle2 className="h-6 w-6 fill-[#16a34a] text-white" /> : <Plus className="h-6 w-6 rounded bg-[#1a5cff] p-0.5 text-white" />} onClick={togglePlaylist} active={inPlaylist}>
                 {inPlaylist ? "In Your Playlist" : "Add to Playlist"}
               </QuickAction>
-              <CompleteAction done={completion.done} saving={completion.saving} onToggle={() => completion.set(!completion.done)} />
+              <CompleteAction done={completion.done} saving={completion.saving} onToggle={() => completion.set(!completion.done)} watch={guard} />
               <li>
                 <a href={fileHref(`audio-${key}`)} download className="flex w-full items-center gap-4 rounded-md px-1 py-2 text-[15px] font-medium text-[#1a3fb8] hover:bg-[#f3f7ff]">
                   <span className="flex h-6 w-6 items-center justify-center">

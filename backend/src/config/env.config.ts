@@ -53,6 +53,9 @@ export const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   LOG_PRETTY: z.preprocess((val) => val === 'true' || val === true, z.boolean()).default(false),
 
+  /** Shared with the web app's server, which records learning through /internal/learning. */
+  LEARNING_SERVICE_KEY: z.string().optional().default(''),
+
   RATE_LIMIT_TTL: z.coerce.number().default(60),
   RATE_LIMIT_LIMIT: z.coerce.number().default(120),
 });

@@ -23,6 +23,7 @@ import { CoursesModule } from './modules/courses/courses.module';
 import { ModulesLessonsModule } from './modules/modules-lessons/modules-lessons.module';
 import { EnrollmentsModule } from './modules/enrollments/enrollments.module';
 import { ProgressModule } from './modules/progress/progress.module';
+import { LearningRecordsModule } from './modules/learning-records/learning-records.module';
 import { AssessmentsModule } from './modules/assessments/assessments.module';
 import { CertificatesModule } from './modules/certificates/certificates.module';
 import { TrainersModule } from './modules/trainers/trainers.module';
@@ -66,6 +67,7 @@ import { HealthModule } from './modules/health/health.module';
     ModulesLessonsModule,
     EnrollmentsModule,
     ProgressModule,
+    LearningRecordsModule,
     AssessmentsModule,
     CertificatesModule,
     TrainersModule,

@@ -4,6 +4,7 @@ import { isLessonDone, lessonState, moduleComplete, moduleLocked, nextStep } fro
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
 import { getSnapshot, getEnrichedCourse, isEnrolled, recordQuizAttempt, setLessonDone } from "@/lib/server/learnerRepository";
 import { onQuizAttempt } from "@/lib/server/bridge";
+import { learningError, sendCompletion } from "@/lib/server/learningRecords";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +32,18 @@ export async function POST(request: Request) {
   const limit = quiz.timeLimitMinutes * 60;
   const timeTaken = Math.max(1, Math.min(limit, Math.round(Number(body.timeTakenSeconds) || limit)));
 
-  const attemptId = recordQuizAttempt(learner.email, course.id, quiz.id, answers, flagged, timeTaken);
   const correct = quiz.questions.filter((q, i) => answers[i] === q.answer).length;
   const percent = Math.round((correct / quiz.questions.length) * 100);
   const passed = percent >= quiz.passingPercent;
+  if (lesson && passed) {
+    // asked first, so that if the record can't be saved nothing is, and the learner can submit again
+    try {
+      await sendCompletion(learner, { courseId: course.id, moduleId: mod.id, lessonId: lesson.id }, lesson.kind, true, "quiz");
+    } catch (e) {
+      return learningError(e);
+    }
+  }
+  const attemptId = recordQuizAttempt(learner.email, course.id, quiz.id, answers, flagged, timeTaken);
   onQuizAttempt(learner.email, course.id, quiz.id, percent, passed, timeTaken);
   if (lesson && passed) setLessonDone(learner.email, course.id, lesson.id, true);
 

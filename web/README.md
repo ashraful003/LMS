@@ -52,6 +52,14 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
+### Learning records (needs the API)
+
+Lesson completion and watch time are decided and stored by the API in `../backend`, so it must be running. The web server calls it with a shared key: put the same random value (32 characters or more) in `LEARNING_SERVICE_KEY` in both `backend/.env` and `web/.env.local`. `BACKEND_API_URL` in `web/.env.local` defaults to `http://localhost:4000/api/v1`.
+
+After pulling this change, run `npx prisma db push` in `backend` to add the tables. Without the API or the key, courses still open but lessons can't be completed.
+
+The local `lesson_progress` table is only a copy for rendering screens. Enrollments, quiz results, assignments and certificates are still stored locally.
+
 ## Project structure
 
 ```

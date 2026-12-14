@@ -15,6 +15,7 @@ import {
   revokeSession,
   setSessionCookies,
 } from "@/lib/server/authSession";
+import { syncLearningRecords } from "@/lib/server/learningRecords";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import type { SessionUser } from "@/lib/session";
 
@@ -67,6 +68,9 @@ export async function POST(request: Request) {
         return bad(GENERIC_LOGIN_ERROR, 401);
       }
       clearFailures(email);
+      if (user.role === "learner") {
+        await syncLearningRecords(user).catch((e) => console.error("[learning] sign-in: could not sync", e instanceof Error ? e.message : e));
+      }
       return signedIn(user, !hasOwnPassword(email));
     }
 

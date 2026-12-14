@@ -62,6 +62,9 @@ export default () => {
       level: env.LOG_LEVEL,
       pretty: env.LOG_PRETTY,
     },
+    learning: {
+      serviceKey: env.LEARNING_SERVICE_KEY,
+    },
     throttler: {
       ttl: env.RATE_LIMIT_TTL,
       limit: env.RATE_LIMIT_LIMIT,

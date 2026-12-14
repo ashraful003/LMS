@@ -85,9 +85,11 @@ export function MediaLesson({ kind, course, module: mod, lesson, activity }: { k
     if (audio ? !file.type.startsWith("audio") : !file.type.startsWith("video")) return toast(`Choose ${audio ? "an audio" : "a video"} file.`, "error");
     if (file.size > 10 * 1024 * 1024 * 1024) return toast("Files must be 10 GB or smaller.", "error");
     const duration = await mediaDuration(file);
+    // learners complete the lesson by watching a share of this length, so a guess could lock them out
+    if (!duration) return toast(`Couldn't read the length of this file. Please upload it as ${audio ? "an MP3" : "an MP4"}.`, "error");
     const saved = await upload(file);
     if (!saved) return;
-    await run("lesson.setMedia", { ...base, name: saved.name, size: saved.size, fileId: saved.id, durationSec: duration ?? undefined }, { success: `${audio ? "Audio" : "Video"} replaced.` });
+    await run("lesson.setMedia", { ...base, name: saved.name, size: saved.size, fileId: saved.id, durationSec: duration }, { success: `${audio ? "Audio" : "Video"} replaced.` });
     await run("media.add", { name: saved.name, size: saved.size, fileId: saved.id, courseId: course.id }, { refresh: false, quiet: true });
   }
 
