@@ -1,7 +1,11 @@
+import 'dotenv/config';
 import { PrismaClient, CourseLevel, CourseStatus, LessonKind, QuestionType, AssessmentKind } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
-const prisma = new PrismaClient();
+// the seed spans every organization, so it uses the connection that bypasses Row-Level Security
+const prisma = new PrismaClient({
+  datasources: { db: { url: process.env.PLATFORM_DATABASE_URL || process.env.DATABASE_URL } },
+});
 
 async function main() {
   console.log('🌱 Starting PROSHIKHON database seed with 10 real enterprise courses...');
@@ -1140,7 +1144,9 @@ async function main() {
     // Seed Modules & Lessons
     for (const mData of cData.modules) {
       const module = await prisma.courseModule.upsert({
-        where: { courseId_moduleNumber: { courseId: course.id, moduleNumber: mData.moduleNumber } },
+        where: {
+          courseId_courseVersion_moduleNumber: { courseId: course.id, courseVersion: 1, moduleNumber: mData.moduleNumber },
+        },
         update: {
           title: mData.title,
           subtitle: mData.subtitle,
@@ -1239,14 +1245,14 @@ async function main() {
       const progressPercent = isCompleted ? 100 : (i + 1) * 35;
 
       const enrollment = await prisma.enrollment.upsert({
-        where: { userId_courseId: { userId: lId, courseId: c.id } },
-        update: { progressPercent, status: isCompleted ? 'COMPLETED' : 'ACTIVE' },
+        where: { uq_active_enrollment: { userId: lId, courseId: c.id, courseVersion: 1, cycle: 1 } },
+        update: { progressPercent, status: isCompleted ? 'COMPLETED' : 'IN_PROGRESS' },
         create: {
           userId: lId,
           courseId: c.id,
           organizationId: lOrgId,
           progressPercent,
-          status: isCompleted ? 'COMPLETED' : 'ACTIVE',
+          status: isCompleted ? 'COMPLETED' : 'IN_PROGRESS',
           completedAt: isCompleted ? new Date() : null,
         },
       });

@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { PlatformPrismaService } from '../../database/tenant-db';
 import { UpdateProfileDto, UpdateAccountSettingsDto, QueryUsersDto } from './users.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService,
+    private platform: PlatformPrismaService,) {}
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -171,7 +173,7 @@ export class UsersService {
   }
 
   async getLearnersDirectory() {
-    const learners = await this.prisma.user.findMany({
+    const learners = await this.platform.user.findMany({
       where: {
         userRoles: {
           some: {

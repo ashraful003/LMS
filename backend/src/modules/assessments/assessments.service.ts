@@ -4,6 +4,8 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { TenantDb } from '../../database/tenant-db';
+import { latestEnrollment } from '../enrollments/enrollment.rules';
 import {
   CreateAssessmentDto,
   SubmitQuizAttemptDto,
@@ -13,7 +15,10 @@ import {
 
 @Injectable()
 export class AssessmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private db: TenantDb,
+  ) {}
 
   async createAssessment(dto: CreateAssessmentDto) {
     const assessment = await this.prisma.assessment.create({
@@ -173,9 +178,10 @@ export class AssessmentsService {
     const assessment = await this.prisma.assessment.findUnique({ where: { id: assessmentId } });
     if (!assessment) throw new NotFoundException('Assignment not found');
 
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId, courseId: dto.courseId } },
-    });
+    const tenantId = await this.db.tenantOf(userId);
+    const enrollment = tenantId
+      ? await this.db.run(tenantId, (tx) => latestEnrollment(tx, userId, dto.courseId))
+      : null;
 
     const submission = await this.prisma.assignmentSubmission.create({
       data: {

@@ -22,7 +22,7 @@ export class FilesService {
     // Generate presigned upload URL
     const uploadUrl = await this.s3.getPresignedUploadUrl(storageKey, dto.mimeType);
 
-    // Save metadata in MySQL database
+    // Save the metadata
     const fileAsset = await this.prisma.fileAsset.create({
       data: {
         originalName: dto.fileName,

@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import * as Sentry from '@sentry/node';
+import { Prisma } from '@prisma/client';
+
+const isBadOrMissingRecord = (error: unknown) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && ['P2023', 'P2025'].includes(error.code);
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -36,6 +40,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
         code = (obj.code as string) || (obj.error as string) || 'HTTP_ERROR';
         details = obj.details;
       }
+    } else if (isBadOrMissingRecord(exception)) {
+      // an id that is not a UUID, or a row another tenant cannot see
+      status = HttpStatus.NOT_FOUND;
+      message = 'Not found';
+      code = 'NOT_FOUND';
     } else if (exception instanceof Error) {
       message = process.env.NODE_ENV === 'production' ? 'Internal server error' : exception.message;
       code = 'UNHANDLED_EXCEPTION';

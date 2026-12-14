@@ -4,18 +4,23 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { TenantDb } from '../../database/tenant-db';
+import { latestEnrollment } from '../enrollments/enrollment.rules';
 import { randomBytes } from 'crypto';
 
 @Injectable()
 export class CertificatesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private db: TenantDb,
+  ) {}
 
   async claimCertificate(userId: string, courseId: string) {
+    return this.db.forUser(userId, async (tx) => {
     // 1. Check enrollment and progress
-    const enrollment = await this.prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId, courseId } },
-      include: { course: true, user: true },
-    });
+    const current = await latestEnrollment(tx, userId, courseId);
+    const enrollment =
+      current && (await tx.enrollment.findUnique({ where: { id: current.id }, include: { course: true, user: true } }));
 
     if (!enrollment) {
       throw new NotFoundException('Enrollment not found');
@@ -30,8 +35,8 @@ export class CertificatesService {
     }
 
     // 3. Check if certificate already exists
-    const existing = await this.prisma.certificate.findFirst({
-      where: { userId, courseId },
+    const existing = await tx.certificate.findFirst({
+      where: { userId, courseId, enrollmentId: enrollment.id },
     });
 
     if (existing) {
@@ -44,7 +49,7 @@ export class CertificatesService {
     const certificateCode = `PROSHIKHON-${year}-${randomHex}`;
     const verificationUrl = `${process.env.WEB_APP_URL || 'http://localhost:3000'}/verify/${certificateCode}`;
 
-    const cert = await this.prisma.certificate.create({
+    const cert = await tx.certificate.create({
       data: {
         certificateCode,
         userId,
@@ -61,28 +66,30 @@ export class CertificatesService {
     });
 
     return cert;
+    });
   }
 
   async getMyCertificates(userId: string) {
-    return this.prisma.certificate.findMany({
-      where: { userId, isValid: true },
-      include: {
-        course: {
-          select: { id: true, title: true, coverArt: true, durationLabel: true },
-        },
-      },
-      orderBy: { issueDate: 'desc' },
-    });
+    return this.db.forUser(userId, (tx) =>
+      tx.certificate.findMany({
+        where: { userId, isValid: true },
+        include: { course: { select: { id: true, title: true, coverArt: true, durationLabel: true } } },
+        orderBy: { issueDate: 'desc' },
+      }),
+    );
   }
 
   async verifyCertificate(code: string) {
-    const cert = await this.prisma.certificate.findUnique({
-      where: { certificateCode: code.toUpperCase() },
-      include: {
-        course: { select: { title: true, hours: true, level: true } },
-        organization: { select: { name: true, logoUrl: true } },
-      },
-    });
+    const number = code.toUpperCase();
+    const cert = await this.db.verifying(number, (tx) =>
+      tx.certificate.findUnique({
+        where: { certificateCode: number },
+        include: {
+          course: { select: { title: true, hours: true, level: true } },
+          organization: { select: { name: true, logoUrl: true } },
+        },
+      }),
+    );
 
     if (!cert) {
       throw new NotFoundException({

@@ -94,7 +94,7 @@ export class LearningRecordsService {
         create: { userId, courseRef, moduleRef, lessonRef, durationSec },
         update: { moduleRef, durationSec },
       });
-      const previous = await this.prisma.playbackSession.findUnique({
+      const previous = await this.prisma.lessonPlaybackSession.findUnique({
         where: { userId },
       });
       const allowance = restartAllowance(
@@ -115,7 +115,7 @@ export class LearningRecordsService {
         allowanceSec: allowance.seconds,
         updatedMs: BigInt(allowance.updatedMs),
       };
-      await this.prisma.playbackSession.upsert({
+      await this.prisma.lessonPlaybackSession.upsert({
         where: { userId },
         create: { userId, ...data },
         update: { ...data, version: { increment: 1 } },
@@ -126,7 +126,7 @@ export class LearningRecordsService {
 
   async reportPlayback(dto: ReportPlaybackDto, now = Date.now()) {
     const userId = await this.learnerId(dto.learner);
-    const session = await this.prisma.playbackSession.findUnique({
+    const session = await this.prisma.lessonPlaybackSession.findUnique({
       where: { userId },
     });
     if (!session || session.sessionId !== dto.sessionId) {
@@ -156,7 +156,7 @@ export class LearningRecordsService {
     const updated = await this.prisma.$transaction(async (tx) => {
       // Spending the allowance is what permits a credit. Reports arriving together can't both
       // spend it: the version has moved on for all but the first.
-      const claimed = await tx.playbackSession.updateMany({
+      const claimed = await tx.lessonPlaybackSession.updateMany({
         where: {
           userId,
           sessionId: session.sessionId,
@@ -171,7 +171,7 @@ export class LearningRecordsService {
       if (claimed.count !== 1) return null;
 
       if (result.overclaimed) {
-        await tx.playbackAuditLog.create({
+        await tx.lessonPlaybackAuditLog.create({
           data: {
             userId,
             sessionId: session.sessionId,

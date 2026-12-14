@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { PlatformPrismaService, TenantDb } from '../../database/tenant-db';
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private platform: PlatformPrismaService,
+    private db: TenantDb,
+  ) {}
 
   async getPlatformStats() {
     const [
@@ -16,8 +21,8 @@ export class AdminService {
       this.prisma.organization.count(),
       this.prisma.user.count(),
       this.prisma.course.count(),
-      this.prisma.enrollment.count(),
-      this.prisma.certificate.count(),
+      this.platform.enrollment.count(),
+      this.platform.certificate.count(),
     ]);
 
     const activeUsers = await this.prisma.user.count({
@@ -84,12 +89,8 @@ export class AdminService {
   async getOrganizationReport(organizationId: string) {
     const [membersCount, completedEnrollments, totalEnrollments] = await Promise.all([
       this.prisma.organizationMembership.count({ where: { organizationId } }),
-      this.prisma.enrollment.count({
-        where: { organizationId, status: 'COMPLETED' },
-      }),
-      this.prisma.enrollment.count({
-        where: { organizationId },
-      }),
+      this.db.run(organizationId, (tx) => tx.enrollment.count({ where: { organizationId, status: 'COMPLETED' } })),
+      this.db.run(organizationId, (tx) => tx.enrollment.count({ where: { organizationId } })),
     ]);
 
     const completionRate =

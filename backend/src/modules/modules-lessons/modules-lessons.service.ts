@@ -4,6 +4,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { TenantDb } from '../../database/tenant-db';
+import { latestEnrollment, OPEN_STATUSES } from '../enrollments/enrollment.rules';
 import {
   CreateModuleDto,
   UpdateModuleDto,
@@ -14,7 +16,10 @@ import {
 
 @Injectable()
 export class ModulesLessonsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private db: TenantDb,
+  ) {}
 
   // Module Methods
   async createModule(dto: CreateModuleDto) {
@@ -116,16 +121,12 @@ export class ModulesLessonsService {
         throw new ForbiddenException('You must be logged in and enrolled in the course to view this lesson');
       }
 
-      const enrollment = await this.prisma.enrollment.findUnique({
-        where: {
-          userId_courseId: {
-            userId,
-            courseId: lesson.module.courseId,
-          },
-        },
-      });
+      const tenantId = await this.db.tenantOf(userId);
+      const enrollment = tenantId
+        ? await this.db.run(tenantId, (tx) => latestEnrollment(tx, userId, lesson.module.courseId))
+        : null;
 
-      if (!enrollment || enrollment.status !== 'ACTIVE') {
+      if (!enrollment || !OPEN_STATUSES.includes(enrollment.status)) {
         throw new ForbiddenException('You are not actively enrolled in this course');
       }
     }

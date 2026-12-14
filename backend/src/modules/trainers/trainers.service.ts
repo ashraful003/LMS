@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { PlatformPrismaService } from '../../database/tenant-db';
 
 @Injectable()
 export class TrainersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService,
+    private platform: PlatformPrismaService,) {}
 
   async getStudioDashboard(trainerId: string) {
-    const courses = await this.prisma.course.findMany({
+    const courses = await this.platform.course.findMany({
       where: { instructorId: trainerId },
       include: {
         _count: {
@@ -53,7 +55,7 @@ export class TrainersService {
   }
 
   async getTrainerCourses(trainerId: string) {
-    return this.prisma.course.findMany({
+    return this.platform.course.findMany({
       where: { instructorId: trainerId },
       include: {
         category: true,

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProgressService } from './progress.service';
 import { PrismaService } from '../../database/prisma.service';
+import { TenantDb } from '../../database/tenant-db';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ProgressService (Unit Tests)', () => {
@@ -10,7 +11,7 @@ describe('ProgressService (Unit Tests)', () => {
   beforeEach(async () => {
     prisma = {
       enrollment: {
-        findUnique: jest.fn(),
+        findFirst: jest.fn(),
         update: jest.fn(),
         findMany: jest.fn(),
       },
@@ -28,6 +29,8 @@ describe('ProgressService (Unit Tests)', () => {
       providers: [
         ProgressService,
         { provide: PrismaService, useValue: prisma },
+        // the same mock stands in for the transaction that carries the tenant
+        { provide: TenantDb, useValue: { forUser: (_: string, work: (tx: unknown) => unknown) => work(prisma) } },
       ],
     }).compile();
 
@@ -36,7 +39,7 @@ describe('ProgressService (Unit Tests)', () => {
 
   describe('recordLessonProgress()', () => {
     it('should throw NotFoundException if user is not enrolled in the course', async () => {
-      prisma.enrollment.findUnique.mockResolvedValue(null);
+      prisma.enrollment.findFirst.mockResolvedValue(null);
 
       await expect(
         service.recordLessonProgress('user-1', {
@@ -50,7 +53,7 @@ describe('ProgressService (Unit Tests)', () => {
     });
 
     it('should compute server-side progress percentage correctly and update enrollment', async () => {
-      prisma.enrollment.findUnique.mockResolvedValue({ id: 'enr-1', status: 'ACTIVE', progressPercent: 0 });
+      prisma.enrollment.findFirst.mockResolvedValue({ id: 'enr-1', status: 'IN_PROGRESS', progressPercent: 0 });
       prisma.lessonProgress.upsert.mockResolvedValue({ id: 'lp-1', isCompleted: true });
 
       // Total 4 lessons in course, 2 completed -> 50%
@@ -59,7 +62,7 @@ describe('ProgressService (Unit Tests)', () => {
       prisma.enrollment.update.mockResolvedValue({
         id: 'enr-1',
         progressPercent: 50,
-        status: 'ACTIVE',
+        status: 'IN_PROGRESS',
       });
 
       const result = await service.recordLessonProgress('user-1', {
@@ -82,7 +85,7 @@ describe('ProgressService (Unit Tests)', () => {
     });
 
     it('should mark enrollment as COMPLETED when progress reaches 100%', async () => {
-      prisma.enrollment.findUnique.mockResolvedValue({ id: 'enr-1', status: 'ACTIVE', progressPercent: 80 });
+      prisma.enrollment.findFirst.mockResolvedValue({ id: 'enr-1', status: 'IN_PROGRESS', progressPercent: 80 });
       prisma.lessonProgress.upsert.mockResolvedValue({ id: 'lp-5', isCompleted: true });
 
       // Total 5 lessons in course, all 5 completed -> 100%

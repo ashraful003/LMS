@@ -5,6 +5,8 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { PlatformPrismaService } from '../../database/tenant-db';
+import { isUuid } from '../../common/utils/uuid';
 import {
   CreateCourseDto,
   UpdateCourseDto,
@@ -15,7 +17,8 @@ import { CourseStatus } from '@prisma/client';
 
 @Injectable()
 export class CoursesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService,
+    private platform: PlatformPrismaService,) {}
 
   async listCategories() {
     return this.prisma.courseCategory.findMany({
@@ -82,7 +85,7 @@ export class CoursesService {
 
     const [total, items] = await Promise.all([
       this.prisma.course.count({ where }),
-      this.prisma.course.findMany({
+      this.platform.course.findMany({
         where,
         skip,
         take: limit,
@@ -122,7 +125,7 @@ export class CoursesService {
   async getCourseByIdOrSlug(idOrSlug: string, userOrgId?: string | null) {
     const course = await this.prisma.course.findFirst({
       where: {
-        OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+        OR: [...(isUuid(idOrSlug) ? [{ id: idOrSlug }] : []), { slug: idOrSlug }],
       },
       include: {
         category: true,

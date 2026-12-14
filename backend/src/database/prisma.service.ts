@@ -25,7 +25,7 @@ export class PrismaService
   async onModuleInit() {
     try {
       await this.$connect();
-      this.logger.log('✅ Connected to MySQL database via Prisma');
+      this.logger.log('✅ Connected to PostgreSQL via Prisma');
     } catch (error) {
       this.logger.error('❌ Failed to connect to database', error);
       throw error;
