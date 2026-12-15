@@ -291,6 +291,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           validator: Validators.email,
+                          readOnly: true,
                         ),
                       ),
                       rowGap,
@@ -617,6 +618,7 @@ class _Field extends StatelessWidget {
     this.onChanged,
     this.keyboardType,
     this.capitalization = TextCapitalization.none,
+    this.readOnly = false,
   });
 
   final String label;
@@ -627,6 +629,9 @@ class _Field extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboardType;
   final TextCapitalization capitalization;
+
+  /// Shown but not editable (the email address is the account's sign-in).
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -660,6 +665,7 @@ class _Field extends StatelessWidget {
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
+          readOnly: readOnly,
           validator: validator,
           onChanged: onChanged,
           keyboardType: keyboardType,

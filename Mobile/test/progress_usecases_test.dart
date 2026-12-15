@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proshikhon/data/datasources/local/seed/dummy_data.dart';
+import 'fixtures/dummy_data.dart';
 import 'package:proshikhon/domain/entities/app_notification.dart';
 import 'package:proshikhon/domain/entities/certificate.dart';
 import 'package:proshikhon/domain/entities/course.dart';

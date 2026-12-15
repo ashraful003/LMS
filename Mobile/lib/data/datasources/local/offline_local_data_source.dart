@@ -10,6 +10,8 @@ class OfflineLocalDataSource {
   List<OfflineDownloadModel> forUser(String userId) =>
       _db.offline.values.where((d) => d.userId == userId).toList();
 
+  OfflineDownloadModel? get(String id) => _db.offline.get(id);
+
   Future<void> save(OfflineDownloadModel download) async {
     try {
       await _db.offline.put(download.id, download);

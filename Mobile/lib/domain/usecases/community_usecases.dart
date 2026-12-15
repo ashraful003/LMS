@@ -78,8 +78,7 @@ class AskQuestion {
       createdAt: DateTime.now(),
       tags: [if (tag != null && tag.trim().isNotEmpty) tag.trim()],
     );
-    await _repo.savePost(post);
-    return post;
+    return _repo.savePost(post);
   }
 }
 
@@ -96,7 +95,6 @@ class TogglePostLike {
           ? post.likedBy.where((id) => id != userId).toList()
           : [...post.likedBy, userId],
     );
-    await _repo.savePost(updated);
-    return updated;
+    return _repo.savePost(updated);
   }
 }

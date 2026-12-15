@@ -16,7 +16,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   static const String supportEmail = 'support@proshikhon.app';
 
-  static const String demoEmail = 'demo@proshikhon.com';
+  static const String demoEmail = 'niloy.debnath@example.com';
   static const String demoPassword = 'Demo@1234';
 
   static const Duration splashDelay = Duration(milliseconds: 2400);

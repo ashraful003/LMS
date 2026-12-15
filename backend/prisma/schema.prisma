@@ -28,6 +28,8 @@ model Organization {
   usedSeats       Int      @default(0)
   isActive        Boolean  @default(true)
   settingsJson    Json?
+  // The code an administrator gives a learner to join this organization from the phone app. Never in the public directory.
+  joinCode        String?  @unique @map("join_code")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -41,6 +43,7 @@ model Organization {
   auditLogs       AuditLog[]
   jobRoles        JobRole[]
   mediaAssets     MediaAsset[]
+  communityPosts  CommunityPost[]
 
   @@map("tenants")
 }
@@ -149,6 +152,7 @@ model User {
   segmentProgress   SegmentProgress[]
   quizAttempts      QuizAttempt[]
   playbackSessions  PlaybackSession[]
+  records           UserRecord[]
 
   @@map("users")
 }
@@ -1402,4 +1406,49 @@ model OfflineSyncBatch {
 
   @@unique([deviceRef, batchId])
   @@map("offline_sync_batches")
+}
+
+// =========================================================
+// 12. PHONE APP DATA (PostgreSQL is the source of truth; the phone keeps a cache)
+// =========================================================
+
+/// One person's saved item from the phone app (bookmark, progress, download, settings and so on).
+/// Row-Level Security keeps every row inside its owner: SET LOCAL app.current_user_id.
+model UserRecord {
+  userId     String   @map("user_id") @db.Uuid
+  collection String   @db.VarChar(40)
+  recordId   String   @map("record_id") @db.VarChar(120)
+  data       Json
+  deleted    Boolean  @default(false)
+  /// The phone's clock when the change was made; an older change never overwrites a newer one.
+  clientAt   DateTime @map("client_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, collection, recordId])
+  @@index([userId, updatedAt])
+  @@map("user_records")
+}
+
+/// A question or announcement in an organization's community. Tenant-scoped like every other tenant table.
+model CommunityPost {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  authorId    String   @map("author_id") @db.Uuid
+  authorName  String   @map("author_name") @db.VarChar(150)
+  type        String   @default("question") @db.VarChar(20)
+  title       String   @db.VarChar(200)
+  body        String   @db.Text
+  tags        String[] @default([])
+  courseId    String?  @map("course_id") @db.VarChar(120)
+  isAnswered  Boolean  @default(false) @map("is_answered")
+  likedBy     String[] @default([]) @map("liked_by")
+  replyCount  Int      @default(0) @map("reply_count")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Organization @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@map("community_posts")
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proshikhon/core/errors/failures.dart';
-import 'package:proshikhon/data/datasources/local/seed/dummy_data.dart';
+import 'fixtures/dummy_data.dart';
 import 'package:proshikhon/domain/entities/offline_download.dart';
 import 'package:proshikhon/domain/repositories/offline_repository.dart';
 import 'package:proshikhon/domain/usecases/offline_usecases.dart';

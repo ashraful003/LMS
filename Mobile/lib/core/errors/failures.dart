@@ -30,6 +30,13 @@ class AuthFailure extends Failure {
   const AuthFailure(super.message);
 }
 
+/// The server could not be reached (no connection, or it did not answer).
+class NetworkFailure extends Failure {
+  const NetworkFailure([
+    super.message = 'Could not reach the server. Check your internet connection and try again.',
+  ]);
+}
+
 class EmptyDataFailure extends Failure {
   const EmptyDataFailure([super.message = 'No data is available yet.']);
 }

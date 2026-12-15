@@ -330,3 +330,115 @@ files under `web/data/uploads`; course media is under `backend/storage/media`. T
 their bytes are on this computer's disk. The tables of schema `web` are keyed by email and are not covered by the
 API's row-level security (the role split keeps the two schemas apart instead). No backup job exists: use
 `pg_dump` on port 5433.
+
+## Where the phone app keeps its data (PostgreSQL through the API)
+
+The Flutter app used to keep everything on the phone (Hive and SharedPreferences): its own accounts, passwords,
+progress, bookmarks, certificates, community posts and a made-up course catalogue. Nothing reached PostgreSQL.
+Now PostgreSQL is the source of truth for all of it. The phone keeps a cache so the app opens at once and works
+offline, and everything is loaded from the server when someone signs in on a new phone.
+
+| What | Where it is stored | How |
+|---|---|---|
+| Account, password, sessions | `users`, `sessions`, `refresh_tokens` (the website's own tables) | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`. The phone keeps only the access and refresh token, in secure storage. The access token is renewed automatically (one renewal at a time) |
+| Profile (name, phone, location, bio) | `users` | `PATCH /users/profile` |
+| Department, job title, employee id, avatar colour, photo | `user_records` (`profile`, `photo`) | `/me/records` |
+| Progress, bookmarks, learning time, downloads, certificates, settings (theme, language, learning preferences), notifications the app makes itself | `user_records`, one row per item, per person | `GET/PUT /me/records` |
+| Notifications from the server | `notifications`, `user_notification_states` | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id` |
+| Community questions, likes, answered | `community_posts` (row-level security by organization) | `/community/posts` |
+| Organization membership | `organization_memberships` | `POST /me/organization` with the organization's join code |
+| Courses and lessons | `courses`, `modules`, ... | `GET /courses` (public); cached on the phone |
+| Company training (videos, quizzes, offline watching) | the Sprint 3-5 tables | `/learner/*` directly with the app's own token; no second sign-in |
+
+### `user_records` (migration `0005_phone_app_data`)
+
+One row per person, collection and item: `(user_id, collection, record_id, data jsonb, deleted, client_at, updated_at)`.
+Row-level security: a person can only see and write rows whose `user_id` equals `app.current_user_id`, which the API
+sets from the access token (`TenantDb.asUser`); a mistake in the code cannot reach another person's rows. The API
+accepts only known collections (`bookmark`, `progress`, `activity`, `offline`, `certificate`, `notification`,
+`settings`, `profile`, `photo`), checks the id and the size of each item, clamps a phone clock that runs ahead, and
+ignores an older write that arrives after a newer one. A deletion is a row with `deleted = true`, so another phone
+learns about it.
+
+- `GET /me/records?since=<updatedAt>&limit=` returns what changed, oldest first, with `hasMore`.
+- `PUT /me/records` takes up to 200 items; each one is accepted or rejected on its own.
+
+### Join codes (`tenants.join_code`)
+
+Joining an organization needs its secret code, so a learner cannot enter an organization they do not belong to.
+Each new organization gets a random 8-character code (no 0/O/1/I); organizations that already existed got an
+8-character code from the migration. In development `node scripts/show-join-codes.mjs` (in `backend`) lists them. A platform admin or the organization's own admin can read it with `GET /organizations/:id` and replace
+it with `POST /organizations/:id/join-code` (the old code stops working at once). The public
+`/organizations/directory` never contains the code (tested). `POST /me/organization` is limited to 10 tries a minute
+and refuses a full organization (`NO_SEATS_LEFT`) or a person who is already in another one.
+
+### How the phone syncs (`Mobile/lib/data/sync/`)
+
+- Every save happens on the phone first, then goes into an **outbox** stored in the phone's database. It is sent in
+  batches of up to 100 about a second later; if there is no connection it waits, tries again every 20 seconds, when
+  the app comes back to the front and at the next start. The same item saved twice is sent once, as the newest.
+- After sign-in the phone loads **everything** from the server (`since` is reset); when the app opens it loads only
+  what changed. A change still waiting in the outbox is never overwritten by a load.
+- Signing out sends what is waiting (5 seconds at most), tells the server to end the session (the refresh token is
+  revoked, so a copy of it cannot sign in again), and empties the person's data from the phone. The outbox and the
+  public course list stay.
+- Unsent changes of a person who is signed out stay stored and are sent at their next sign-in.
+- When the server stops accepting the phone's sign-in (revoked, or the password was changed elsewhere), the app
+  returns to the sign-in screen.
+
+### What changed for the person using the app
+
+- **Sign in with email** (the API has no phone-number login). The email address is the account's sign-in and can no
+  longer be edited in the app.
+- **Organization:** pick it by typing the code the organization's admin gave out. Choosing a name from the list without
+  the code is refused.
+- **Social sign-in** (Google, Facebook, Apple) fakes accounts locally, so it is switched off with a clear message until
+  it is built on the server.
+- **Forgot password:** the server creates a long reset code. It is shown on screen while `NODE_ENV=development`; no email
+  is sent (the website works the same way), so in production this step needs an email service.
+- **Community** needs a connection to ask or like; the list shows the last copy when offline.
+- The built-in demo account button now fills a real server account (`niloy.debnath@example.com`).
+- The made-up course catalogue, demo notifications and demo user are gone from the app (`test/fixtures/` keeps the
+  catalogue for the tests only).
+
+### Addresses
+
+| Setting | Default | Change with |
+|---|---|---|
+| API | `http://10.0.2.2:4000/api/v1` on the Android emulator, `http://localhost:4000/api/v1` elsewhere | `--dart-define=API_URL=http://<computer>:4100/api/v1` |
+
+On this computer the LMS API is on **4100** (4000 belongs to the CRM project), so run
+`flutter run --dart-define=API_URL=http://10.0.2.2:4100/api/v1` on the emulator, or the computer's address on a real
+phone (the API must listen on it and `CORS` does not matter for a phone).
+
+### Checks
+
+- `backend/test/phone-data.e2e-spec.ts`: 34 tests against PostgreSQL. A second phone loads what the first saved; an
+  older write is ignored; bad items are rejected one by one; two people never see each other's rows (API and, as the
+  limited database role, SQL); join code flow, full organization, code replacement, directory never shows the code;
+  community posts are tenant-isolated and concurrent likes are not lost; signing out ends the refresh token.
+- `backend/test/tenant-isolation.e2e-spec.ts` now lists `community_posts` in its audit of tables with a `tenant_id`
+  (112 tests).
+- `Mobile/test/sync_engine_test.dart` (20 tests: outbox, batches, retry, restart, newest wins, paging, waiting changes
+  are not overwritten, calls queued for later) and `Mobile/test/api_client_test.dart` (11 tests: token renewal once for
+  parallel calls, expired sign-in, offline, field errors, training with the app's sign-in).
+- `Mobile/test/phone_data_live_test.dart` runs the real repositories on **two or three phones** (separate storage
+  folders, separate sign-ins) against the running API and PostgreSQL: register, wrong password, sign in, join with a
+  code, profile with photo, progress, bookmarks (add and remove), learning time, a download, a certificate, a
+  notification, theme/language/preferences, a community question with a like, then sign out (the phone is empty),
+  sign in on another phone and see all of it, change it there, and see the change on a third. A second test saves
+  while the server cannot be reached and checks the change arrives when it can. It runs with
+  `flutter test test/phone_data_live_test.dart --dart-define=LIVE_API_URL=http://localhost:4100/api/v1 --dart-define=LIVE_JOIN_CODE=<code of a test organization>`;
+  without those it is skipped. The rows were then read back from PostgreSQL (activity 420 seconds, the deleted bookmark
+  marked deleted, the post with one like).
+
+### Not done or not tested
+
+- **No phone or emulator was used.** The Flutter code was analysed (no issues), unit-tested and run on a computer
+  against the real API; the screens were not driven on a device, and the SQLCipher offline-watch store only runs on a
+  phone.
+- Two phones saving the same course's progress at the same time keep the later save, not a merge. The same goes for the
+  day's learning seconds.
+- The sync loads everything on a new sign-in; for a very large history this should become paged by screen.
+- Uploaded files (profile photos are stored as records up to 600 KB; trainer uploads are files on disk) are not in
+  PostgreSQL.

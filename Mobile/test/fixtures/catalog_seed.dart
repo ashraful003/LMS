@@ -1,5 +1,5 @@
-import '../../../../domain/entities/course.dart';
-import '../../../../domain/entities/lesson.dart';
+import 'package:proshikhon/domain/entities/course.dart';
+import 'package:proshikhon/domain/entities/lesson.dart';
 
 class CourseSeed {
   const CourseSeed({

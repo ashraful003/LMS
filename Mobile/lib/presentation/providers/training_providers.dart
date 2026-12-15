@@ -51,8 +51,9 @@ class PrefsBeatStore implements BeatStore {
   }
 }
 
+/// Training uses the app's own sign-in: one account, one session, one address.
 final trainingApiProvider = Provider<TrainingApi>(
-  (ref) => TrainingApi(store: SecureSessionStore()),
+  (ref) => TrainingApi.shared(ref.watch(apiClientProvider)),
 );
 
 final beatStoreProvider = Provider<BeatStore>(

@@ -1,10 +1,10 @@
-import '../../../../core/constants/app_constants.dart';
-import '../../../../domain/entities/app_notification.dart';
-import '../../../../domain/entities/lesson.dart';
-import '../../../models/category_model.dart';
-import '../../../models/course_model.dart';
-import '../../../models/lesson_model.dart';
-import '../../../models/notification_model.dart';
+import 'package:proshikhon/core/constants/app_constants.dart';
+import 'package:proshikhon/domain/entities/app_notification.dart';
+import 'package:proshikhon/domain/entities/lesson.dart';
+import 'package:proshikhon/data/models/category_model.dart';
+import 'package:proshikhon/data/models/course_model.dart';
+import 'package:proshikhon/data/models/lesson_model.dart';
+import 'package:proshikhon/data/models/notification_model.dart';
 import 'catalog_seed.dart';
 
 class DummyData {

@@ -24,8 +24,25 @@ class HiveDatabase {
 
   Future<void> init() async {
     if (_initialised) return;
+    await _open(() => Hive.initFlutter('proshikhon'));
+  }
+
+  /// Opens the database in [path] without the phone's storage plugins. For tests that run the real repositories
+  /// on a computer; opening another folder closes the one that was open (a second phone).
+  Future<void> initAt(String path) async {
+    if (_initialised) await close();
+    await _open(() async => Hive.init(path));
+  }
+
+  /// Closes the open database (tests that simulate another phone).
+  Future<void> close() async {
+    await Hive.close();
+    _initialised = false;
+  }
+
+  Future<void> _open(Future<void> Function() locate) async {
     try {
-      await Hive.initFlutter('proshikhon');
+      await locate();
       _registerAdapters();
       await Future.wait([
         Hive.openBox<UserModel>(HiveBoxes.user),
@@ -94,6 +111,25 @@ class HiveDatabase {
       Hive.box<OfflineDownloadModel>(HiveBoxes.offline);
   Box<int> get activity => Hive.box<int>(HiveBoxes.activity);
   Box<dynamic> get meta => Hive.box<dynamic>(HiveBoxes.meta);
+
+  /// Empties what belongs to the person who is signing out. PostgreSQL keeps all of it and loads it again at
+  /// the next sign-in. The course catalogue and the organization list are public and stay.
+  Future<void> clearUserData() async {
+    try {
+      await Future.wait([
+        users.clear(),
+        progress.clear(),
+        bookmarks.clear(),
+        notifications.clear(),
+        certificates.clear(),
+        community.clear(),
+        offline.clear(),
+        activity.clear(),
+      ]);
+    } catch (e) {
+      throw LocalStorageException('Could not clear local data.', e);
+    }
+  }
 
   Future<void> clearAll() async {
     try {

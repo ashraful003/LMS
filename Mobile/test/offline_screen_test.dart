@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proshikhon/core/theme/app_theme.dart';
-import 'package:proshikhon/data/datasources/local/seed/dummy_data.dart';
+import 'fixtures/dummy_data.dart';
 import 'package:proshikhon/domain/entities/offline_download.dart';
 import 'package:proshikhon/presentation/controllers/auth_controller.dart';
 import 'package:proshikhon/presentation/controllers/notifications_controller.dart';

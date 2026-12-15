@@ -23,6 +23,9 @@ class ActivityLocalDataSource {
     return result;
   }
 
+  int secondsOn(String userId, DateTime day) =>
+      _db.activity.get(_key(userId, day)) ?? 0;
+
   Future<void> add(String userId, DateTime day, int seconds) async {
     final key = _key(userId, day);
     try {

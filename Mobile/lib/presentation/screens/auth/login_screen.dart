@@ -239,7 +239,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [AutofillHints.username],
-                                  validator: Validators.emailOrPhone,
+                                  validator: Validators.email,
                                 ),
                                 gap,
                                 AppTextField(

@@ -172,8 +172,8 @@ class ResetPassword {
     required String newPassword,
     required String confirmPassword,
   }) {
-    if (code.trim().length != 6) {
-      throw const ValidationFailure('Enter the 6-digit verification code.');
+    if (code.trim().length < 6) {
+      throw const ValidationFailure('Enter the reset code.');
     }
     final error =
         Validators.password(newPassword) ??

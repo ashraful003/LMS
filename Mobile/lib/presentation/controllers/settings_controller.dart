@@ -43,8 +43,9 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   Future<void> clearAllLocalData() async {
-    await ref.read(clearLocalDataProvider)();
+    // sign out first: it sends what is still waiting to the server, then the phone's copy is wiped
     await ref.read(authControllerProvider.notifier).logout();
+    await ref.read(clearLocalDataProvider)();
     state = ref.read(getSettingsProvider)();
     ref
       ..invalidate(coursesProvider)

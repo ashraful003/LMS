@@ -9,6 +9,8 @@ import {
   UsePipes,
   UseGuards,
   ForbiddenException,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -106,6 +108,17 @@ export class OrganizationsController {
       _message: 'Organization updated successfully',
       ...updated,
     };
+  }
+
+  @Post(':id/join-code')
+  @HttpCode(HttpStatus.OK)
+  @Roles(PlatformRole.PLATFORM_ADMIN, PlatformRole.ORG_ADMIN)
+  @ApiOperation({ summary: 'Replace the code learners use to join this organization' })
+  async rotateJoinCode(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    if (!user.isSuperAdmin && user.organizationId !== id) {
+      throw new ForbiddenException('Access denied to change other organizations');
+    }
+    return { _message: 'Join code replaced', ...(await this.orgService.rotateJoinCode(id)) };
   }
 
   // Departments

@@ -69,6 +69,7 @@ interface Tenant {
 /** Every table that has a tenant_id column; a new one fails the audit until it is listed here. */
 const TENANT_TABLES = [
   'certificates',
+  'community_posts',
   'document_slides',
   'job_roles',
   'media_assets',

@@ -76,6 +76,20 @@ export class NotificationsService {
     });
   }
 
+  /** Hides a notification for this person only (the notification itself stays for everyone else). */
+  async markDeleted(notificationId: string, userId: string) {
+    const exists = await this.prisma.notification.findUnique({
+      where: { id: notificationId },
+      select: { id: true },
+    });
+    if (!exists) throw new NotFoundException('Notification not found');
+    return this.prisma.userNotificationState.upsert({
+      where: { userId_notificationId: { userId, notificationId } },
+      update: { isDeleted: true },
+      create: { userId, notificationId, isDeleted: true },
+    });
+  }
+
   async markAllAsRead(userId: string, role: string, orgId?: string | null) {
     const list = await this.getUserNotifications(userId, role, orgId, true);
     for (const item of list.items) {

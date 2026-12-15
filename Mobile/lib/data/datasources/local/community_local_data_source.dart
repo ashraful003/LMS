@@ -23,4 +23,10 @@ class CommunityLocalDataSource {
 
   Future<void> putAll(List<DiscussionPostModel> posts) =>
       _db.community.putAll({for (final p in posts) p.id: p});
+
+  /// Replaces the saved list with the one the server just sent.
+  Future<void> replaceAll(List<DiscussionPostModel> posts) async {
+    await _db.community.clear();
+    await putAll(posts);
+  }
 }

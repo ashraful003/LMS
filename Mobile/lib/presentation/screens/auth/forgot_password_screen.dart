@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -98,7 +97,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       ),
       _Step.reset => (
         'Reset Password',
-        'Enter the 6-digit code and choose a new password.',
+        'Enter the reset code and choose a new password.',
       ),
       _Step.done => (
         'Password Updated',
@@ -148,8 +147,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           const TipBanner(
             title: 'Offline demo',
             message:
-                'This version works without a server, so the code is shown '
-                'on screen instead of being emailed.',
+                'The server creates a reset code for your account. While the '
+                'system is in development it is shown on screen instead of '
+                'being emailed.',
             icon: Icons.info_outline_rounded,
           ),
         ],
@@ -178,15 +178,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      text: 'Demo code for ${_email.text.trim()}: ',
+                      text: (_demoCode ?? '').isEmpty
+                          ? 'If ${_email.text.trim()} has an account, a reset '
+                                'code was sent to it.'
+                          : 'Reset code for ${_email.text.trim()}: ',
                       children: [
-                        TextSpan(
-                          text: _demoCode,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2,
+                        if ((_demoCode ?? '').isNotEmpty)
+                          TextSpan(
+                            text: _demoCode,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     style: context.text.bodyMedium,
@@ -197,17 +201,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(
-            label: 'Verification Code',
-            hint: '6-digit code',
+            label: 'Reset Code',
+            hint: 'Paste the reset code',
             controller: _code,
             prefixIcon: Icons.pin_outlined,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
             validator: (v) =>
-                (v ?? '').length == 6 ? null : 'Enter the 6-digit code',
+                (v ?? '').trim().length >= 6 ? null : 'Enter the reset code',
           ),
           const SizedBox(height: AppSpacing.md),
           AppTextField(

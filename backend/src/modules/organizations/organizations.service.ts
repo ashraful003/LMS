@@ -4,6 +4,7 @@ import {
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../../database/prisma.service';
 import {
   CreateOrganizationDto,
@@ -13,6 +14,13 @@ import {
   UpdateMemberDto,
 } from './organizations.dto';
 import { PasswordUtil } from '../../common/utils/password.util';
+
+/** Eight characters an administrator can read out loud (no 0/O or 1/I). */
+export function newJoinCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = randomBytes(8);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
 
 @Injectable()
 export class OrganizationsService {
@@ -39,14 +47,47 @@ export class OrganizationsService {
         address: dto.address,
         plan: dto.plan,
         maxSeats: dto.maxSeats,
+        joinCode: newJoinCode(),
       },
     });
   }
 
+  /** A new join code; the old one stops working at once. */
+  async rotateJoinCode(id: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!org) throw new NotFoundException('Organization not found');
+    return this.prisma.organization.update({
+      where: { id },
+      data: { joinCode: newJoinCode() },
+      select: { id: true, joinCode: true },
+    });
+  }
+
   async getDirectory() {
+    // This list is public. The join code is a secret that only administrators may read, so it is never selected here.
     const items = await this.prisma.organization.findMany({
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logoUrl: true,
+        primaryColor: true,
+        secondaryColor: true,
+        customDomain: true,
+        contactEmail: true,
+        contactPhone: true,
+        address: true,
+        plan: true,
+        maxSeats: true,
+        usedSeats: true,
+        isActive: true,
+        settingsJson: true,
+        createdAt: true,
+        updatedAt: true,
         _count: {
           select: {
             memberships: true,

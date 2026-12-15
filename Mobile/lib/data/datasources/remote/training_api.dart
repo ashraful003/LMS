@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'api_client.dart';
 import 'quiz_models.dart';
 import 'training_models.dart';
 
@@ -27,16 +28,38 @@ abstract class SessionStore {
   Future<void> write(String? token);
 }
 
-/// Company training lives on the server. The learner signs in with the same account as on the
-/// website, and every call goes through it, so roles and tenant checks are the website's own.
+class _NoSession implements SessionStore {
+  @override
+  Future<String?> read() async => null;
+
+  @override
+  Future<void> write(String? token) async {}
+}
+
+/// Company training lives on the server, and the server enforces roles and organization checks.
+///
+/// In the app it shares the app's own sign-in: [TrainingApi.shared] calls the API directly with the same access
+/// token as everything else, so there is no second sign-in. The older constructor signs in to the website with a
+/// cookie and goes through its `/api/lms` proxy.
 class TrainingApi {
   TrainingApi({required this.store, String? baseUrl, http.Client? client})
     : baseUrl = baseUrl ?? defaultBaseUrl(),
-      _client = client ?? http.Client();
+      _client = client ?? http.Client(),
+      _shared = null;
+
+  TrainingApi.shared(ApiClient api, {http.Client? client})
+    : store = _NoSession(),
+      baseUrl = api.baseUrl,
+      _client = client ?? http.Client(),
+      _shared = api;
 
   final SessionStore store;
   final String baseUrl;
   final http.Client _client;
+  final ApiClient? _shared;
+
+  /// True when the app's own sign-in is used (there is nothing to sign in to here).
+  bool get usesAppSignIn => _shared != null;
   static const _cookie = 'proshikhon_session';
 
   static String defaultBaseUrl() {
@@ -57,9 +80,11 @@ class TrainingApi {
         : uri;
   }
 
-  Future<bool> get isSignedIn async => await store.read() != null;
+  Future<bool> get isSignedIn async =>
+      _shared != null ? _shared.session.isSignedIn : await store.read() != null;
 
   Future<void> signIn(String email, String password) async {
+    if (_shared != null) return; // the app is already signed in
     final response = await _send(
       'POST',
       '/api/auth',
@@ -85,6 +110,7 @@ class TrainingApi {
   }
 
   Future<void> signOut() async {
+    if (_shared != null) return; // signing out of the app is done in the app
     try {
       await _send('POST', '/api/auth', body: {'action': 'logout'});
     } finally {
@@ -181,14 +207,26 @@ class TrainingApi {
     String filename,
     List<int> bytes,
   ) async {
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse(
-        '$baseUrl/api/lms/learner/quizzes/$quizId/attempts/$attemptId/questions/$questionId/attachment',
-      ),
-    )..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final token = await store.read();
-    if (token != null) request.headers['cookie'] = '$_cookie=$token';
+    final shared = _shared;
+    final path =
+        'learner/quizzes/$quizId/attempts/$attemptId/questions/$questionId/attachment';
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse(
+              shared != null ? '$baseUrl/$path' : '$baseUrl/api/lms/$path',
+            ),
+          )
+          ..files.add(
+            http.MultipartFile.fromBytes('file', bytes, filename: filename),
+          );
+    if (shared != null) {
+      final access = shared.session.accessToken;
+      if (access != null) request.headers['authorization'] = 'Bearer $access';
+    } else {
+      final token = await store.read();
+      if (token != null) request.headers['cookie'] = '$_cookie=$token';
+    }
     final http.Response response;
     try {
       response = await http.Response.fromStream(
@@ -231,10 +269,38 @@ class TrainingApi {
   }
 
   Future<Json> _lms(String method, String path, {Json? body}) async {
+    final shared = _shared;
+    if (shared != null) return _viaApi(shared, method, path, body);
     final response = await _send(method, '/api/lms/$path', body: body);
     if (response.statusCode == 401) await store.write(null);
     final data = _decode(response)['data'];
     return data is Json ? data : <String, dynamic>{};
+  }
+
+  /// The same call straight to the API with the app's access token (renewed by the client when it runs out).
+  Future<Json> _viaApi(
+    ApiClient api,
+    String method,
+    String path,
+    Json? body,
+  ) async {
+    try {
+      final data = switch (method) {
+        'GET' => await api.get('/$path'),
+        'POST' => await api.post('/$path', body: body ?? <String, dynamic>{}),
+        'PUT' => await api.put('/$path', body: body ?? <String, dynamic>{}),
+        _ => throw ArgumentError('Unsupported method $method'),
+      };
+      return data is Json ? data : <String, dynamic>{};
+    } on ApiException catch (e) {
+      throw TrainingException(
+        e.isOffline
+            ? 'Cannot reach the training service. Check your connection.'
+            : e.message,
+        status: e.status,
+        code: e.code.isEmpty ? null : e.code,
+      );
+    }
   }
 
   Future<http.Response> _send(String method, String path, {Json? body}) async {

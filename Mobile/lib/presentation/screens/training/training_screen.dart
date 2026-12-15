@@ -21,12 +21,13 @@ class TrainingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(trainingDashboardProvider);
     final signedIn = dashboard.value != null;
+    final appSignIn = ref.watch(trainingApiProvider).usesAppSignIn;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Company training'),
         actions: [
-          if (signedIn)
+          if (signedIn && !appSignIn)
             IconButton(
               tooltip: 'Sign out of training',
               icon: const Icon(Icons.logout_rounded),
@@ -40,10 +41,29 @@ class TrainingScreen extends ConsumerWidget {
       body: AsyncValueView<TrainingDashboard?>(
         value: dashboard,
         onRetry: () => ref.invalidate(trainingDashboardProvider),
-        data: (data) => data == null ? const _SignIn() : _Courses(data),
+        data: (data) => data == null
+            ? (appSignIn ? const _NeedsSignIn() : const _SignIn())
+            : _Courses(data),
       ),
     );
   }
+}
+
+/// Training uses the app's own sign-in, so this only shows when that has ended.
+class _NeedsSignIn extends StatelessWidget {
+  const _NeedsSignIn();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(AppSpacing.xl),
+      child: Text(
+        'Your session has ended. Sign in to the app again to see your '
+        'company training.',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
 }
 
 class _SignIn extends ConsumerStatefulWidget {

@@ -1,14 +1,11 @@
 import '../../../core/errors/exceptions.dart';
 import '../../models/notification_model.dart';
 import 'hive_database.dart';
-import 'seed/dummy_data.dart';
 
 class NotificationLocalDataSource {
   NotificationLocalDataSource(this._db);
 
   final HiveDatabase _db;
-
-  static String _seededKey(String userId) => 'notifications_seeded_$userId';
 
   List<NotificationModel> getAll(String userId) =>
       _db.notifications.values.where((n) => n.userId == userId).toList();
@@ -27,10 +24,4 @@ class NotificationLocalDataSource {
       _db.notifications.putAll({for (final n in list) n.id: n});
 
   Future<void> delete(String id) => _db.notifications.delete(id);
-
-  Future<void> ensureSeeded(String userId) async {
-    if (_db.meta.get(_seededKey(userId)) == true) return;
-    await saveAll(DummyData.notificationsFor(userId));
-    await _db.meta.put(_seededKey(userId), true);
-  }
 }

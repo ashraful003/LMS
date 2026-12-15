@@ -59,8 +59,15 @@ class JoinOrganization {
     if (org == null) {
       throw const NotFoundFailure('This organization is no longer available.');
     }
+    // the server only lets someone in with the organization's code, which is entered before this step
+    final joined = await _orgs.currentOrganization();
+    if (joined == null || joined.id != org.id) {
+      throw ValidationFailure(
+        'Enter the organization code you received to join ${org.name}.',
+      );
+    }
     return _auth.updateProfile(
-      user.copyWith(organizationId: org.id, organization: org.name),
+      user.copyWith(organizationId: joined.id, organization: joined.name),
     );
   }
 }

@@ -108,8 +108,11 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+    @Body() body?: { refreshToken?: string },
   ) {
-    const refreshToken = req.cookies?.['proshikhon_refresh_token'];
+    // the website sends its refresh token as a cookie; the phone app has no cookies and sends it in the body
+    const fromBody = typeof body?.refreshToken === 'string' ? body.refreshToken : undefined;
+    const refreshToken = req.cookies?.['proshikhon_refresh_token'] ?? fromBody;
     await this.authService.logout(user.id, user.sessionId, refreshToken);
 
     this.clearAuthCookies(res);

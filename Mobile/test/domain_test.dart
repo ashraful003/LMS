@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proshikhon/core/utils/password_hasher.dart';
 import 'package:proshikhon/core/utils/validators.dart';
-import 'package:proshikhon/data/datasources/local/seed/dummy_data.dart';
+import 'fixtures/dummy_data.dart';
 import 'package:proshikhon/domain/entities/course.dart';
 import 'package:proshikhon/domain/entities/course_progress.dart';
 import 'package:proshikhon/domain/entities/course_query.dart';

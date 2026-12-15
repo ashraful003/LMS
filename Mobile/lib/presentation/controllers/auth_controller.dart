@@ -2,11 +2,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/failures.dart';
 import '../../domain/entities/user.dart';
+import '../providers/repository_providers.dart';
 import '../providers/usecase_providers.dart';
 
 class AuthController extends AsyncNotifier<AppUser?> {
   @override
-  Future<AppUser?> build() => ref.read(restoreSessionProvider)();
+  Future<AppUser?> build() {
+    // the server no longer accepts this phone's sign-in (revoked, or the password was changed elsewhere)
+    ref.read(apiClientProvider).onSessionExpired = () async {
+      if (!ref.mounted) return;
+      await ref.read(logoutUserProvider)();
+      state = const AsyncData(null);
+    };
+    return ref.read(restoreSessionProvider)();
+  }
+
+  /// Takes the profile as it is now on the phone (data loaded from the server may have changed it).
+  Future<void> refreshFromStorage() async {
+    final current = state.value;
+    if (current == null) return;
+    final stored = await ref.read(authRepositoryProvider).getCurrentUser();
+    if (ref.mounted &&
+        stored != null &&
+        stored.id == current.id &&
+        stored != current) {
+      state = AsyncData(stored);
+    }
+  }
 
   Future<void> login({
     required String identifier,

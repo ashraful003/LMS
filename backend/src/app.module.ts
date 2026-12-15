@@ -43,6 +43,8 @@ import { AuthoringModule } from './modules/authoring/authoring.module';
 import { PlaybackModule } from './modules/playback/playback.module';
 import { QuizModule } from './modules/quizzes/quiz.module';
 import { SchedulerModule } from './modules/scheduler/scheduler.module';
+import { UserDataModule } from './modules/user-data/user-data.module';
+import { CommunityModule } from './modules/community/community.module';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
 
 @Module({
@@ -99,6 +101,8 @@ import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
     PlaybackModule,
     QuizModule,
     SchedulerModule,
+    UserDataModule,
+    CommunityModule,
   ],
   providers: [
     // Global Exception Filter

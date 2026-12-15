@@ -5,12 +5,38 @@ import 'core/constants/app_constants.dart';
 import 'core/routes/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/controllers/settings_controller.dart';
+import 'presentation/controllers/sync_controller.dart';
 
-class ProshikhonApp extends ConsumerWidget {
+class ProshikhonApp extends ConsumerStatefulWidget {
   const ProshikhonApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProshikhonApp> createState() => _ProshikhonAppState();
+}
+
+class _ProshikhonAppState extends ConsumerState<ProshikhonApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back in the app: send what was waiting and load what changed on the server.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncNow(ref);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(syncWiringProvider);
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
     final textScale = ref.watch(

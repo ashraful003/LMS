@@ -41,6 +41,20 @@ export class TenantDb {
     );
   }
 
+  /**
+   * Work on one person's own rows (tables with a user_id policy). The database itself refuses any row that is
+   * not theirs, so a mistake in the code cannot read or write another person's records.
+   */
+  asUser<T>(userId: string, work: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.current_user_id', ${userId}, true)`;
+        return work(tx);
+      },
+      { maxWait: 10_000, timeout: 30_000 },
+    );
+  }
+
   /** The organization a user belongs to (memberships are not tenant-restricted). */
   async tenantOf(userId: string): Promise<string | null> {
     const membership = await this.prisma.organizationMembership.findFirst({

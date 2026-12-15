@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Param,
   Body,
   Query,
@@ -50,6 +51,16 @@ export class NotificationsController {
   ) {
     await this.notificationsService.markAsRead(id, user.id);
     return { _message: 'Notification marked as read' };
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Remove a notification from my list' })
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.notificationsService.markDeleted(id, user.id);
+    return { _message: 'Notification removed' };
   }
 
   @Post('read-all')

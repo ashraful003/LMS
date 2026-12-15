@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proshikhon/core/theme/app_theme.dart';
-import 'package:proshikhon/data/datasources/local/seed/dummy_data.dart';
+import 'fixtures/dummy_data.dart';
 import 'package:proshikhon/domain/entities/category.dart';
 import 'package:proshikhon/presentation/providers/course_providers.dart';
 import 'package:proshikhon/presentation/screens/categories/categories_screen.dart';
