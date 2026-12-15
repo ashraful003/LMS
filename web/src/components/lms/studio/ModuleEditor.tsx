@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, FileText, Film, Trash2, Upload } from "lucide-react";
 import { lms, useLms } from "@/lib/lmsClient";
 import { cn } from "@/lib/utils";
+import { QuizEditor, type TrainerQuiz } from "./QuizEditor";
 import { SlideStudio } from "./SlideStudio";
 import { clock, field, newSegment, outline, primary, type AssetSummary, type SegmentDraft } from "./types";
 import { uploadAsset } from "./upload";
@@ -42,6 +43,9 @@ const number = (value: string) => (value === "" ? undefined : Number(value));
 
 export function ModuleEditor({ module, locked, notify, onChange }: { module: ModuleData; locked: boolean; notify: Notify; onChange: () => void }) {
   const assets = useLms<AssetSummary[]>("trainer/media");
+  const quizzes = useLms<TrainerQuiz[]>(`trainer/modules/${module.id}/quizzes`);
+  // the quiz being edited: a segment id, or "final" for the module's exam
+  const [quizOpen, setQuizOpen] = useState<string | null>(null);
   const [segments, setSegments] = useState<SegmentDraft[]>(() => module.segments.map(toDraft));
   const [dirty, setDirty] = useState(false);
   const [open, setOpen] = useState<string | null>(module.segments[0]?.mediaAssetId ?? null);
@@ -87,6 +91,17 @@ export function ModuleEditor({ module, locked, notify, onChange }: { module: Mod
       notify((e as Error).message, false);
     }
     setProgress(null);
+  };
+
+  const quizOf = (where: string) => quizzes.data?.find((q) => (where === "final" ? !q.segmentId : q.segmentId === where));
+  const quizButton = (where: string, label: string) => {
+    const quiz = quizOf(where);
+    if (!quiz && locked) return null;
+    return (
+      <button type="button" className="mt-1 text-sm font-medium text-[#1a3fb8] hover:underline" aria-expanded={quizOpen === where} onClick={() => setQuizOpen(quizOpen === where ? null : where)}>
+        {quiz ? `${label}: ${quiz.questions.length} question(s)` : `Add ${label.toLowerCase()}`}
+      </button>
+    );
   };
 
   const save = async () => {
@@ -232,6 +247,20 @@ export function ModuleEditor({ module, locked, notify, onChange }: { module: Mod
                   {saved && ` · ${clock(saved.effectiveDurationSec)}`}
                   {saved?.segmentType === "DOC_SLIDE_GROUP" && ` · ${saved.slides.filter((s) => s.audioDurationSec > 0).length}/${saved.slides.length} pages narrated`}
                 </p>
+                {saved && quizzes.data && quizButton(saved.id, `Checkpoint quiz for segment ${i + 1}`)}
+                {saved && quizOpen === saved.id && (
+                  <div className="mt-2">
+                    <QuizEditor
+                      key={quizOf(saved.id)?.id ?? "new"}
+                      path={`trainer/segments/${saved.id}/quiz`}
+                      quiz={quizOf(saved.id)}
+                      locked={locked}
+                      defaultTitle={`Checkpoint: ${segment.title}`}
+                      notify={notify}
+                      onSaved={quizzes.reload}
+                    />
+                  </div>
+                )}
               </li>
             );
           })}
@@ -242,6 +271,27 @@ export function ModuleEditor({ module, locked, notify, onChange }: { module: Mod
           </button>
         )}
       </div>
+
+      {quizzes.data && (
+        <div>
+          <h4 className="font-bold text-[#0d1b52]">Module final exam</h4>
+          {quizButton("final", "Final exam")}
+          {quizOpen === "final" && (
+            <div className="mt-2">
+              <QuizEditor
+                key={quizOf("final")?.id ?? "new"}
+                path={`trainer/modules/${module.id}/final-quiz`}
+                quiz={quizOf("final")}
+                final
+                locked={locked}
+                defaultTitle={`Final exam: ${module.title}`}
+                notify={notify}
+                onSaved={quizzes.reload}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

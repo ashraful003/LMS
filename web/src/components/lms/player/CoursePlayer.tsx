@@ -20,6 +20,8 @@ const STATUS_TEXT: Record<string, string> = {
   failed_remediation: "Try the quiz again",
 };
 
+const statusText = (s: SegmentView) => (s.rewatchRequired ? "Watch again, then retry the quiz" : STATUS_TEXT[s.status]);
+
 function StatusIcon({ segment }: { segment: SegmentView }) {
   if (segment.locked) return <Lock className="h-4 w-4 text-[#9aa3bd]" aria-label="Locked" />;
   if (DONE.includes(segment.status)) return <CheckCircle2 className="h-4 w-4 text-[#16a34a]" aria-label="Completed" />;
@@ -151,10 +153,16 @@ function Course({ courseId, initialSegment }: { courseId: string; initialSegment
               segmentId={selected}
               onAnswer={onAnswer}
               after={(session, status) => {
+                const quiz = () => router.push(`/learn/training/${courseId}/quiz/${session.segment.quizId}`);
                 if (DONE.includes(status)) {
                   return (
                     <div className="flex flex-wrap items-center gap-3 rounded-md bg-[#e8f7ee] p-3 text-[#146c34]" role="status">
                       <CheckCircle2 className="h-5 w-5" /> <b>Segment complete.</b>
+                      {session.segment.quizId && (
+                        <button type="button" className={cn(BTN_SOFT, "h-9")} onClick={quiz}>
+                          Quiz result
+                        </button>
+                      )}
                       {next && !next.locked && (
                         <button type="button" className={cn(BTN_PRIMARY, "h-9")} onClick={() => select(next.id)}>
                           Next: {next.title}
@@ -163,11 +171,18 @@ function Course({ courseId, initialSegment }: { courseId: string; initialSegment
                     </div>
                   );
                 }
+                if (status === "failed_remediation" && segments.find((s) => s.id === session.segment.id)?.rewatchRequired) {
+                  return (
+                    <p className="rounded-md bg-[#fff7e6] p-3 text-[#8a5a00]" role="status">
+                      <b>Watch this segment again</b> to open the quiz for another try.
+                    </p>
+                  );
+                }
                 if (session.segment.quizId && !["available", "in_progress"].includes(status)) {
                   return (
                     <div className="flex flex-wrap items-center gap-3 rounded-md bg-[#eef3ff] p-3 text-[#1a3fb8]" role="status">
                       <b>{STATUS_TEXT[status] ?? "Checkpoint quiz"}</b>
-                      <button type="button" className={cn(BTN_PRIMARY, "h-9")} onClick={() => router.push(`/learn/training/${courseId}/quiz/${session.segment.quizId}`)}>
+                      <button type="button" className={cn(BTN_PRIMARY, "h-9")} onClick={quiz}>
                         Open the quiz
                       </button>
                     </div>
@@ -207,7 +222,7 @@ function Course({ courseId, initialSegment }: { courseId: string; initialSegment
                           {formatDuration(s.durationSec)}
                           {s.quiz && " · quiz"}
                           {!s.locked && s.coveragePct > 0 && !DONE.includes(s.status) && ` · ${Math.round(s.coveragePct)}%`}
-                          {STATUS_TEXT[s.status] && ` · ${STATUS_TEXT[s.status]}`}
+                          {statusText(s) && ` · ${statusText(s)}`}
                         </span>
                       </span>
                     </button>

@@ -41,6 +41,7 @@ import { WebBridgeModule } from './modules/web-bridge/web-bridge.module';
 import { MediaModule } from './modules/media/media.module';
 import { AuthoringModule } from './modules/authoring/authoring.module';
 import { PlaybackModule } from './modules/playback/playback.module';
+import { QuizModule } from './modules/quizzes/quiz.module';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
 
 @Module({
@@ -95,6 +96,7 @@ import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
     MediaModule,
     AuthoringModule,
     PlaybackModule,
+    QuizModule,
   ],
   providers: [
     // Global Exception Filter

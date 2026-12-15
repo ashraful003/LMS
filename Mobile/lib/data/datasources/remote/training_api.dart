@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'quiz_models.dart';
 import 'training_models.dart';
 
 class TrainingException implements Exception {
@@ -103,6 +104,80 @@ class TrainingApi {
   Future<PlayAnswer> heartbeat(String segmentId, Json beat) async => PlayAnswer(
     await _lms('POST', 'learner/segments/$segmentId/heartbeat', body: beat),
   );
+
+  Future<QuizOverview> quiz(String quizId) async =>
+      QuizOverview(await _lms('GET', 'learner/quizzes/$quizId'));
+
+  Future<QuizPaper> startQuiz(String quizId) async => QuizPaper(
+    await _lms('POST', 'learner/quizzes/$quizId/attempts', body: {}),
+  );
+
+  Future<void> saveQuizDraft(
+    String quizId,
+    String attemptId,
+    Map<String, Json> answers,
+  ) => _lms(
+    'PUT',
+    'learner/quizzes/$quizId/attempts/$attemptId/draft',
+    body: _responses(answers),
+  );
+
+  Future<QuizResult> submitQuiz(
+    String quizId,
+    String attemptId,
+    Map<String, Json> answers,
+  ) async => QuizResult(
+    await _lms(
+      'POST',
+      'learner/quizzes/$quizId/attempts/$attemptId/submit',
+      body: _responses(answers),
+    ),
+  );
+
+  /// Sends rewritten answers a trainer asked for.
+  Future<void> reviseQuiz(
+    String quizId,
+    String attemptId,
+    Map<String, Json> answers,
+  ) => _lms(
+    'POST',
+    'learner/quizzes/$quizId/attempts/$attemptId/revise',
+    body: _responses(answers),
+  );
+
+  Future<QuizAttachment> attachToAnswer(
+    String quizId,
+    String attemptId,
+    String questionId,
+    String filename,
+    List<int> bytes,
+  ) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse(
+        '$baseUrl/api/lms/learner/quizzes/$quizId/attempts/$attemptId/questions/$questionId/attachment',
+      ),
+    )..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final token = await store.read();
+    if (token != null) request.headers['cookie'] = '$_cookie=$token';
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(
+        await _client.send(request).timeout(const Duration(seconds: 90)),
+      );
+    } on Exception {
+      throw TrainingException('The file could not be sent. Try again.');
+    }
+    final added = (_decode(response)['data'] as Json)['attachment'] as Json;
+    return (name: added['name'] as String, url: added['url'] as String);
+  }
+
+  Json _responses(Map<String, Json> answers) => {
+    'responses': [
+      for (final MapEntry(:key, :value) in answers.entries)
+        {'questionId': key, 'response': value},
+    ],
+  };
 
   Future<void> logEvent(
     String segmentId,

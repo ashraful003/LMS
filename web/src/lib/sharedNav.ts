@@ -44,6 +44,7 @@ export const trainerNav: NavItem[] = [
   { label: "My Courses", href: "/studio/courses", icon: BookOpen },
   { label: "Create Course", href: "/studio/courses/new", icon: PlusSquare },
   { label: "Training Studio", href: "/studio/training", icon: Video },
+  { label: "Grading Queue", href: "/studio/grading-queue", icon: CheckSquare },
   { label: "Course Builder", href: "/studio/builder", icon: Users },
   { label: "Media Library", href: "/studio/media", icon: ImageIcon },
   { label: "Live Sessions", href: "/studio/live-sessions", icon: Video },

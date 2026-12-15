@@ -10,6 +10,7 @@ export interface SegmentView {
   status: string;
   coveragePct: number;
   quiz: { id: string; title: string; blocking: boolean } | null;
+  rewatchRequired?: boolean;
 }
 
 export interface CourseView {

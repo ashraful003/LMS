@@ -27,10 +27,14 @@ export class CertificatesService {
     }
 
     // 2. Validate eligibility
-    if (enrollment.progressPercent < 100) {
+    // COMPLETED also means no written answer is waiting and every final exam is passed
+    if (enrollment.status !== 'COMPLETED') {
       throw new BadRequestException({
         code: 'INCOMPLETE_COURSE',
-        message: `Course progress is currently at ${enrollment.progressPercent}%. 100% completion is required to claim certificate.`,
+        message:
+          enrollment.status === 'PENDING_GRADING'
+            ? 'Your certificate is held until your written answers have been marked.'
+            : `The course is ${Math.round(enrollment.progressPercent)}% complete. Finish it to claim your certificate.`,
       });
     }
 

@@ -55,7 +55,8 @@ class SegmentSummary {
       locked = j['locked'] == true,
       status = j['status'] as String? ?? '',
       coveragePct = _num(j['coveragePct']),
-      hasQuiz = j['quiz'] != null;
+      hasQuiz = j['quiz'] != null,
+      rewatchRequired = j['rewatchRequired'] == true;
 
   final String id;
   final String title;
@@ -63,6 +64,7 @@ class SegmentSummary {
   final bool isVideo;
   final bool locked;
   final bool hasQuiz;
+  final bool rewatchRequired;
   final double durationSec;
   final double coveragePct;
 }
@@ -77,6 +79,13 @@ class CourseOutline {
             (m) => (
               title: m['title'] as String? ?? '',
               segments: _list(m['segments']).map(SegmentSummary.new).toList(),
+              finalQuiz: m['finalQuiz'] == null
+                  ? null
+                  : (
+                      id: (m['finalQuiz'] as Json)['id'] as String,
+                      title: (m['finalQuiz'] as Json)['title'] as String,
+                      unlocked: (m['finalQuiz'] as Json)['unlocked'] == true,
+                    ),
             ),
           )
           .toList();
@@ -84,7 +93,14 @@ class CourseOutline {
   final String title;
   final double progressPct;
   final String? resumeSegmentId;
-  final List<({String title, List<SegmentSummary> segments})> modules;
+  final List<
+    ({
+      String title,
+      List<SegmentSummary> segments,
+      ({String id, String title, bool unlocked})? finalQuiz,
+    })
+  >
+  modules;
 }
 
 class SlideMedia {
@@ -128,7 +144,9 @@ class PlaySession {
   bool get requireFocus => _segment['requireTabFocus'] == true;
   bool get allowSeekAfterComplete => _segment['allowSeekAfterComplete'] == true;
   int? get idleCheckSec => (_segment['idleCheckIntervalSec'] as num?)?.toInt();
-  bool get hasQuiz => _segment['quizId'] != null;
+  String? get quizId => _segment['quizId'] as String?;
+  String get courseId => _segment['courseId'] as String;
+  bool get hasQuiz => quizId != null;
 
   String get status => _progress['status'] as String? ?? '';
   double get maxWatchedSec => _num(_progress['maxWatchedSec']);

@@ -1,11 +1,15 @@
 /// Runs the app's own client and reporting logic against a running server. Skipped unless
 /// --dart-define supplies LIVE_WEB_URL, a learner's LIVE_EMAIL and LIVE_PASSWORD, and two
 /// courses that learner is enrolled in (LIVE_VIDEO_COURSE: one 12 s segment,
-/// LIVE_SLIDE_COURSE: one narrated-pages segment).
+/// LIVE_SLIDE_COURSE: one narrated-pages segment, LIVE_QUIZ_COURSE: one 12 s segment with a
+/// checkpoint quiz of a multiple-choice, a fill-in, an ordering and a written question).
 library;
+
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:proshikhon/data/datasources/remote/quiz_models.dart';
 import 'package:proshikhon/data/datasources/remote/training_api.dart';
 import 'package:proshikhon/data/datasources/remote/training_models.dart';
 import 'package:proshikhon/presentation/services/playback_reporter.dart';
@@ -17,6 +21,12 @@ const email = String.fromEnvironment('LIVE_EMAIL');
 const password = String.fromEnvironment('LIVE_PASSWORD');
 const videoCourse = String.fromEnvironment('LIVE_VIDEO_COURSE');
 const slideCourse = String.fromEnvironment('LIVE_SLIDE_COURSE');
+const quizCourse = String.fromEnvironment('LIVE_QUIZ_COURSE');
+
+// a one-pixel PNG, the smallest picture the server will accept as an attachment
+final pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWQz9wAAAABJRU5ErkJggg==',
+);
 
 /// Moves a playhead from [from] to [to] in real time, the way the player does.
 Future<void> play(PlaybackReporter reporter, double from, double to) async {
@@ -32,6 +42,113 @@ Future<void> play(PlaybackReporter reporter, double from, double to) async {
 }
 
 void main() {
+  test(
+    'a learner takes a checkpoint quiz with a written answer on the phone client',
+    () async {
+      final api = TrainingApi(store: MemorySession(), baseUrl: url);
+      await api.signIn(email, password);
+
+      final segment = (await api.course(quizCourse))
+          .modules
+          .first
+          .segments
+          .first;
+      final session = await api.openSession(segment.id);
+      final quizId = session.quizId!;
+
+      // the quiz stays shut until the segment has been watched
+      await expectLater(
+        api.startQuiz(quizId),
+        throwsA(
+          isA<TrainingException>().having(
+            (e) => e.code,
+            'code',
+            'MEDIA_NOT_COMPLETE',
+          ),
+        ),
+      );
+      PlayAnswer? last;
+      final reporter = PlaybackReporter(
+        segmentId: session.segmentId,
+        playSessionId: session.playSessionId,
+        send: api.heartbeat,
+        store: MemoryBeats(),
+        onAnswer: (a) => last = a,
+        onElsewhere: () {},
+      );
+      await play(reporter, 0, session.durationSec);
+      reporter.close();
+      expect(last!.status, 'media_complete');
+
+      final overview = await api.quiz(quizId);
+      expect(overview.canStart, isTrue);
+      expect(overview.hasWritten, isTrue);
+      final paper = await api.startQuiz(quizId);
+      expect(paper.questions, hasLength(4));
+      // nothing that would give an answer away comes with the paper
+      expect(
+        paper.questions.any(
+          (q) => q.json.keys.any(
+            (k) => RegExp('correct|accepted|answerKey').hasMatch(k),
+          ),
+        ),
+        isFalse,
+      );
+
+      final answers = <String, Json>{};
+      String? writtenId;
+      for (final q in paper.questions) {
+        String idOf(List<Choice> list, String text) =>
+            list.firstWhere((c) => c.text == text).id;
+        answers[q.id] = switch (q.type) {
+          'mcq_single' => {'optionId': idOf(q.options, 'CO2')},
+          'fill_in_blank' => {
+            'blanks': [
+              {'index': 1, 'value': 'Alarm'},
+            ],
+          },
+          'matching_ordering' => {
+            'orderedIds': [
+              for (final t in ['Alarm', 'Evacuate', 'Assemble'])
+                idOf(q.items, t),
+            ],
+          },
+          _ => {
+            'text': 'I leave by the north stairs and wait at the car park.',
+          },
+        };
+        if (q.type == 'written_descriptive') writtenId = q.id;
+      }
+      await api.saveQuizDraft(quizId, paper.attemptId, answers);
+      final attachment = await api.attachToAnswer(
+        quizId,
+        paper.attemptId,
+        writtenId!,
+        'route.png',
+        pixel,
+      );
+      expect((await http.get(Uri.parse(attachment.url))).statusCode, 200);
+
+      // handing in marks the machine-marked questions and queues the written one
+      final result = await api.submitQuiz(quizId, paper.attemptId, answers);
+      expect(result.waiting, isTrue);
+      expect(result.segmentStatus, 'completed_pending_final_review');
+      final written = result.items.firstWhere(
+        (i) => i.question.type == 'written_descriptive',
+      );
+      expect(written.gradingStatus, 'pending');
+      expect(written.attachment, isNotNull);
+
+      // the learner may carry on, but cannot start another attempt while marking is pending
+      final after = await api.quiz(quizId);
+      expect(after.canStart, isFalse);
+      expect(after.lastResult!.waiting, isTrue);
+      await api.signOut();
+    },
+    skip: url.isEmpty ? 'set LIVE_WEB_URL to run against a server' : false,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
   test(
     'a learner watches a video and narrated pages on the phone client',
     () async {

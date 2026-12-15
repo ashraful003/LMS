@@ -58,6 +58,7 @@ class TrainingCourseScreen extends ConsumerWidget {
                     [
                       '${(segment.durationSec / 60).ceil()} min',
                       if (segment.hasQuiz) 'quiz',
+                      if (segment.rewatchRequired) 'watch again to retry',
                       if (!segment.locked &&
                           segment.coveragePct > 0 &&
                           !doneStatuses.contains(segment.status))
@@ -67,6 +68,22 @@ class TrainingCourseScreen extends ConsumerWidget {
                   onTap: () async {
                     await context.push(
                       AppRoutes.trainingSegment(courseId, segment.id),
+                    );
+                    ref.invalidate(courseOutlineProvider(courseId));
+                  },
+                ),
+              if (module.finalQuiz case final exam?)
+                ListTile(
+                  enabled: exam.unlocked,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    exam.unlocked ? Icons.quiz_outlined : Icons.lock_rounded,
+                    semanticLabel: exam.unlocked ? 'Final exam' : 'Locked',
+                  ),
+                  title: Text('Final exam: ${exam.title}'),
+                  onTap: () async {
+                    await context.push(
+                      AppRoutes.trainingQuiz(courseId, exam.id),
                     );
                     ref.invalidate(courseOutlineProvider(courseId));
                   },

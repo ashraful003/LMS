@@ -29,21 +29,21 @@ export async function upload(request: APIRequestContext, fixture: string, mimeTy
 /** A published course with one 12-second video segment. */
 export async function videoCourse(trainer: APIRequestContext, title: string, segment: Record<string, unknown> = {}) {
   const course = await api(trainer, "POST", "trainer/courses", { title });
-  const module = await api(trainer, "POST", `trainer/courses/${course.id}/modules`, { title: "Watch" });
+  const section = await api(trainer, "POST", `trainer/courses/${course.id}/modules`, { title: "Watch" });
   const video = await upload(trainer, "clip-24s.mp4", "video/mp4");
-  await api(trainer, "PUT", `trainer/modules/${module.id}/segments`, {
+  await api(trainer, "PUT", `trainer/modules/${section.id}/segments`, {
     segments: [{ mediaAssetId: video.id, title: "Part A", startSec: 0, endSec: 12, ...segment }],
   });
   await api(trainer, "POST", `trainer/courses/${course.id}/publish`, {});
-  return { courseId: course.id as string, moduleId: module.id as string };
+  return { courseId: course.id as string, moduleId: section.id as string };
 }
 
 /** A published course with three narrated pages in one segment. */
 export async function slideCourse(trainer: APIRequestContext, title: string) {
   const course = await api(trainer, "POST", "trainer/courses", { title });
-  const module = await api(trainer, "POST", `trainer/courses/${course.id}/modules`, { title: "Read" });
+  const section = await api(trainer, "POST", `trainer/courses/${course.id}/modules`, { title: "Read" });
   const pdf = await upload(trainer, "three-pages.pdf", "application/pdf");
-  await api(trainer, "PUT", `trainer/modules/${module.id}/segments`, {
+  await api(trainer, "PUT", `trainer/modules/${section.id}/segments`, {
     segments: [{ mediaAssetId: pdf.id, title: "Three pages", slideStartPage: 1, slideEndPage: 3 }],
   });
   for (const slide of pdf.slides) {
@@ -53,5 +53,5 @@ export async function slideCourse(trainer: APIRequestContext, title: string) {
   const first = pdf.slides.find((s: any) => s.pageNumber === 1);
   await api(trainer, "PATCH", `trainer/slides/${first.id}`, { narrationScript: Array(12).fill("Keep every exit clear and report damaged extinguishers.").join("\n") });
   await api(trainer, "POST", `trainer/courses/${course.id}/publish`, {});
-  return { courseId: course.id as string, moduleId: module.id as string };
+  return { courseId: course.id as string, moduleId: section.id as string };
 }

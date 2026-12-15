@@ -38,6 +38,8 @@ class AppRoutes {
 
   static String category(String id) => '$categories/$id';
   static String trainingCourse(String id) => '$training/$id';
+  static String trainingQuiz(String courseId, String quizId) =>
+      '$training/$courseId/quiz/$quizId';
   static String trainingSegment(String courseId, String segmentId) =>
       '$training/$courseId/segment/$segmentId';
   static String course(String id) => '/course/$id';

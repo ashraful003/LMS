@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../data/datasources/remote/training_api.dart';
 import '../../../data/datasources/remote/training_models.dart';
@@ -55,6 +57,14 @@ class _SegmentPlayerScreenState extends ConsumerState<SegmentPlayerScreen> {
     } on TrainingException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
+  }
+
+  /// The player is reopened on the way back: the quiz may have completed or reset the segment.
+  Future<void> _openQuiz(PlaySession session) async {
+    await context.push(
+      AppRoutes.trainingQuiz(session.courseId, session.quizId!),
+    );
+    if (mounted) await _open();
   }
 
   Widget _message(String text, {String? action, VoidCallback? onAction}) =>
@@ -135,12 +145,18 @@ class _SegmentPlayerScreenState extends ConsumerState<SegmentPlayerScreen> {
             ),
           ),
         if (quizWaiting)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(
-              'Watched. Take the checkpoint quiz on the website to go on.',
-              textAlign: TextAlign.center,
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: FilledButton.icon(
+              onPressed: () => _openQuiz(session),
+              icon: const Icon(Icons.quiz_outlined),
+              label: const Text('Open the checkpoint quiz'),
             ),
+          ),
+        if (done && session.hasQuiz)
+          TextButton(
+            onPressed: () => _openQuiz(session),
+            child: const Text('Quiz result'),
           ),
       ],
     );

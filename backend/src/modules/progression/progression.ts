@@ -88,10 +88,17 @@ export async function rollup(tx: Tx, userId: string, enrollmentId: string): Prom
       attempt: { userId, cycle, status: 'SUBMITTED_PENDING_GRADING', quiz: { module: inVersion } },
     },
   });
+  const waitingFinals = await tx.quizAttempt.findMany({
+    where: { userId, cycle, status: 'SUBMITTED_PENDING_GRADING', quizId: { in: finals.map((q) => q.id) } },
+    distinct: ['quizId'],
+    select: { quizId: true },
+  });
 
   const segmentsDone = segments.filter((s) => isPassed(s, statuses.get(s.id))).length;
   const units = segments.length + lessons.length + finals.length;
   const done = segmentsDone + lessonsDone + passedFinals.length;
+  const handedIn =
+    segments.filter((s) => statuses.get(s.id) === 'PENDING_MANUAL_GRADING').length + waitingFinals.length;
   const progressPct = units ? Math.round((done / units) * 10000) / 100 : 0;
 
   const complete =
@@ -104,7 +111,7 @@ export async function rollup(tx: Tx, userId: string, enrollmentId: string): Prom
 
   let status: EnrollmentStatus = enrollment.status;
   if (complete || status === 'COMPLETED') status = 'COMPLETED';
-  else if (pendingWritten > 0 && done >= units) status = 'PENDING_GRADING';
+  else if (pendingWritten > 0 && done + handedIn >= units) status = 'PENDING_GRADING';
   else if (done > 0 || statuses.size > 0) status = 'IN_PROGRESS';
 
   const completedNow = status === 'COMPLETED' && enrollment.status !== 'COMPLETED';

@@ -41,6 +41,10 @@ const elsewhere = () =>
 const round = (value: number) => Math.round(value * 100) / 100;
 const isDuplicate = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
+/** §4.3: a failed checkpoint set to "rewatch on fail" stays closed until the segment is watched again. */
+const mustRewatch = (segment: { quiz: { remediationMode: string } | null }, status: SegmentProgressStatus) =>
+  status === 'FAILED_REMEDIATION' && segment.quiz?.remediationMode === 'REWATCH_SEGMENT_ON_FAIL';
+
 @Injectable()
 export class PlaybackService {
   constructor(
@@ -146,6 +150,7 @@ export class PlaybackService {
         idleCheckIntervalSec: segment.idleCheckIntervalSec,
         quizId: segment.quiz?.id ?? null,
       },
+      rewatchRequired: mustRewatch(segment, progress.status),
       progress: {
         status: progress.status.toLowerCase(),
         maxWatchedSec: progress.maxWatchedSec,
@@ -198,7 +203,8 @@ export class PlaybackService {
     const index = all.findIndex((s) => s.id === segmentId);
     const segment = all[index];
     const next = all[index + 1];
-    const watched = !['AVAILABLE', 'IN_PROGRESS', 'LOCKED'].includes(progress.status);
+    const rewatchRequired = mustRewatch(segment, progress.status);
+    const watched = !rewatchRequired && !['AVAILABLE', 'IN_PROGRESS', 'LOCKED'].includes(progress.status);
     const waiting = !!segment.quiz?.isBlockingGate && watched && !PASSED.includes(progress.status);
     return {
       segmentId,
@@ -208,6 +214,7 @@ export class PlaybackService {
       coveragePct: Math.round(progress.coveragePct * 10) / 10,
       watchedRanges: progress.watchedRanges, // lets the player show what has not counted yet
       quizUnlocked: !!segment.quiz && watched,
+      rewatchRequired,
       nextSegmentUnlocked: !!next && (!next.isSequential || isPassed(segment, statuses.get(segmentId))),
       reason: reason ?? (waiting ? 'QUIZ_REQUIRED_BEFORE_NEXT_SEGMENT' : null),
       ...(rules.slides
@@ -323,9 +330,11 @@ export class PlaybackService {
     }
 
     let status = progress.status;
-    if (['LOCKED', 'AVAILABLE', 'IN_PROGRESS'].includes(status)) {
+    const rewatching = mustRewatch(segment, status);
+    if (rewatching || ['LOCKED', 'AVAILABLE', 'IN_PROGRESS'].includes(status)) {
       const watched = mediaComplete(rules, verdict.watchedRanges, verdict.scrolledPages);
-      status = !watched ? 'IN_PROGRESS' : segment.quiz ? 'MEDIA_COMPLETE' : 'COMPLETED';
+      if (watched) status = segment.quiz ? 'MEDIA_COMPLETE' : 'COMPLETED';
+      else if (!rewatching) status = 'IN_PROGRESS';
     }
     const saved = await tx.segmentProgress.update({
       where: key,
@@ -402,6 +411,7 @@ export class PlaybackService {
           status: locked.has(s.id) ? 'locked' : (progress?.status.toLowerCase() ?? 'available'),
           coveragePct: Math.round((progress?.coveragePct ?? 0) * 10) / 10,
           quiz: s.quiz ? { id: s.quiz.id, title: s.quiz.title, blocking: s.quiz.isBlockingGate } : null,
+          rewatchRequired: !!progress && mustRewatch(s, progress.status),
         };
       };
       const passed = (s: CourseSegment) => isPassed(s, statuses.get(s.id));
