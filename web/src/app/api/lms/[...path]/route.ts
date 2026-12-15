@@ -31,7 +31,10 @@ async function proxy(request: Request, { params }: { params: { path: string[] } 
     });
     return new NextResponse(res.body, {
       status: res.status,
-      headers: { "content-type": res.headers.get("content-type") || "application/json" },
+      headers: {
+        "content-type": res.headers.get("content-type") || "application/json",
+        ...(res.headers.get("content-disposition") ? { "content-disposition": res.headers.get("content-disposition")! } : {}),
+      },
     });
   } catch (error) {
     const message = error instanceof LmsUnavailable ? error.message : "The training service is unavailable right now.";

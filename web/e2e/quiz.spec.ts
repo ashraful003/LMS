@@ -116,4 +116,34 @@ test("a written answer holds completion until the trainer marks it", async ({ br
   await page.reload();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   await trainerContext.close();
+
+  // ---- passing the rubric minted the certificate: PDF with a QR code, and a public check ---------
+  await page.goto("/learn/training");
+  const row = page.getByRole("listitem").filter({ hasText: title });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  const pdfLink = row.getByRole("link", { name: "Download PDF" });
+  const pdf = await page.request.get((await pdfLink.getAttribute("href"))!);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  await row.getByRole("link", { name: "Verify link" }).click();
+  await expect(page.getByTestId("verdict")).toHaveText("This certificate is valid");
+  const number = decodeURIComponent(new URL(page.url()).pathname.split("/").pop()!);
+  expect(number).toMatch(/^CERT-[A-Z0-9]+-\d{4}-\d{6}$/);
+
+  // anyone can check it, signed in or not; and a made-up number finds nothing
+  const stranger = await browser.newContext({ viewport: { width: 1000, height: 900 } });
+  const open = await stranger.newPage();
+  await open.goto(`/verify/${number}`);
+  await expect(open.getByTestId("verdict")).toHaveText("This certificate is valid");
+  await expect(open.getByText(title)).toBeVisible();
+  await expect(open.getByText("Hash valid")).toBeVisible();
+  await expect(open.getByText("signature valid")).toBeVisible();
+  const badge = await open.request.get(`/verify/${number}/badge.json`);
+  expect(badge.status()).toBe(200);
+  expect((await badge.json()).type).toContain("OpenBadgeCredential");
+  await open.goto("/verify/CERT-NOPE-2026-000001");
+  await expect(open.getByRole("heading", { name: "No certificate found" })).toBeVisible();
+  await stranger.close();
 });

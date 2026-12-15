@@ -10,7 +10,8 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/sessionToken";
  */
 
 /** Pages anyone may open. */
-const publicPages = ["/login", "/signup", "/forgot-password", "/reset-password", "/403", "/maintenance"];
+/** ("/verify" is the public certificate check that the QR code on a certificate opens.) */
+const publicPages = ["/login", "/signup", "/forgot-password", "/reset-password", "/403", "/maintenance", "/verify"];
 /** APIs anyone may call (sign-in, sign-up, password reset, public courses catalog, media files). */
 const publicApis = ["/api/auth", "/api/courses", "/api/trainer/files"];
 /** While a temporary password is in use, only these are reachable. */

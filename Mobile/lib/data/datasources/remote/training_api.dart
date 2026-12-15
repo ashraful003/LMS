@@ -105,6 +105,35 @@ class TrainingApi {
     await _lms('POST', 'learner/segments/$segmentId/heartbeat', body: beat),
   );
 
+  /// §8.5: registers this phone and returns the key it signs offline watch batches with.
+  Future<String> registerOfflineDevice(String deviceId) async {
+    final data = await _lms(
+      'POST',
+      'learner/offline-telemetry/devices',
+      body: {'deviceId': deviceId},
+    );
+    return data['secret'] as String;
+  }
+
+  /// §8.5: sends one signed batch of offline watching; the server judges every stretch.
+  Future<OfflineSyncReply> syncOffline({
+    required String deviceId,
+    required String batchId,
+    required List<Json> entries,
+    required String signature,
+  }) async => OfflineSyncReply(
+    await _lms(
+      'POST',
+      'learner/offline-telemetry/sync',
+      body: {
+        'deviceId': deviceId,
+        'batchId': batchId,
+        'entries': entries,
+        'signature': signature,
+      },
+    ),
+  );
+
   Future<QuizOverview> quiz(String quizId) async =>
       QuizOverview(await _lms('GET', 'learner/quizzes/$quizId'));
 

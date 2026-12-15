@@ -11,7 +11,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createReadStream, createWriteStream } from 'fs';
-import { copyFile, mkdir, readdir, rm, stat } from 'fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat } from 'fs/promises';
 import { dirname, extname, join, posix, resolve, sep } from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
@@ -180,6 +180,18 @@ export class MediaStorage {
     }
     for await (const chunk of stream) chunks.push(chunk as Buffer);
     return Buffer.concat(chunks);
+  }
+
+  /** A whole (small) object in memory, or null when it does not exist. */
+  async readBuffer(key: string): Promise<Buffer | null> {
+    try {
+      if (!this.useS3) return await readFile(this.localPath(key));
+      const chunks: Buffer[] = [];
+      for await (const chunk of await this.s3Body(key)) chunks.push(chunk as Buffer);
+      return Buffer.concat(chunks);
+    } catch {
+      return null;
+    }
   }
 
   async download(key: string, toFile: string) {

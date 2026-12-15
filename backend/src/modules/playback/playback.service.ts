@@ -42,8 +42,20 @@ const round = (value: number) => Math.round(value * 100) / 100;
 const isDuplicate = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 /** §4.3: a failed checkpoint set to "rewatch on fail" stays closed until the segment is watched again. */
-const mustRewatch = (segment: { quiz: { remediationMode: string } | null }, status: SegmentProgressStatus) =>
+export const mustRewatch = (segment: { quiz: { remediationMode: string } | null }, status: SegmentProgressStatus) =>
   status === 'FAILED_REMEDIATION' && segment.quiz?.remediationMode === 'REWATCH_SEGMENT_ON_FAIL';
+
+/** What watching does to a segment: finishing the media completes it, or opens its quiz. */
+export function statusAfterWatching(
+  current: SegmentProgressStatus,
+  segment: { quiz: { remediationMode: string } | null },
+  watched: boolean,
+): SegmentProgressStatus {
+  const rewatching = mustRewatch(segment, current);
+  if (!rewatching && !(['LOCKED', 'AVAILABLE', 'IN_PROGRESS'] as string[]).includes(current)) return current;
+  if (watched) return segment.quiz ? 'MEDIA_COMPLETE' : 'COMPLETED';
+  return rewatching ? current : 'IN_PROGRESS';
+}
 
 @Injectable()
 export class PlaybackService {
@@ -66,7 +78,7 @@ export class PlaybackService {
     return enrollment;
   }
 
-  private async segmentContext(tx: Tx, userId: string, segmentId: string) {
+  async segmentContext(tx: Tx, userId: string, segmentId: string) {
     const segment = await tx.moduleSegment.findUnique({
       where: { id: segmentId },
       include: { module: true, asset: true, quiz: true, slides: { orderBy: { pageNumber: 'asc' } } },
@@ -80,7 +92,7 @@ export class PlaybackService {
     return { segment, enrollment, all, statuses };
   }
 
-  private rules(segment: Awaited<ReturnType<PlaybackService['segmentContext']>>['segment']): PlayRules {
+  rules(segment: Awaited<ReturnType<PlaybackService['segmentContext']>>['segment']): PlayRules {
     return {
       durationSec: segment.effectiveDurationSec,
       minWatchPct: segment.minWatchPct,
@@ -192,7 +204,7 @@ export class PlaybackService {
     });
   }
 
-  private answer(
+  answer(
     rules: PlayRules,
     segmentId: string,
     all: CourseSegment[],
@@ -329,13 +341,11 @@ export class PlaybackService {
       return { body: reply(saved, 'FORWARD_SKIP_OR_CLOCK_TAMPER') };
     }
 
-    let status = progress.status;
-    const rewatching = mustRewatch(segment, status);
-    if (rewatching || ['LOCKED', 'AVAILABLE', 'IN_PROGRESS'].includes(status)) {
-      const watched = mediaComplete(rules, verdict.watchedRanges, verdict.scrolledPages);
-      if (watched) status = segment.quiz ? 'MEDIA_COMPLETE' : 'COMPLETED';
-      else if (!rewatching) status = 'IN_PROGRESS';
-    }
+    const status = statusAfterWatching(
+      progress.status,
+      segment,
+      mediaComplete(rules, verdict.watchedRanges, verdict.scrolledPages),
+    );
     const saved = await tx.segmentProgress.update({
       where: key,
       data: {

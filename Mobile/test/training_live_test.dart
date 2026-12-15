@@ -2,7 +2,8 @@
 /// --dart-define supplies LIVE_WEB_URL, a learner's LIVE_EMAIL and LIVE_PASSWORD, and two
 /// courses that learner is enrolled in (LIVE_VIDEO_COURSE: one 12 s segment,
 /// LIVE_SLIDE_COURSE: one narrated-pages segment, LIVE_QUIZ_COURSE: one 12 s segment with a
-/// checkpoint quiz of a multiple-choice, a fill-in, an ordering and a written question).
+/// checkpoint quiz of a multiple-choice, a fill-in, an ordering and a written question,
+/// LIVE_OFFLINE_COURSE: one 12 s segment, watched without a connection).
 library;
 
 import 'dart:convert';
@@ -12,6 +13,8 @@ import 'package:http/http.dart' as http;
 import 'package:proshikhon/data/datasources/remote/quiz_models.dart';
 import 'package:proshikhon/data/datasources/remote/training_api.dart';
 import 'package:proshikhon/data/datasources/remote/training_models.dart';
+import 'package:proshikhon/data/datasources/local/offline_watch_store.dart';
+import 'package:proshikhon/presentation/services/offline_watch.dart';
 import 'package:proshikhon/presentation/services/playback_reporter.dart';
 
 import 'training_player_test.dart' show MemoryBeats, MemorySession;
@@ -22,6 +25,7 @@ const password = String.fromEnvironment('LIVE_PASSWORD');
 const videoCourse = String.fromEnvironment('LIVE_VIDEO_COURSE');
 const slideCourse = String.fromEnvironment('LIVE_SLIDE_COURSE');
 const quizCourse = String.fromEnvironment('LIVE_QUIZ_COURSE');
+const offlineCourse = String.fromEnvironment('LIVE_OFFLINE_COURSE');
 
 // a one-pixel PNG, the smallest picture the server will accept as an attachment
 final pixel = base64Decode(
@@ -236,5 +240,78 @@ void main() {
     },
     skip: url.isEmpty ? 'set LIVE_WEB_URL to run against a server' : false,
     timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
+    'a learner watches offline and the server credits only what the clock allows',
+    () async {
+      final api = TrainingApi(store: MemorySession(), baseUrl: url);
+      await api.signIn(email, password);
+      final segment = (await api.course(offlineCourse))
+          .modules
+          .first
+          .segments
+          .first;
+
+      final store = MemoryOfflineWatchStore();
+      final sync = OfflineSync(store: store, api: api);
+      // the phone is given its signing key while it still has a connection
+      final deviceId = 'phone-live-${DateTime.now().millisecondsSinceEpoch}';
+      await store.saveDevice(
+        OfflineDevice(deviceId, await api.registerOfflineDevice(deviceId)),
+      );
+
+      // a doctored recording: all 12 s of video claimed in one second of device time
+      await store.add(
+        OfflineStretch(
+          segmentId: segment.id,
+          session: 'tampered',
+          seq: await store.nextSeq(),
+          startMs: 0,
+          endMs: 12000,
+          rateMilli: 1000,
+          monoStartMs: 0,
+          monoEndMs: 1000,
+        ),
+      );
+      final refused = await sync.flush();
+      expect(refused.error, isNull);
+      expect(refused.accepted, 0);
+      expect(refused.rejected, 1);
+      expect(refused.creditedSec, 0);
+      expect(
+        (await api.course(offlineCourse)).modules.first.segments.first.status,
+        isNot('completed'),
+      );
+
+      // an honest one: really played for 12 s with no connection, written down on the way
+      final recorder = OfflineRecorder(store: store, segmentId: segment.id);
+      for (var t = 0.0; t < 12; t += 0.25) {
+        recorder.track(t);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      recorder.track(12);
+      await recorder.close();
+      expect(await store.pendingCount(), greaterThan(1));
+
+      final report = await sync.flush();
+      expect(report.error, isNull);
+      expect(report.rejected, 0);
+      expect(report.accepted, greaterThan(1));
+      expect(report.creditedSec, closeTo(12, 0.6));
+      expect(await store.pendingCount(), 0);
+      expect(
+        (await api.course(offlineCourse)).modules.first.segments.first.status,
+        'completed',
+      );
+
+      // nothing left to send, so nothing is sent
+      expect((await sync.flush()).batches, 0);
+      await api.signOut();
+    },
+    skip: url.isEmpty || offlineCourse.isEmpty
+        ? 'set LIVE_WEB_URL and LIVE_OFFLINE_COURSE to run against a server'
+        : false,
+    timeout: const Timeout(Duration(minutes: 2)),
   );
 }

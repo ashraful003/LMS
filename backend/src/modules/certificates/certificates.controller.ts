@@ -1,13 +1,8 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Param,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { CertificatesService } from './certificates.service';
+import { Controller, Get, Param, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/roles.decorator';
-import { CurrentUser, AuthenticatedUser } from '../../common/decorators/current-user.decorator';
+import { CertificatesService } from './certificates.service';
 
 @ApiTags('Certificates')
 @Controller('certificates')
@@ -16,11 +11,8 @@ export class CertificatesController {
 
   @Post('courses/:courseId/claim')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Claim certificate after completing 100% of course' })
-  async claim(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('courseId') courseId: string,
-  ) {
+  @ApiOperation({ summary: 'Get the certificate for a completed course (normally issued on completion)' })
+  async claim(@CurrentUser() user: AuthenticatedUser, @Param('courseId') courseId: string) {
     const cert = await this.certificatesService.claimCertificate(user.id, courseId);
     return { _message: 'Certificate issued successfully', ...cert };
   }
@@ -33,11 +25,27 @@ export class CertificatesController {
     return { _message: 'Certificates retrieved', items: certificates };
   }
 
+  /** Kept for older clients; the public route is GET /public/certificates/:certificateNumber. */
   @Public()
   @Get('verify/:code')
-  @ApiOperation({ summary: 'Publicly verify authenticity of a certificate by code' })
+  @ApiOperation({ summary: 'Publicly verify the authenticity of a certificate by number' })
   async verify(@Param('code') code: string) {
-    const result = await this.certificatesService.verifyCertificate(code);
-    return { _message: 'Certificate verified', ...result };
+    return { _message: 'Certificate verified', ...(await this.certificatesService.verifyCertificate(code)) };
+  }
+}
+
+@ApiTags('Certificates')
+@Controller('public/certificates')
+export class PublicCertificatesController {
+  constructor(private readonly certificatesService: CertificatesService) {}
+
+  @Public()
+  @Get(':certificateNumber')
+  @ApiOperation({ summary: 'Name, organization, course, dates and whether the hash is valid' })
+  async verify(@Param('certificateNumber') certificateNumber: string) {
+    return {
+      _message: 'Certificate verified',
+      ...(await this.certificatesService.verifyCertificate(certificateNumber)),
+    };
   }
 }

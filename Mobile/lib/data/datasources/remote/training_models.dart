@@ -188,3 +188,21 @@ class PlayAnswer {
 
   bool get notCounted => reason == 'FORWARD_SKIP_OR_CLOCK_TAMPER';
 }
+
+/// The server's verdict on one offline batch (§8.5).
+class OfflineSyncReply {
+  OfflineSyncReply(Json j)
+    : accepted = (j['accepted'] as num?)?.toInt() ?? 0,
+      rejected = _list(j['rejected']).length,
+      creditedSec = _num(j['creditedSec']),
+      replayed = j['replayed'] == true,
+      reasons = {
+        for (final r in _list(j['rejected'])) r['reason'] as String? ?? '',
+      };
+
+  final int accepted;
+  final int rejected;
+  final double creditedSec;
+  final bool replayed;
+  final Set<String> reasons;
+}

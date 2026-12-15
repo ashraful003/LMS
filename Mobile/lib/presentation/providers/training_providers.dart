@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/datasources/local/offline_watch_store.dart';
 import '../../data/datasources/remote/training_api.dart';
 import '../../data/datasources/remote/training_models.dart';
+import '../services/offline_watch.dart';
 import '../services/playback_reporter.dart';
 import 'repository_providers.dart';
 
@@ -55,11 +59,35 @@ final beatStoreProvider = Provider<BeatStore>(
   (ref) => PrefsBeatStore(ref.watch(sharedPreferencesProvider)),
 );
 
+/// What was watched without a connection (§8.5). The encrypted database needs a phone; elsewhere
+/// the record lives in memory only.
+final offlineWatchStoreProvider = Provider<OfflineWatchStore>((ref) {
+  final phone =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  return phone ? SqlCipherOfflineWatchStore() : MemoryOfflineWatchStore();
+});
+
+final offlineSyncProvider = Provider<OfflineSync>(
+  (ref) => OfflineSync(
+    store: ref.watch(offlineWatchStoreProvider),
+    api: ref.watch(trainingApiProvider),
+  ),
+);
+
 /// null = not signed in to the training server.
 final trainingDashboardProvider =
     FutureProvider.autoDispose<TrainingDashboard?>((ref) async {
       final api = ref.watch(trainingApiProvider);
       if (!await api.isSignedIn) return null;
+      // back online and signed in: hand over anything watched offline; the server judges it
+      unawaited(
+        ref
+            .read(offlineSyncProvider)
+            .flush()
+            .then((_) {}, onError: (Object _) {}),
+      );
       try {
         return await api.dashboard();
       } on TrainingException catch (e) {

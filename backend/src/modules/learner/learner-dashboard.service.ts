@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { TenantDb, Tx } from '../../database/tenant-db';
+import { stateOf } from '../certificates/certificate.rules';
 
 const DONE_SEGMENT = ['COMPLETED', 'COMPLETED_PENDING_FINAL_REVIEW'] as const;
-const EXPIRING_DAYS = 30;
 
 const publishedIn = (tenantId: string): Prisma.CourseWhereInput => ({
   status: 'PUBLISHED',
@@ -100,7 +100,11 @@ export class LearnerDashboardService {
     const rows = await this.db.run(tenantId, (tx) =>
       tx.certificate.findMany({ where: { userId }, orderBy: { issueDate: 'desc' } }),
     );
-    const soon = Date.now() + EXPIRING_DAYS * 86_400_000;
+    const now = new Date();
+    // a lapsed certificate is "renewed" once a newer one for the same course is in force
+    const inForce = new Set(
+      rows.filter((c) => !['RECERT_REQUIRED', 'RENEWED', 'REVOKED'].includes(stateOf(c, now))).map((c) => c.courseId),
+    );
     const items = rows.map((c) => ({
       certificateNumber: c.certificateCode,
       courseId: c.courseId,
@@ -108,14 +112,7 @@ export class LearnerDashboardService {
       issuedAt: c.issueDate,
       expiresAt: c.expiresAt,
       verificationUrl: c.verificationUrl,
-      state:
-        c.status === 'revoked' || !c.isValid
-          ? 'REVOKED'
-          : c.status === 'expired' || (c.expiresAt && c.expiresAt.getTime() <= Date.now())
-            ? 'RECERT_REQUIRED'
-            : c.expiresAt && c.expiresAt.getTime() <= soon
-              ? 'EXPIRING_SOON'
-              : 'ACTIVE',
+      state: stateOf(c, now, inForce.has(c.courseId)),
     }));
     return {
       items,

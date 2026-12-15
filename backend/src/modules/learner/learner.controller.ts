@@ -1,7 +1,9 @@
-import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 import { CurrentUser, AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { tenantFor } from '../../common/tenant/tenant-of';
+import { CertificateIssuer } from '../certificates/certificate-issuer.service';
 import { EnrollmentsService } from '../enrollments/enrollments.service';
 import { LearnerDashboardService } from './learner-dashboard.service';
 
@@ -12,6 +14,7 @@ export class LearnerController {
   constructor(
     private readonly dashboards: LearnerDashboardService,
     private readonly enrollments: EnrollmentsService,
+    private readonly certificates: CertificateIssuer,
   ) {}
 
   @Get('dashboard')
@@ -27,8 +30,23 @@ export class LearnerController {
   }
 
   @Get('certificates')
-  certificates(@CurrentUser() user: AuthenticatedUser) {
+  certificateList(@CurrentUser() user: AuthenticatedUser) {
     return this.dashboards.certificates(user.id, tenantFor(user));
+  }
+
+  @Get('certificates/:certificateNumber/pdf')
+  @ApiOperation({ summary: 'The learner’s own certificate as a branded PDF with a verification QR code' })
+  async certificatePdf(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('certificateNumber') certificateNumber: string,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.certificates.pdf(tenantFor(user), user.id, certificateNumber);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', buffer.length);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.end(buffer);
   }
 
   @Post('courses/:courseId/enroll')

@@ -118,8 +118,61 @@ against the live server (`Mobile/test/training_live_test.dart`, with attachment 
 run on a device or emulator.
 
 Not built yet: a way for a trainer to give a learner more attempts once they are used up (the proposal does not
-describe one), and the 48 h overdue alert is only a badge until the daily job of Sprint 5.
+describe one). The 48 h overdue alert is a badge in the queue and, from Sprint 5, a notice to the trainer.
 
-## Sprints 5 and 6
+## Sprint 5: certificates, recertification and offline sync (§5.4, §7.2, §8.5, §9)
+
+| Requirement | Where |
+|---|---|
+| Certificate issued when the enrolment becomes `COMPLETED`, in the background, once per enrolment (`uq_certificate_enrollment`) | `certificates/certificate-issuer.service.ts` (`enrollment.completed` event, queue `certificate-issue`, job `cert-{enrollmentId}`) |
+| Number `CERT-APEX-2026-004812`: organisation code, year, serial per organisation and year (advisory lock, so two certificates never share one) | `certificate.rules.ts` `certificateNumber`, `nextSerial`; the issuer |
+| `verification_hash = SHA-256(number \|\| tenant \|\| user \|\| course \|\| issued_at \|\| final score \|\| secret)`, compared in constant time | `certificate.rules.ts` `verificationHash`, `hashMatches` |
+| Open Badges 3.0 JSON-LD (`credentialSubject`, `achievement`, `issuanceDate`, `expirationDate`, `proof`) with a real `eddsa-jcs-2022` signature and a `did:key` issuer | `certificate.rules.ts` `openBadge`, `badgeIsIntact`; downloadable at `/verify/{number}/badge.json` |
+| Branded PDF: logo, brand colours, learner name, department and job role, course, completion date, score, number, QR to the verify page | `certificate-pdf.ts`, `certificate-logo.ts`; stored under `t/{tenant}/certificates/` |
+| Learner downloads the PDF; nobody else can | `GET learner/certificates/:number/pdf` (own certificates only, `Cache-Control: no-store`) |
+| Public check without signing in: name, organisation, course, dates, "Hash valid" | `GET public/certificates/:number`; web `/verify/[certificateNumber]` |
+| Daily job: reminders at 30, 14 and 7 days (each once); at expiry the certificate becomes `expired`, a new training round opens (cycle + 1, due in 30 days) and the learner sees `RECERT_REQUIRED` | `recertification.service.ts`, `scheduler/daily-jobs.service.ts`; web `MyTraining.tsx` |
+| 48 h grading alert: one notice per trainer for answers waiting longer, never repeated for the same answer | `quizzes/grading-alerts.service.ts` (`sla_alerted_at`) |
+| `POST learner/offline-telemetry/sync`: signed batches, monotonic timestamps, credit capped at 1x real time | `playback/offline-sync.service.ts`, `offline.rules.ts`, `offline.controller.ts` |
+| Phone: stretches stored in an encrypted SQLite file (SQLCipher, key in Keychain/Keystore), stamped with the monotonic clock, signed with the key the server gave the phone, sent when signed in | `Mobile/lib/data/datasources/local/offline_watch_store.dart`, `presentation/services/offline_watch.dart` |
+| Certificate numbers, hash, expiry and reminder rules, PDF, logos, offline rules | `certificate.rules.spec.ts` (19), `certificate-pdf.spec.ts` (8), `offline.rules.spec.ts` (18) |
+| Phone recorder, signing against the text the server signs, retry and re-registration | `Mobile/test/offline_watch_test.dart` (20), and live against the API in `training_live_test.dart` |
+| Whole flow against the API (58 checks: forged and edited batches, replay, too fast, 48 h alert, certificate, public check, tampering, reminders, expiry) | scratch script `e2e-sprint5.mjs` |
+| "Written quiz certificate hold" ends with the certificate: PDF with a QR code, public page says valid, a made-up number finds nothing | `web/e2e/quiz.spec.ts` |
+
+Where this differs from the proposal, on purpose:
+
+- `POST learner/offline-telemetry/devices` is new. A batch is signed per phone, so the phone first has to be
+  given a key; registering again gives a new one. The server keeps the key and checks every batch with it.
+- `POST admin/daily-run` is new (organisation admins only; its `now` option is refused in production). It runs
+  the daily job at once and lets the tests move the clock; without it the T-30/14/7 steps could not be tested.
+- The daily job is a timer in the API (once a day after `DAILY_JOB_HOUR_UTC`), and every step claims its work in
+  the database, so two API processes never send a reminder twice. It is not a BullMQ repeatable job.
+- Certificates go through a BullMQ queue when Redis answers; Redis is not installed on this computer, so they
+  run in-process instead (same code, same one-job-per-enrolment rule). Nothing here has been run against Redis.
+- The QR code points to `WEB_APP_URL/verify/{number}` (the `/verify` part can be replaced with `VERIFY_BASE_URL`), not `verify.proshikhon.com`.
+- `CERTIFICATE_SECRET` falls back to `JWT_REFRESH_SECRET`. Rotating either one makes older certificates fail the
+  hash check, so set `CERTIFICATE_SECRET` once and keep it.
+- The Open Badge is signed by a key derived from that secret, so the `did:key` is stable but the key is not held
+  anywhere outside the server's configuration.
+- A logo must be a PNG or JPEG on a public address (private and local addresses are refused, 2 MB, 3 s); a
+  damaged PNG is left out rather than allowed to break the PDF. Non-Latin names need a font on the server (found
+  on Windows; install Noto on Linux or set `CERTIFICATE_FONT`).
+- The score and dates on a certificate are fixed when it is issued. A renewal is a new certificate, issued
+  after the learner passes the new round.
+
+Not built or not verified:
+
+- Downloading media to the phone and playing it offline. The recorder, the encrypted store, signing and the
+  sync are built and tested against the server, and the sync runs when the learner opens training, but no
+  player screen records into them yet, so nothing is written there today. This needs a real device to build
+  and check.
+- The phone code was not built into an APK or run on a device or emulator (the encrypted store is tested only
+  through its in-memory twin). SQLCipher adds native libraries to the APK; its size and the 144p / 2 GB RAM
+  case are not measured.
+- No Redis and no real queue worker were run. Memurai could not be installed here (the Windows permission
+  prompt was cancelled).
+
+## Sprint 6
 
 Not built yet.

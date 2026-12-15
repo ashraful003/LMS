@@ -112,7 +112,7 @@ function Training() {
 
   const resume = data.continueLearning;
   const assigned = data.roleAssignedModules.filter((c) => inTab(c, tab));
-  const alerts = data.certificates.filter((c) => c.state !== "ACTIVE");
+  const alerts = data.certificates.filter((c) => c.state !== "ACTIVE" && c.state !== "RENEWED");
 
   return (
     <div className="mt-5 space-y-6">
@@ -212,7 +212,12 @@ function Training() {
               <span className="flex items-center gap-2">
                 <Award className="h-5 w-5 text-[#f59e0b]" />
                 <span className={cn("font-semibold", NAVY)}>{c.title}</span>
-                <span className="text-sm text-[#5b6786]">issued {formatDate(c.issuedAt)}</span>
+                <span className="text-sm text-[#5b6786]">
+                  issued {formatDate(c.issuedAt)}
+                  {c.expiresAt && ` · ${c.state === "RENEWED" ? "expired" : "valid until"} ${formatDate(c.expiresAt)}`}
+                </span>
+                {c.state === "RENEWED" && <Pill tone="gray">Renewed</Pill>}
+                {c.state === "RECERT_REQUIRED" && <Pill tone="red">Recertification required</Pill>}
               </span>
               <span className="flex items-center gap-3 text-sm font-medium">
                 <a className="text-[#1a5cff] hover:underline" href={`/api/lms/learner/certificates/${encodeURIComponent(c.certificateNumber)}/pdf`}>
