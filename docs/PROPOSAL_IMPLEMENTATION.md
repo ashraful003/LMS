@@ -173,6 +173,128 @@ Not built or not verified:
 - No Redis and no real queue worker were run. Memurai could not be installed here (the Windows permission
   prompt was cancelled).
 
-## Sprint 6
+## Sprint 6: hardening and load QA (§8 table, §9.2)
 
-Not built yet.
+| Requirement | Where |
+|---|---|
+| CI harness: a Tenant A token cannot read, change or mint signed links for Tenant B's `module_segments`, `document_slides`, `quiz_responses` or certificates (§9.2 item 2) | `backend/test/tenant-isolation.e2e-spec.ts`, run with `npm run test:isolation` (107 tests, about 30 s) |
+| 500 learners sending a heartbeat at the same instant | `backend/scripts/load-heartbeats.mjs`, run with `npm run test:load` |
+| Low-bandwidth 144p | Measured on the real video worker output (below); the phone side is **not** verified |
+| 2 GB RAM Android device | **Not verified**: no device or emulator here. Checklist in `docs/LOW_END_ANDROID_CHECKLIST.md` |
+
+### Cross-tenant suite (`tenant-isolation.e2e-spec.ts`)
+
+It starts the real application inside the test (no mocks), builds two organisations through the public API
+(trainer, org admin and learner each; an uploaded video and PDF; a course with a checkpoint quiz; a job role
+and rule; a watched segment; a quiz attempt; an offline device and signed batch; a graded answer and its
+certificate) and then attacks from each side.
+
+- **Database layer.** The 17 tables that carry `tenant_id` are checked from the catalogue: row-level security
+  on and forced, a policy that tests `app.current_tenant_id` in both `USING` and `WITH CHECK`, and the API's
+  database role is not a superuser, does not bypass RLS and owns nothing (it cannot disable RLS, drop a policy,
+  `SET ROLE`, change `session_replication_role` or `row_security`). Then, per table: each tenant sees only its own
+  rows; no tenant set, an empty, unknown or garbage one shows nothing; another tenant's rows cannot be updated,
+  deleted, moved to another tenant or copied in by insert. The public certificate check can read exactly one
+  row, by exact number, and write nothing. A test also fails if a table that should hold rows for both tenants
+  is empty, so the checks cannot pass by finding nothing.
+- **API layer.** About 40 calls in each direction (trainer authoring, media, slides, quizzes, grading queue,
+  learner playback, session, quiz, attachment upload, certificate PDF, claim, admin job roles and rules) must
+  answer 403 or 404 and must not mention the other tenant's labels or ids. Two answers are allowed to be
+  neither (a heartbeat gets 409, assigning a course to a job role gets 400) only when they are identical to the
+  answer for a made-up id, so they reveal nothing. List endpoints show nothing of the other organisation, an
+  offline batch that names another tenant's segment credits 0 s, another tenant's device key is refused, and
+  without a token every route answers 401. Afterwards the rows of both tenants are compared with before.
+- **Signed media links.** Own link: 200. Tenant A's link on tenant B's file (and the reverse), `..` and encoded
+  traversal, an altered signature, a widened grant, another tenant's grant with this signature, an expired
+  grant, no signature, garbage: all refused. A narrow grant cannot read a sibling file (the certificate PDF), an
+  upload grant cannot read and a read grant cannot upload.
+
+**The suite found two real defects, both fixed:**
+
+1. `GET /courses` (no sign-in) listed every organisation's company-training courses, with the organisation and
+   instructor names, because courses made in the studio defaulted to `isPublic: true`. Studio courses are now
+   created with `isPublic: false` (`course-authoring.service.ts`). The 21 seeded catalogue courses are the
+   public marketplace and were left as they are. Any studio course already made before this fix is still
+   public; there were none on this database.
+2. `POST trainer/media/:id/tts-missing` answered 200 `{generated: 0}` for another tenant's (or a made-up)
+   document. It now answers 404 (`voiceover.service.ts`).
+
+**Mutation check.** To prove the suite can fail, row-level security was switched off on `quiz_responses` (as the
+table owner, on this project's own database only). 8 tests failed: the catalogue audit, five per-table tests
+and both API attack tests. It was switched back on straight away and confirmed on and forced.
+
+What the suite does not prove:
+
+- The older tables (courses, modules, lessons, notifications and others) have no `tenant_id` and no RLS. They
+  are scoped in application code; the attack matrix covers them from the API, but the database would not stop
+  a code mistake there. The proposal's four named tables are all under RLS.
+- The public Open Badge contains the issuer's tenant UUID and the course UUID. This is by design (it is the
+  credential's issuer and achievement id); the suite checks that nothing else about a person or tenant is shown.
+- It runs on this computer's PostgreSQL 18 with the three roles from Sprint 1, not on a managed service.
+
+### Load test (`load-heartbeats.mjs`)
+
+500 learners in one organisation, each with a persistent connection, watch two 12 s segments in real time. The
+**burst** segment has all 500 send each round at the same instant (two rounds), followed by a replay storm (each
+learner's last heartbeat sent twice at once, 1000 requests). The **steady** segment has the same 500 learners
+on their own clocks, started at a random moment. After that it reads the database and checks the proposal's
+rules, not just that the server answered: every heartbeat 200 and none flagged, every segment completed, each
+learner credited exactly 12 s, no integrity violation, one merged range, one play session per learner, and the
+500 certificates issued once each.
+
+Result of the last run, production build (`NODE_ENV=production`), API, web and PostgreSQL on one laptop
+(Intel Core i7-10510U, 4 cores, 15.8 GB):
+
+| Phase | Requests | p50 | p95 | p99 | Status |
+|---|---|---|---|---|---|
+| Burst, round 1 (500 at once) | 500 | 2760 ms | 4488 ms | 4627 ms | 500 x 200 |
+| Burst, round 2 (500 at once) | 500 | 2639 ms | 4383 ms | 4530 ms | 500 x 200 |
+| Replay storm | 1000 | 3226 ms | 4709 ms | 4845 ms | 956 x 200, 44 never connected |
+| Steady, jittered | 1000 | 136 ms | 226 ms | 250 ms | 1000 x 200 |
+
+All data checks passed, and all 500 certificates (PDF and QR code) were issued 30 s after the last heartbeat.
+
+- **The proposal gives no latency target.** The limits in the script (burst p99 under 6000 ms, steady p99 under
+  1500 ms) are my own assumptions. Change them with `LOAD_BURST_P99_MS` and `LOAD_STEADY_P99_MS`.
+- **500 heartbeats in the same millisecond is harsher than the real load.** The proposal has every client send
+  every 10 s of playback, so 500 learners arrive spread over the 10 s, which is what the steady phase does
+  (p99 250 ms). The burst phase is the worst case on purpose.
+- **44 of the 1000 storm requests could not open a TCP connection at all, even after 4 retries** (799 connects
+  were refused at least once during the run and most succeeded on retry): Windows' accept queue overflowed on
+  500 to 1000 new connections at one instant, before the request reached the application. The script counts the
+  ones that never connected apart, and the replay-storm check covers every request the server did receive. A real deployment puts nginx or a load
+  balancer in front, which is what the keep-alive settings below are for. Not tested on Linux.
+- **The first run failed, and showed real problems.** Against the development server (it logs every SQL
+  query to the console, which distorts a load test) heartbeats took 6 to 14 s and some failed with "Timed out
+  fetching a new connection from the connection pool (limit 9)". A production build without that logging passed
+  (the numbers above). Development mode is therefore not a valid place to run it; the script says so in its header.
+- **Settings added while tuning:** the API's HTTP keep-alive timeout is 65 s (Node's default is 5 s, shorter than the
+  gap between heartbeats, so every heartbeat would open a new connection; `src/main.ts`) and the nginx upstream
+  keeps 64 connections open and sends `Connection: ""` (`nginx/nginx.conf`). The script was reworked in the same
+  session (persistent connections, connect retry, jittered phase), so the improvement from the first production
+  run (about a quarter of requests refused) cannot be credited to one change; nginx was not run here.
+- **Not tested:** more than 500 learners, several API processes, a separate database host, Redis for the
+  playback lock (the lock is kept in the database here), a managed PostgreSQL's pool limits. The Prisma pool is
+  at its default (cpus x 2 + 1 = 9 on this machine); set `connection_limit` on `DATABASE_URL` for a bigger one.
+
+### 144p and the low-end phone (measured and not measured)
+
+Measured, by running the real video worker (`processVideo`) on the 24 s test clip (640x360 source):
+
+| Item | Proposal | Measured |
+|---|---|---|
+| Ladder up to the source height | 144p plus higher | master playlist lists 360p and 144p (a 360p source gets no 480p or above) |
+| 144p rendition | low-bandwidth rung | 256x144, H.264 High, AAC; 671,912 bytes for 24 s = 224 kbps overall (about 28 KB/s, 1.7 MB a minute) against a declared `BANDWIDTH` of 217.8 kbps |
+| 360p rendition | | 691 kbps measured |
+| Audio-only file | 64 kbps AAC | `audio.m4a`: 198,180 bytes for 24 s = 66 kbps |
+
+Not measured (needs a device): that a 2 GB RAM Android phone plays 144p without being killed, the app's memory
+use while it also writes the encrypted offline store, the APK size with SQLCipher, battery, and the real
+network behaviour at 144p. `Mobile` has no Android licence accepted on this computer (`flutter doctor`: licence
+status unknown), no emulator and no device, so these were not run. The steps to do so are in
+`docs/LOW_END_ANDROID_CHECKLIST.md`.
+
+Two things noticed while measuring, not changed: the master playlist lists 360p before 144p, so a player that
+starts on the first entry begins at the higher rung (hls.js and ExoPlayer start by estimate; this should be
+checked on the device); and the 64 kbps audio-only file is stored but is not a rendition in the HLS master,
+so no player switches to it by itself.

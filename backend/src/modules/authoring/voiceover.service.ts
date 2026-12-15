@@ -168,12 +168,16 @@ export class VoiceoverService {
 
   /** "Generate All Missing Slides". */
   async synthesizeMissing(tenantId: string, assetId: string, dto: TtsDto) {
-    const slides = await this.db.run(tenantId, (tx) =>
-      tx.documentSlide.findMany({
-        where: { mediaAssetId: assetId, tenantId, audioS3Key: null },
-        orderBy: { pageNumber: 'asc' },
-      }),
+    const [asset, slides] = await this.db.run(tenantId, (tx) =>
+      Promise.all([
+        tx.mediaAsset.findFirst({ where: { id: assetId, tenantId }, select: { id: true } }),
+        tx.documentSlide.findMany({
+          where: { mediaAssetId: assetId, tenantId, audioS3Key: null },
+          orderBy: { pageNumber: 'asc' },
+        }),
+      ]),
     );
+    if (!asset) throw new NotFoundException('Document not found');
     this.tts.pick(dto.language, dto.voiceId);
     let generated = 0;
     const skipped: number[] = [];

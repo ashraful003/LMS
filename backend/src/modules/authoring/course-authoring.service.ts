@@ -96,6 +96,8 @@ export class CourseAuthoringService {
     return this.prisma.course.create({
       data: {
         organizationId: tenantId,
+        // company training belongs to the organisation: it must never appear in the public catalogue
+        isPublic: false,
         instructorId: user.role === 'trainer' ? user.id : null,
         title: dto.title,
         summary: dto.summary ?? '',
