@@ -1,17 +1,29 @@
 import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext } from "@playwright/test";
-
-interface Database {
-  prepare(sql: string): { run(...args: unknown[]): unknown; all(...args: unknown[]): unknown[] };
-  close(): void;
-}
-// the installed Node typings predate node:sqlite, so it is loaded the way the app loads it
-const { DatabaseSync } = (process as unknown as { getBuiltinModule: (id: string) => { DatabaseSync: new (path: string) => Database } }).getBuiltinModule("node:sqlite");
+import { Client } from "pg";
 
 /** Development only: throwaway accounts, made through sign-up and then given a staff role. */
-const DB = join(__dirname, "..", "data", "proshikhon.db");
 export const TEST_EMAIL_LIKE = "antiskip-test-%@example.com";
+
+/** The website's own PostgreSQL schema (WEB_DATABASE_URL, from the environment or web/.env.local). */
+async function withWebDb<T>(work: (db: Client, schema: string) => Promise<T>): Promise<T> {
+  let url = process.env.WEB_DATABASE_URL;
+  if (!url) {
+    const file = join(__dirname, "..", ".env.local");
+    url = existsSync(file) ? readFileSync(file, "utf8").match(/^WEB_DATABASE_URL=(.+)$/m)?.[1]?.trim() : undefined;
+  }
+  if (!url) throw new Error("WEB_DATABASE_URL is not set: run `npm run db:local -- web` in backend/");
+  const schema = process.env.WEB_DB_SCHEMA || "web";
+  const db = new Client({ connectionString: url, options: `-c search_path=${schema}` });
+  await db.connect();
+  try {
+    return await work(db, schema);
+  } finally {
+    await db.end();
+  }
+}
 
 export async function signIn(context: BrowserContext, label: string, role: "learner" | "trainer" | "org_admin", tenant = "Acme Corp") {
   const email = `antiskip-test-${label}-${Date.now().toString(36)}@example.com`;
@@ -20,21 +32,20 @@ export async function signIn(context: BrowserContext, label: string, role: "lear
   const headers = { origin: new URL(process.env.E2E_BASE_URL || "http://localhost:3000").origin };
   const created = await context.request.post("/api/auth", { headers, data: { action: "register", fullName: `Test ${label}`, email, password, phone: "" } });
   if (!created.ok()) throw new Error(`sign-up failed: ${await created.text()}`);
-  const db = new DatabaseSync(DB);
-  db.prepare("UPDATE users SET role = ?, tenant = ? WHERE email = ?").run(role, tenant, email);
-  db.close();
+  await withWebDb((db) => db.query("UPDATE users SET role = $1, tenant = $2 WHERE email = $3", [role, tenant, email]));
   const signedIn = await context.request.post("/api/auth", { headers, data: { action: "login", email, password } });
   if (!signedIn.ok()) throw new Error(`sign-in failed: ${await signedIn.text()}`);
   return email;
 }
 
-export function removeWebTestRows() {
-  const db = new DatabaseSync(DB);
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
-  for (const { name } of tables) {
-    const columns = db.prepare(`PRAGMA table_info(${name})`).all() as { name: string }[];
-    const column = columns.map((c) => c.name).find((c) => c === "email" || c === "user_email");
-    if (column) db.prepare(`DELETE FROM ${name} WHERE ${column} LIKE ?`).run(TEST_EMAIL_LIKE);
-  }
-  db.close();
+export async function removeWebTestRows() {
+  await withWebDb(async (db, schema) => {
+    const columns = await db.query<{ table_name: string; column_name: string }>(
+      "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = $1 AND column_name IN ('email', 'user_email')",
+      [schema],
+    );
+    for (const { table_name, column_name } of columns.rows) {
+      await db.query(`DELETE FROM "${table_name}" WHERE "${column_name}" LIKE $1`, [TEST_EMAIL_LIKE]);
+    }
+  });
 }

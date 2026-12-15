@@ -1,5 +1,16 @@
-const { DatabaseSync } = require('node:sqlite');
+// Copies the API's course catalogue into the website's "courses" table (PostgreSQL, schema "web").
+const fs = require('node:fs');
 const path = require('node:path');
+const { Client } = require('pg');
+const { placeholders } = require('../pg-worker/translate.cjs');
+
+function webDatabaseUrl() {
+  if (process.env.WEB_DATABASE_URL) return process.env.WEB_DATABASE_URL;
+  const file = path.join(__dirname, '..', '.env.local');
+  const url = fs.existsSync(file) && fs.readFileSync(file, 'utf8').match(/^WEB_DATABASE_URL=(.+)$/m)?.[1]?.trim();
+  if (!url) throw new Error('WEB_DATABASE_URL is not set (run `npm run db:local -- web` in backend/)');
+  return url;
+}
 
 async function syncCourses() {
   const url = process.env.BACKEND_API_URL || 'http://localhost:4000/api/v1';
@@ -9,15 +20,14 @@ async function syncCourses() {
   const courses = Array.isArray(json.data) ? json.data : json.data.courses;
   console.log(`Received ${courses.length} courses from backend API.`);
 
-  const dbPath = path.join(__dirname, '..', 'data', 'proshikhon.db');
-  const db = new DatabaseSync(dbPath);
+  const db = new Client({ connectionString: webDatabaseUrl(), options: `-c search_path=${process.env.WEB_DB_SCHEMA || 'web'}` });
+  await db.connect();
 
   // Clear any old non-backend courses
   const realIds = courses.map((c) => c.slug || c.id);
-  const placeholders = realIds.map(() => '?').join(',');
-  db.prepare(`DELETE FROM courses WHERE id NOT IN (${placeholders})`).run(...realIds);
+  await db.query(placeholders(`DELETE FROM courses WHERE id NOT IN (${realIds.map(() => '?').join(',')})`), realIds);
 
-  const insertStmt = db.prepare(`
+  const insertSql = placeholders(`
     INSERT INTO courses (
       id, title, subtitle, summary, category, level, duration_label, hours,
       enrolled_learners, rating, reviews_count, instructor_name, tenant,
@@ -86,7 +96,7 @@ async function syncCourses() {
       learned: []
     }));
 
-    insertStmt.run(
+    await db.query(insertSql, [
       slug,
       c.title,
       c.subtitle || '',
@@ -107,12 +117,13 @@ async function syncCourses() {
       JSON.stringify(modulesMapped),
       JSON.stringify([]),
       c.isRecommended ? 1 : 0,
-      'Published'
-    );
+      'Published',
+    ]);
     console.log(`✅ Synced course: ${slug} -> "${c.title}"`);
   }
 
-  console.log('🎉 Successfully synced all 10 real enterprise courses from backend!');
+  console.log(`🎉 Synced ${courses.length} courses from the backend.`);
+  await db.end();
 }
 
 syncCourses().catch((err) => {

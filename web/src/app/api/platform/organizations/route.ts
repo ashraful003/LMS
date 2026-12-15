@@ -18,7 +18,7 @@ export async function GET() {
   try {
     let organizations: DirectoryOrganization[] = [];
     try {
-      const resp = await fetch("http://localhost:4000/api/v1/organizations/directory", {
+      const resp = await fetch(`${(process.env.BACKEND_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "")}/organizations/directory`, {
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
       });
@@ -54,6 +54,15 @@ export async function GET() {
 
     if (organizations.length === 0) {
       organizations = listOrganizations();
+    } else {
+      // organizations added on the "Add organization" screen are stored here (PostgreSQL, schema "web") before the
+      // API knows them; without this they would vanish from the list as soon as the API answers. The built-in
+      // sample rows (ids "1", "2", ...) are not added.
+      const known = new Set(organizations.map((o) => o.name.trim().toLowerCase()));
+      for (const local of listOrganizations()) {
+        if (/^\d+$/.test(local.id) || known.has(local.name.trim().toLowerCase())) continue;
+        organizations.push(local);
+      }
     }
 
     const activities = listActivities();

@@ -3,18 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { demoUsers, type Role } from "@/lib/session";
 import { roleProfiles } from "@/lib/data/sharedProfile";
+import { PgDatabase, type SqlDatabase } from "./pgDatabase";
 
-interface StatementSync {
-  get(...params: unknown[]): unknown;
-  all(...params: unknown[]): unknown[];
-  run(...params: unknown[]): { changes: number | bigint; lastInsertRowid: number | bigint };
-}
-
-interface DatabaseSync {
-  exec(sql: string): void;
-  prepare(sql: string): StatementSync;
-}
-
+/**
+ * Where the website keeps its data: PostgreSQL (the "web" schema of the project database), set by
+ * WEB_DATABASE_URL. The old SQLite file (data/proshikhon.db) is only used when WEB_DB=sqlite is set on purpose;
+ * a missing URL is an error, not a quiet fall back to a file nobody is looking at.
+ */
+type DatabaseSync = SqlDatabase;
 type SqliteModule = { DatabaseSync: new (file: string) => DatabaseSync };
 
 const DB_DIR = path.join(process.cwd(), "data");
@@ -24,7 +20,32 @@ const SCHEMA_VERSION = 21;
 
 const globalForDb = globalThis as unknown as { proshikhonDb?: DatabaseSync; proshikhonSchema?: number };
 
+function openPostgres(): DatabaseSync {
+  const url = process.env.WEB_DATABASE_URL;
+  if (!url) {
+    throw new Error(
+      "WEB_DATABASE_URL is not set, so the website has nowhere to store its data. " +
+        "Run `npm run db:local -- web` in backend/ (it writes the URL to web/.env.local), then restart the website.",
+    );
+  }
+  const db = new PgDatabase(url, process.env.WEB_DB_SCHEMA || "web");
+  try {
+    // two website processes starting together must not both create the tables
+    db.prepare("SELECT pg_advisory_lock(7283001)").get();
+    try {
+      migrate(db);
+    } finally {
+      db.prepare("SELECT pg_advisory_unlock(7283001)").get();
+    }
+  } catch (error) {
+    db.close(); // PostgreSQL is down or refused us: do not leave a worker behind for every failed request
+    throw error;
+  }
+  return db;
+}
+
 function open(): DatabaseSync {
+  if (process.env.WEB_DB !== "sqlite") return openPostgres();
   const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
   if (!getBuiltin) throw new Error("The local database needs Node.js 22.3+ (node:sqlite).");
   const { DatabaseSync } = getBuiltin("node:sqlite") as SqliteModule;
@@ -720,6 +741,8 @@ function seed(db: DatabaseSync) {
 }
 
 export function getDb(): DatabaseSync {
+  const current = globalForDb.proshikhonDb as { isAlive?: boolean } | undefined;
+  if (current && current.isAlive === false) globalForDb.proshikhonDb = undefined; // PostgreSQL went away: reconnect
   if (!globalForDb.proshikhonDb) {
     globalForDb.proshikhonDb = open();
   } else if (globalForDb.proshikhonSchema !== SCHEMA_VERSION) {

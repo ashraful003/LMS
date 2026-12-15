@@ -1,11 +1,14 @@
 // A project-only PostgreSQL for development, separate from any PostgreSQL already installed.
 //   node scripts/db-local.mjs init    create the cluster, roles and database, and write backend/.env
 //   node scripts/db-local.mjs start | stop | status
+//   node scripts/db-local.mjs web     create the web app's role and schema, and write web/.env.local
 //
 // Three login roles, so that Row-Level Security really applies to the application:
 //   proshikhon_owner     owns the schema and runs migrations (subject to RLS: it is FORCED)
 //   proshikhon_app       what the API connects as; cannot bypass RLS
 //   proshikhon_platform  bypasses RLS, only for platform-wide reports, seeding and data import
+// A fourth one, proshikhon_web, belongs to the website: it owns the "web" schema (accounts, sign-in sessions,
+// settings, notifications, studio and admin records) and can see nothing in the API's "public" schema.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -45,14 +48,48 @@ function start() {
   console.log(`PostgreSQL started on port ${port}`);
 }
 
-function setEnv(values) {
-  let text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+function setEnv(values, file = envFile) {
+  let text = existsSync(file) ? readFileSync(file, 'utf8') : '';
   for (const [key, value] of Object.entries(values)) {
     const line = `${key}=${value}`;
     const pattern = new RegExp(`^${key}=.*$`, 'm');
     text = pattern.test(text) ? text.replace(pattern, line) : `${text.replace(/\n?$/, '\n')}${line}\n`;
   }
-  writeFileSync(envFile, text);
+  writeFileSync(file, text);
+}
+
+/** The website's own role and schema inside the project database. Safe to run again: the password is kept. */
+function provisionWeb() {
+  const superPassword = readFileSync(envFile, 'utf8').match(/^PG_SUPERUSER_PASSWORD=(.+)$/m)?.[1]?.trim();
+  if (!superPassword) throw new Error('PG_SUPERUSER_PASSWORD is not in backend/.env (was the cluster made by "init"?)');
+  start();
+  const webEnvFile = resolve(root, '..', 'web', '.env.local');
+  const kept = existsSync(webEnvFile)
+    ? readFileSync(webEnvFile, 'utf8').match(/^WEB_DATABASE_URL=postgresql:\/\/proshikhon_web:([^@]+)@/m)?.[1]
+    : undefined;
+  const password = kept || randomBytes(18).toString('hex');
+  const sql = `
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'proshikhon_web') THEN
+        CREATE ROLE proshikhon_web LOGIN PASSWORD '${password}' NOSUPERUSER NOBYPASSRLS;
+      ELSE
+        ALTER ROLE proshikhon_web LOGIN PASSWORD '${password}';
+      END IF;
+    END $$;
+    GRANT CONNECT, CREATE ON DATABASE ${database} TO proshikhon_web;
+    CREATE SCHEMA IF NOT EXISTS web AUTHORIZATION proshikhon_web;
+    ALTER ROLE proshikhon_web SET search_path = web;
+    REVOKE ALL ON SCHEMA public FROM proshikhon_web;
+  `;
+  run('psql', ['-h', '127.0.0.1', '-p', port, '-U', 'postgres', '-d', database, '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
+    input: sql,
+    env: { ...process.env, PGPASSWORD: superPassword },
+  });
+  setEnv(
+    { WEB_DATABASE_URL: `postgresql://proshikhon_web:${password}@127.0.0.1:${port}/${database}` },
+    webEnvFile,
+  );
+  console.log('Role proshikhon_web and schema "web" are ready; WEB_DATABASE_URL is in web/.env.local');
 }
 
 function init() {
@@ -103,5 +140,6 @@ function init() {
 const command = process.argv[2] || 'status';
 if (command === 'init') init();
 else if (command === 'start') start();
+else if (command === 'web') provisionWeb();
 else if (command === 'stop') run('pg_ctl', ['stop', '-D', dataDir, '-m', 'fast'], { stdio: 'ignore' });
 else console.log(running() ? `running on port ${port}` : 'not running');

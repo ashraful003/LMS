@@ -9,6 +9,8 @@ Source: `Proshikhon_Developer_Technical_Proposal.docx`. This file maps its secti
 | PostgreSQL for the API (port 5433) | `backend`: `npm run db:local -- start` |
 | Apply migrations | `backend`: `npm run db:migrate` |
 | Import the web app's data (once) | `backend`: `node scripts/import-web-data.mjs` |
+| Website database: role and schema `web` (once) | `backend`: `npm run db:local -- web` (writes `WEB_DATABASE_URL` into `web/.env.local`) |
+| Copy an old `web/data/proshikhon.db` into PostgreSQL (once) | `web`: `npm run db:import-sqlite` |
 | API (port 4000) | `backend`: `npm run start:dev` |
 | Web (port 3000) | `web`: `npm run dev` |
 
@@ -298,3 +300,33 @@ Two things noticed while measuring, not changed: the master playlist lists 360p 
 starts on the first entry begins at the higher rung (hls.js and ExoPlayer start by estimate; this should be
 checked on the device); and the 64 kbps audio-only file is stored but is not a rendition in the HLS master,
 so no player switches to it by itself.
+
+## Where the website keeps its data (PostgreSQL, schema `web`)
+
+Until now the website had a second, hidden database: a SQLite file (`web/data/proshikhon.db`) that held accounts,
+sign-in credentials and sessions, settings, notifications, the platform-admin and organization-admin records, the
+trainer studio documents (courses, modules, lessons, activity), support tickets and messages. Only the training
+records (enrolments, progress, quizzes, certificates) were in PostgreSQL, so most of what a person did on the site
+never reached PostgreSQL. All of it now does.
+
+| Part | What it is |
+|---|---|
+| Database | the project cluster on port 5433, database `proshikhon`, schema `web` |
+| Role | `proshikhon_web` owns schema `web` and has no access to `public` (the API's tables); `npm run db:local -- web` creates both and is safe to run again |
+| Setting | `WEB_DATABASE_URL` in `web/.env.local`. Without it the site stops with a clear message; it never falls back to a file on its own. `WEB_DB=sqlite` is the explicit opt-out; `WEB_DB_SCHEMA` picks another schema (used for tests) |
+| Driver | `web/pg-worker/`: the site's data layer is synchronous (it was written for `node:sqlite`), so `pg` runs on a worker thread and the calling thread waits for the answer (`Atomics.wait`) on one connection, which keeps `BEGIN` / `COMMIT` working. A query takes about 0.2 ms on this computer. |
+| SQL | `translate.cjs` turns the SQLite dialect into PostgreSQL (placeholders, `INSERT OR REPLACE / IGNORE`, `LIKE`, `json_extract`, `PRAGMA table_info`, 64-bit integers, identity ids returned as `lastInsertRowid`). A statement that fails inside a transaction does not poison it, as in SQLite. A dropped connection (restart of PostgreSQL) is replaced on the next request |
+| Tables | created by the site itself on first start from the `CREATE TABLE` statements in the code, under an advisory lock so two processes cannot race |
+| Old data | `npm run db:import-sqlite` copies the SQLite file into schema `web` in one transaction and checks every row count. The file is only read and stays as a backup |
+
+Checks, all passing: `npm run db:check` prepares every literal SQL statement in `web/src` (245) on PostgreSQL;
+`npm test` has 11 translator tests; the browser suite (6 tests) and a smoke run of all 81 pages as four roles
+and 40 API calls (sign-in, enrol, notes, posts, reviews, support tickets, settings, trainer studio actions,
+creating, editing and deleting an organization with its admin sign-in) were run against the PostgreSQL-backed site
+in development and production builds, and the rows were seen in `web` tables.
+
+Not in PostgreSQL: uploaded files. Trainer and learner uploads, assignment submissions and message attachments are
+files under `web/data/uploads`; course media is under `backend/storage/media`. Their records are in PostgreSQL,
+their bytes are on this computer's disk. The tables of schema `web` are keyed by email and are not covered by the
+API's row-level security (the role split keeps the two schemas apart instead). No backup job exists: use
+`pg_dump` on port 5433.
