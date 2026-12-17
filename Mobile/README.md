@@ -13,7 +13,7 @@ The app has no database of its own to trust: **PostgreSQL, behind the NestJS API
 
 ## Run
 
-Start PostgreSQL and the API first (`backend`: `npm run db:local -- start`, then `npm run start:dev`). On this computer the API is on port **4100**.
+Start the API first (`backend`: `npm run start:dev`). PostgreSQL has to be running: on this computer it is the installed server on port 5432, which starts by itself (a project-only server needs `npm run db:local -- start`). On this computer the API is on port **4100**.
 
 ```bash
 flutter pub get

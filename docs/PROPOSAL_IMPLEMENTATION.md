@@ -6,10 +6,12 @@ Source: `Proshikhon_Developer_Technical_Proposal.docx`. This file maps its secti
 
 | What | Command (from the folder) |
 |---|---|
-| PostgreSQL for the API (port 5433) | `backend`: `npm run db:local -- start` |
+| PostgreSQL, on this computer | the installed PostgreSQL 18 on port 5432, database `proshikhon` (a Windows service that starts by itself) |
+| PostgreSQL, a new computer: a project-only server on port 5433 | `backend`: `npm run db:local -- init`, later `npm run db:local -- start` |
+| Move from the project-only server to the installed one (once) | `backend`: `node scripts/move-to-server.mjs` (asks for that server's `postgres` password and does not keep it) |
 | Apply migrations | `backend`: `npm run db:migrate` |
 | Import the web app's data (once) | `backend`: `node scripts/import-web-data.mjs` |
-| Website database: role and schema `web` (once) | `backend`: `npm run db:local -- web` (writes `WEB_DATABASE_URL` into `web/.env.local`) |
+| Website database on a project-only server: role and schema `web` (once) | `backend`: `npm run db:local -- web` (writes `WEB_DATABASE_URL` into `web/.env.local`) |
 | Copy an old `web/data/proshikhon.db` into PostgreSQL (once) | `web`: `npm run db:import-sqlite` |
 | API (port 4000) | `backend`: `npm run start:dev` |
 | Web (port 3000) | `web`: `npm run dev` |
@@ -314,7 +316,7 @@ never reached PostgreSQL. All of it now does.
 
 | Part | What it is |
 |---|---|
-| Database | the project cluster on port 5433, database `proshikhon`, schema `web` |
+| Database | database `proshikhon`, schema `web`, on the same server as the API (port 5432 on this computer) |
 | Role | `proshikhon_web` owns schema `web` and has no access to `public` (the API's tables); `npm run db:local -- web` creates both and is safe to run again |
 | Setting | `WEB_DATABASE_URL` in `web/.env.local`. Without it the site stops with a clear message; it never falls back to a file on its own. `WEB_DB=sqlite` is the explicit opt-out; `WEB_DB_SCHEMA` picks another schema (used for tests) |
 | Driver | `web/pg-worker/`: the site's data layer is synchronous (it was written for `node:sqlite`), so `pg` runs on a worker thread and the calling thread waits for the answer (`Atomics.wait`) on one connection, which keeps `BEGIN` / `COMMIT` working. A query takes about 0.2 ms on this computer. |
@@ -332,7 +334,7 @@ Not in PostgreSQL: uploaded files. Trainer and learner uploads, assignment submi
 files under `web/data/uploads`; course media is under `backend/storage/media`. Their records are in PostgreSQL,
 their bytes are on this computer's disk. The tables of schema `web` are keyed by email and are not covered by the
 API's row-level security (the role split keeps the two schemas apart instead). No backup job exists: use
-`pg_dump` on port 5433.
+`pg_dump` of database `proshikhon`.
 
 ## One account for the website and the phone app
 

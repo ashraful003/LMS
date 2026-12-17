@@ -62,6 +62,10 @@ function setEnv(values, file = envFile) {
 function provisionWeb() {
   const superPassword = readFileSync(envFile, 'utf8').match(/^PG_SUPERUSER_PASSWORD=(.+)$/m)?.[1]?.trim();
   if (!superPassword) throw new Error('PG_SUPERUSER_PASSWORD is not in backend/.env (was the cluster made by "init"?)');
+  const inUse = readFileSync(envFile, 'utf8').match(/^DATABASE_URL=.*@[^:/]+:(\d+)\//m)?.[1];
+  if (inUse && inUse !== port) {
+    throw new Error(`backend/.env uses the server on port ${inUse}: this command only prepares the one on ${port}.`);
+  }
   start();
   const webEnvFile = resolve(root, '..', 'web', '.env.local');
   const kept = existsSync(webEnvFile)
