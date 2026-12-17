@@ -22,6 +22,7 @@ import 'package:proshikhon/data/datasources/local/preferences_data_source.dart';
 import 'package:proshikhon/data/datasources/local/settings_local_data_source.dart';
 import 'package:proshikhon/data/datasources/remote/api_client.dart';
 import 'package:proshikhon/data/datasources/remote/auth_session.dart';
+import 'package:proshikhon/data/datasources/remote/course_remote_data_source.dart';
 import 'package:proshikhon/data/repositories/activity_repository_impl.dart';
 import 'package:proshikhon/data/repositories/auth_repository_impl.dart';
 import 'package:proshikhon/data/repositories/community_repository_impl.dart';
@@ -150,6 +151,20 @@ void main() {
   const password = 'Phone@1234';
   const course = 'flutter-live-course';
   final photo = Uint8List.fromList(List.generate(300, (i) => i % 251));
+
+  test(
+    'the course catalogue arrives with its lessons',
+    () async {
+      final api = ApiClient(
+        baseUrl: apiUrl,
+        session: AuthSession(MemoryTokenStore()),
+      );
+      final loaded = await CourseRemoteDataSource(api).getCourses();
+      expect(loaded.lessons, isNotEmpty);
+      expect(loaded.courses.where((c) => c.lessonIds.isNotEmpty), isNotEmpty);
+    },
+    skip: apiUrl.isEmpty || joinCode.isEmpty ? _skip : null,
+  );
 
   test(
     'what a learner does on one phone is stored in PostgreSQL and arrives on another',

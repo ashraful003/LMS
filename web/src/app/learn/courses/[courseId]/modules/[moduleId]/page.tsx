@@ -7,11 +7,11 @@ import { enterModuleOverview } from "@/lib/server/moduleGate";
 
 export const dynamic = "force-dynamic";
 
-export default function ModulePage({ params }: { params: { courseId: string; moduleId: string } }) {
+export default async function ModulePage({ params }: { params: { courseId: string; moduleId: string } }) {
   const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod) notFound();
-  const { learner, snap } = loadLearner(`/learn/courses/${course.id}/modules/${mod.id}`);
+  const { learner, snap } = await loadLearner(`/learn/courses/${course.id}/modules/${mod.id}`);
   if (!isEnrolled(snap, course.id)) notFound();
   enterModuleOverview(learner.email, snap, course, mod);
   return <ModuleScreen courseId={course.id} moduleId={mod.id} snap={snap} initialCourse={course} />;

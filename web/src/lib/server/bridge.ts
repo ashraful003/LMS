@@ -5,6 +5,7 @@ import { demoUsers } from "@/lib/session";
 import { allLessons, findAssignment, getCourse } from "@/lib/learner/catalog";
 import { assignment as legacyAssignment, courses as legacyCourses } from "@/lib/data/learnCourse";
 import type { ExamAttempt, StudioAssignment, StudioConversation, StudioCourse, StudioLearner, StudioNotification, StudioReview, StudioSubmission } from "@/lib/studio/types";
+import { outgoingNotice, sharedApi } from "./sharedApi";
 
 /**
  * Connects what learners do with what their instructor sees (and back).
@@ -346,7 +347,10 @@ export function onLearnerMessage(email: string, contact: { id: string; name: str
 
 export function pushLearnerNotice(email: string, n: { title: string; body: string; topic: string; icon: string; href: string }) {
   safely(() => {
-    getDb().prepare("INSERT INTO learner_inbox (email, title, body, topic, icon, href, at_ms) VALUES (?, ?, ?, ?, ?, ?, ?)").run(email, n.title, n.body, n.topic, n.icon, n.href, Date.now());
+    const at = Date.now();
+    const added = getDb().prepare("INSERT INTO learner_inbox (email, title, body, topic, icon, href, at_ms) VALUES (?, ?, ?, ?, ?, ?, ?)").run(email, n.title, n.body, n.topic, n.icon, n.href, at);
+    // to the phone app too; if the API can't be reached now, the next sync sends it
+    void sharedApi.change(email, { notice: outgoingNotice({ ...n, id: Number(added.lastInsertRowid), at_ms: at }) });
   });
 }
 

@@ -8,11 +8,11 @@ import { showModuleCompletedFirst, showModuleOverviewFirst } from "@/lib/server/
 
 export const dynamic = "force-dynamic";
 
-export default function ModuleQuizPage({ params }: { params: { courseId: string; moduleId: string } }) {
+export default async function ModuleQuizPage({ params }: { params: { courseId: string; moduleId: string } }) {
   const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod?.quiz) notFound();
-  const { learner, snap } = loadLearner(learnerHref.moduleQuiz(course.id, mod.id));
+  const { learner, snap } = await loadLearner(learnerHref.moduleQuiz(course.id, mod.id));
   if (!isEnrolled(snap, course.id)) notFound();
   showModuleCompletedFirst(learner.email, snap, course, mod);
   showModuleOverviewFirst(learner.email, snap, course, mod);

@@ -7,8 +7,8 @@ import { markAssignmentSuccessSeen } from "@/lib/server/learnerRepository";
 
 export const dynamic = "force-dynamic";
 
-export default function AssignmentSubmittedPage({ params, searchParams }: { params: { courseId: string; moduleId: string }; searchParams: { id?: string } }) {
-  const { learner, snap, course, mod, assignment } = loadAssignment(params, `/learn/courses/${params.courseId}/modules/${params.moduleId}/assignment/submitted`);
+export default async function AssignmentSubmittedPage({ params, searchParams }: { params: { courseId: string; moduleId: string }; searchParams: { id?: string } }) {
+  const { learner, snap, course, mod, assignment } = await loadAssignment(params, `/learn/courses/${params.courseId}/modules/${params.moduleId}/assignment/submitted`);
   const subs = submissionsFor(snap, course.id, assignment.id);
   const submission = subs.find((s) => String(s.id) === searchParams.id) ?? subs[0];
   if (!submission) redirect(learnerHref.assignment(course.id, mod.id));

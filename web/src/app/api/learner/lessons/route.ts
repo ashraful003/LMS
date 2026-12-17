@@ -4,6 +4,7 @@ import { lessonState, moduleComplete, nextStep } from "@/lib/learner/progress";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
 import { getSnapshot, getEnrichedCourse, isEnrolled } from "@/lib/server/learnerRepository";
 import { completeLesson, learningError } from "@/lib/server/learningRecords";
+import { shareLesson } from "@/lib/server/sharedAccount";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
   } catch (e) {
     return learningError(e);
   }
+  await shareLesson(learner.email, course.id, lesson.id, body.completed);
   const after = getSnapshot(learner.email);
   return NextResponse.json({ completed: body.completed, moduleComplete: moduleComplete(after, course, mod), next: nextStep(after, course) });
 }

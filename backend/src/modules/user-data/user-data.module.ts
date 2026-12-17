@@ -5,5 +5,6 @@ import { UserDataService } from './user-data.service';
 @Module({
   controllers: [UserDataController],
   providers: [UserDataService],
+  exports: [UserDataService],
 })
 export class UserDataModule {}

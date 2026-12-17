@@ -3,7 +3,7 @@ import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
-export default function MyTasksPage() {
-  loadLearner("/learn/tasks");
+export default async function MyTasksPage() {
+  await loadLearner("/learn/tasks");
   return <MyTasks />;
 }

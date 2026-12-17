@@ -5,6 +5,7 @@ import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
 import { getSnapshot, getEnrichedCourse, isEnrolled, recordQuizAttempt, setLessonDone } from "@/lib/server/learnerRepository";
 import { onQuizAttempt } from "@/lib/server/bridge";
 import { learningError, sendCompletion } from "@/lib/server/learningRecords";
+import { shareLesson } from "@/lib/server/sharedAccount";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,10 @@ export async function POST(request: Request) {
   }
   const attemptId = recordQuizAttempt(learner.email, course.id, quiz.id, answers, flagged, timeTaken);
   onQuizAttempt(learner.email, course.id, quiz.id, percent, passed, timeTaken);
-  if (lesson && passed) setLessonDone(learner.email, course.id, lesson.id, true);
+  if (lesson && passed) {
+    setLessonDone(learner.email, course.id, lesson.id, true);
+    await shareLesson(learner.email, course.id, lesson.id, true);
+  }
 
   const after = getSnapshot(learner.email);
   return NextResponse.json(

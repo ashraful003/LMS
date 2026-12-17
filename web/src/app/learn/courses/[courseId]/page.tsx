@@ -5,10 +5,10 @@ import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
-export default function CourseDetailsPage({ params }: { params: { courseId: string } }) {
+export default async function CourseDetailsPage({ params }: { params: { courseId: string } }) {
   const course = getEnrichedCourse(params.courseId);
   if (!course) notFound();
-  const { learner, snap } = loadLearner(`/learn/courses/${course.id}`);
+  const { learner, snap } = await loadLearner(`/learn/courses/${course.id}`);
   return (
     <CourseDetails
       courseId={course.id}

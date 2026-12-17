@@ -2,28 +2,30 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { CreateNotificationDto, UpdateNotificationPrefDto } from './notifications.dto';
 
+/**
+ * The notifications a person may see: their own, and broadcasts to their role and organization. A broadcast
+ * has no target user — without that condition everyone in an organization read each other's notices.
+ */
+export function visibleTo(userId: string, role: string, orgId?: string | null) {
+  return {
+    OR: [
+      { targetUserId: userId },
+      {
+        targetUserId: null,
+        targetRole: { in: ['all', role] },
+        targetTenantId: { in: orgId ? ['all', orgId] : ['all'] },
+      },
+    ],
+  };
+}
+
 @Injectable()
 export class NotificationsService {
   constructor(private prisma: PrismaService) {}
 
   async getUserNotifications(userId: string, role: string, orgId?: string | null, unreadOnly = false) {
-    // Notifications that target:
-    // 1. This specific user
-    // 2. Broadcast / Role ('all' or user's role) AND Tenant ('all' or user's org)
-    const roleCondition = ['all', role];
-    const tenantCondition = ['all'];
-    if (orgId) tenantCondition.push(orgId);
-
     const notifications = await this.prisma.notification.findMany({
-      where: {
-        OR: [
-          { targetUserId: userId },
-          {
-            targetRole: { in: roleCondition },
-            targetTenantId: { in: tenantCondition },
-          },
-        ],
-      },
+      where: visibleTo(userId, role, orgId),
       include: {
         userStates: {
           where: { userId },

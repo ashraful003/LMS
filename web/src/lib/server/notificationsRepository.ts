@@ -400,7 +400,28 @@ export function getNotificationsForUser(email: string, role: Role, tenant?: stri
     });
   }
 
-  return results;
+  return [...sharedForBell(normalizedEmail), ...results];
+}
+
+/** What the API or the phone app raised. The ones raised here are already in the list above. */
+function sharedForBell(email: string): AppNotification[] {
+  const rows = getDb()
+    .prepare("SELECT id, title, body, href, category, read, at_ms FROM shared_notifications WHERE email = ? AND web_ref = '' AND deleted = 0 ORDER BY at_ms DESC")
+    .all(email) as { id: string; title: string; body: string; href: string; category: string; read: number; at_ms: number }[];
+  const looks: Record<string, Pick<AppNotification, "kind" | "category">> = {
+    COURSE: { kind: "course", category: "courses" },
+    ASSIGNMENT: { kind: "assignment", category: "assignments" },
+    QUIZ: { kind: "exam", category: "exams" },
+  };
+  return rows.map((r) => ({
+    id: `shared-${r.id}`,
+    ...(looks[r.category] ?? { kind: "system" as const, category: "system" as const }),
+    title: r.title,
+    body: r.body,
+    time: formatTimeAgo(Number(r.at_ms)),
+    unread: Number(r.read) !== 1,
+    actionUrl: r.href.startsWith("/") ? r.href : undefined,
+  }));
 }
 
 /**

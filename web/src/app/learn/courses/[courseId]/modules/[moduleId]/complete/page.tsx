@@ -7,11 +7,11 @@ import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
-export default function ModuleCompletePage({ params }: { params: { courseId: string; moduleId: string } }) {
+export default async function ModuleCompletePage({ params }: { params: { courseId: string; moduleId: string } }) {
   const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod) notFound();
-  const { learner, snap } = loadLearner(learnerHref.moduleComplete(course.id, mod.id));
+  const { learner, snap } = await loadLearner(learnerHref.moduleComplete(course.id, mod.id));
   if (!isEnrolled(snap, course.id)) notFound();
   // Only reachable once everything in the module is done.
   if (!moduleComplete(snap, course, mod)) redirect(learnerHref.mod(course.id, mod.id));

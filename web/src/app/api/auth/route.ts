@@ -17,6 +17,7 @@ import {
   setSessionCookies,
 } from "@/lib/server/authSession";
 import { syncLearningRecords } from "@/lib/server/learningRecords";
+import { syncShared } from "@/lib/server/sharedAccount";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import type { SessionUser } from "@/lib/session";
 
@@ -79,6 +80,7 @@ async function handle(request: Request) {
       }
       const { user, mustChangePassword } = signIn;
       clearFailures(email);
+      await syncShared(user.email); // what was done in the phone app
       if (user.role === "learner") {
         await syncLearningRecords(user).catch((e) => console.error("[learning] sign-in: could not sync", e instanceof Error ? e.message : e));
       }

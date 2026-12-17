@@ -6,10 +6,10 @@ import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
-export default function LearningPathPage({ params }: { params: { courseId: string } }) {
+export default async function LearningPathPage({ params }: { params: { courseId: string } }) {
   const course = getEnrichedCourse(params.courseId) ?? getCourse(params.courseId);
   if (!course) notFound();
-  const { snap } = loadLearner(learnerHref.path(course.id));
+  const { snap } = await loadLearner(learnerHref.path(course.id));
   if (!isEnrolled(snap, course.id)) notFound();
   return <LearningPath courseId={course.id} snap={snap} initialCourse={course} />;
 }

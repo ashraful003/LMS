@@ -5,6 +5,7 @@ import { isWatchLesson, lessonDurationSec } from "@/lib/playback/rules";
 import { bad, readJson, requireLearner } from "@/lib/server/learnerApi";
 import { getEnrichedCourse, getSnapshot, isEnrolled, setLessonDone } from "@/lib/server/learnerRepository";
 import { learningError, reportPlayback, startPlayback } from "@/lib/server/learningRecords";
+import { shareLesson } from "@/lib/server/sharedAccount";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
     let moduleDone = false;
     if (record.completed && !isLessonDone(getSnapshot(learner.email), course.id, lesson.id)) {
       setLessonDone(learner.email, course.id, lesson.id, true);
+      await shareLesson(learner.email, course.id, lesson.id, true);
       moduleDone = moduleComplete(getSnapshot(learner.email), course, mod);
     }
     return NextResponse.json({ watchedSec: record.watchedSec, completed: record.completed, moduleComplete: moduleDone });

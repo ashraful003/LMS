@@ -9,8 +9,8 @@ import { gradeFor } from "@/lib/server/bridge";
 
 export const dynamic = "force-dynamic";
 
-export default function MyAssignmentsPage() {
-  const { learner, snap } = loadLearner("/learn/assignments");
+export default async function MyAssignmentsPage() {
+  const { learner, snap } = await loadLearner("/learn/assignments");
 
   // Assignments in the learner's enrolled courses (Learner Web catalog).
   const catalogRows: AssignmentRow[] = myCourses(snap)

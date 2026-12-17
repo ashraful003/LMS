@@ -36,6 +36,9 @@ Future<void> syncNow(WidgetRef ref) async {
   final engine = ref.read(syncEngineProvider);
   if (!engine.isActive) return;
   try {
+    // name, location and bio are the account's own, not one of the synced records
+    await ref.read(authRepositoryProvider).refreshProfile();
+    await ref.read(authControllerProvider.notifier).refreshFromStorage();
     await engine.sync();
   } on Object {
     // offline: the next try will do

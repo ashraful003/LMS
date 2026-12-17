@@ -17,7 +17,7 @@ export default async function LessonPage({ params }: { params: { courseId: strin
   const lesson = mod && getLesson(mod, params.lessonId);
   if (!course || !mod || !lesson) notFound();
   const path = learnerHref.lesson(course.id, mod.id, lesson.id);
-  const { learner } = loadLearner(path);
+  const { learner } = await loadLearner(path);
   let records: LessonRecord[] = [];
   try {
     records = await syncLearningRecords(learner);
@@ -25,7 +25,7 @@ export default async function LessonPage({ params }: { params: { courseId: strin
     // the lesson still opens from the local copy; the player says so if it can't save
     console.error("[learning] lesson page: could not sync", e instanceof Error ? e.message : e);
   }
-  const { snap } = loadLearner(path);
+  const { snap } = await loadLearner(path);
   if (!isEnrolled(snap, course.id)) notFound();
   showModuleCompletedFirst(learner.email, snap, course, mod);
   showModuleOverviewFirst(learner.email, snap, course, mod);

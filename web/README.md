@@ -54,7 +54,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ### The API is required
 
-Passwords are kept by the API in `../backend` (one account for the website and the phone app), and so are lesson completion and watch time, so it must be running: without it nobody can sign in. The web server calls it with a shared key: put the same random value (32 characters or more) in `LEARNING_SERVICE_KEY` in both `backend/.env` and `web/.env.local`. `BACKEND_API_URL` in `web/.env.local` defaults to `http://localhost:4000/api/v1`.
+Passwords are kept by the API in `../backend` (one account for the website and the phone app), and so are lesson completion, watch time and everything shared with the phone app (profile, progress, bookmarks, settings, notifications), so it must be running: without it nobody can sign in. The web server calls it with a shared key: put the same random value (32 characters or more) in `LEARNING_SERVICE_KEY` in both `backend/.env` and `web/.env.local`. `BACKEND_API_URL` in `web/.env.local` defaults to `http://localhost:4000/api/v1`.
 
 After pulling this change, run `npx prisma db push` in `backend` to add the tables. Without the API or the key, nobody can sign in.
 

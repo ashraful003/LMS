@@ -942,6 +942,34 @@ function inboxNotifications(email: string) {
   }));
 }
 
+/** Notifications the API raised, or the phone app made; the ones raised here are listed from the inbox. */
+function sharedNotifications(email: string) {
+  const rows = getDb().prepare("SELECT id, title, body, href, category, read, at_ms FROM shared_notifications WHERE email = ? AND web_ref = '' AND deleted = 0 ORDER BY at_ms DESC").all(email) as {
+    id: string;
+    title: string;
+    body: string;
+    href: string;
+    category: string;
+    read: number;
+    at_ms: number;
+  }[];
+  const looks: Record<string, Pick<(typeof learnerNotifications)[number], "topic" | "icon">> = {
+    COURSE: { topic: "courses", icon: "module" },
+    ASSIGNMENT: { topic: "assignments", icon: "assignment" },
+    QUIZ: { topic: "exams", icon: "exam" },
+  };
+  return rows.map((r) => ({
+    id: `shared-${r.id}`,
+    title: r.title,
+    body: r.body,
+    time: ago(Number(r.at_ms)),
+    ...(looks[r.category] ?? { topic: "announcements" as const, icon: "announcement" as const }),
+    unreadByDefault: true,
+    href: r.href.startsWith("/learn") ? r.href : "/learn",
+    read: Number(r.read) === 1,
+  }));
+}
+
 export function notificationStates(email: string) {
   const rows = getDb().prepare("SELECT notification_id, read, deleted FROM learner_notification_state WHERE email = ?").all(email) as {
     notification_id: string;
@@ -950,12 +978,14 @@ export function notificationStates(email: string) {
   }[];
   const map = new Map(rows.map((r) => [r.notification_id, r]));
   return [
+    ...sharedNotifications(email),
     ...inboxNotifications(email),
     ...learnerNotifications.filter((n) => Number(map.get(n.id)?.deleted ?? 0) !== 1).map((n) => ({ ...n, read: map.has(n.id) ? Number(map.get(n.id)!.read) === 1 : !n.unreadByDefault })),
   ];
 }
 
 export function updateNotification(email: string, id: string, change: { read?: boolean; deleted?: boolean }) {
+  if (id.startsWith("shared-")) return; // kept by shareNotificationState, with the API's copy
   if (id.startsWith("inbox-")) {
     const rowId = Number(id.slice(6));
     if (change.read !== undefined) getDb().prepare("UPDATE learner_inbox SET read = ? WHERE id = ? AND email = ?").run(change.read ? 1 : 0, rowId, email);

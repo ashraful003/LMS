@@ -4,8 +4,8 @@ import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
-export default function LearnerDashboardPage() {
-  const { learner, snap } = loadLearner("/learn");
+export default async function LearnerDashboardPage() {
+  const { learner, snap } = await loadLearner("/learn");
   return (
     <Dashboard
       snap={snap}

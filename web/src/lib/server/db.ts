@@ -112,6 +112,28 @@ function migrate(db: DatabaseSync) {
       api_user_id TEXT NOT NULL
     );
 
+    -- which API account this person's profile, bookmarks and settings have been handed over to (see sharedAccount.ts)
+    CREATE TABLE IF NOT EXISTS shared_sync (
+      email       TEXT PRIMARY KEY,
+      api_user_id TEXT NOT NULL
+    );
+
+    -- the API's copy of a person's notifications, which the phone app reads too
+    CREATE TABLE IF NOT EXISTS shared_notifications (
+      email       TEXT NOT NULL,
+      id          TEXT NOT NULL,
+      kind        TEXT NOT NULL,
+      web_ref     TEXT NOT NULL DEFAULT '',
+      title       TEXT NOT NULL,
+      body        TEXT NOT NULL,
+      href        TEXT NOT NULL DEFAULT '',
+      category    TEXT NOT NULL DEFAULT '',
+      read        INTEGER NOT NULL DEFAULT 0,
+      deleted     INTEGER NOT NULL DEFAULT 0,
+      at_ms       INTEGER NOT NULL,
+      PRIMARY KEY (email, id)
+    );
+
     CREATE TABLE IF NOT EXISTS assignment_submissions (
       id             INTEGER PRIMARY KEY AUTOINCREMENT,
       email          TEXT NOT NULL,

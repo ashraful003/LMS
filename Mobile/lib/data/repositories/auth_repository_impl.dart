@@ -64,18 +64,24 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     _sync.start(user.id);
     // show the saved copy now, bring it up to date in a moment
-    unawaited(_refreshInBackground(user));
+    unawaited(_refreshInBackground());
     return user;
   }
 
-  Future<void> _refreshInBackground(AppUser cached) async {
+  @override
+  Future<void> refreshProfile() async {
     try {
-      await _loadProfile(cached).timeout(_loadTimeout).then((fresh) async {
-        await _local.saveUser(UserModel.fromEntity(fresh));
-      });
+      final cached = await getCurrentUser();
+      if (cached == null) return;
+      final fresh = await _loadProfile(cached).timeout(_loadTimeout);
+      await _local.saveUser(UserModel.fromEntity(fresh));
     } on Object catch (e) {
       debugPrint('Profile not refreshed: $e');
     }
+  }
+
+  Future<void> _refreshInBackground() async {
+    await refreshProfile();
     try {
       await _sync.sync();
     } on Object catch (e) {

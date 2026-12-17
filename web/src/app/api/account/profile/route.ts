@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { parseProfileUpdate, type UserProfile } from "@/lib/profile";
 import { getSession } from "@/lib/server/currentUser";
 import { getProfile, updateProfile } from "@/lib/server/profileRepository";
+import { shareProfile, syncShared } from "@/lib/server/sharedAccount";
 import type { Role } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -44,12 +45,13 @@ function canViewProfile(
 }
 
 /** The signed-in account's profile or an authorized cross-role view. */
-export function GET(request: Request) {
+export async function GET(request: Request) {
   const session = getSession();
   if (!session) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
   const requested = new URL(request.url).searchParams.get("email")?.trim().toLowerCase();
   const targetEmail = requested || session.email.toLowerCase();
+  if (targetEmail === session.email.toLowerCase()) await syncShared(targetEmail); // changes made in the phone app
 
   const targetProfile = getProfile(targetEmail);
   if (!targetProfile) return NextResponse.json({ error: "Account not found." }, { status: 404 });
@@ -74,5 +76,6 @@ export async function PUT(request: Request) {
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const profile = updateProfile(session.email, parsed.update);
   if (!profile) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  await shareProfile(session.email, parsed.update);
   return NextResponse.json(profile);
 }

@@ -9,8 +9,8 @@ import { getAttempt } from "@/lib/server/quizRepository";
 
 export const dynamic = "force-dynamic";
 
-export default function MyExamsPage() {
-  const { learner, snap } = loadLearner("/learn/exams");
+export default async function MyExamsPage() {
+  const { learner, snap } = await loadLearner("/learn/exams");
 
   const catalogRows: ExamRow[] = myCourses(snap)
     .filter((course) => isEnrolled(snap, course.id))

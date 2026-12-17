@@ -5,6 +5,9 @@ abstract class AuthRepository {
 
   Future<AppUser?> restoreSession();
 
+  /// Loads the profile again, in case it was changed on the website; keeps the saved copy when it cannot.
+  Future<void> refreshProfile();
+
   Future<AppUser> login({
     required String identifier,
     required String password,

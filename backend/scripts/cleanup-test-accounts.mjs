@@ -22,6 +22,8 @@ for (const asset of assets) {
   await rm(join(media, 't', asset.tenantId, 'assets', asset.id), { recursive: true, force: true });
 }
 
+// notices to one person are not tied to the account row, so they do not go with it
+await db.notification.deleteMany({ where: { targetUserId: { in: users } } });
 const { count } = await db.user.deleteMany({ where: testUser });
 const orgs = await db.organization.deleteMany({ where: { name: { startsWith: 'Test Org ' } } });
 console.log(

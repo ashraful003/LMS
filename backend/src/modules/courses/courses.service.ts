@@ -110,9 +110,41 @@ export class CoursesService {
               enrollments: true,
             },
           },
+          ...(query.include === 'curriculum'
+            ? {
+                modules: {
+                  orderBy: { moduleNumber: 'asc' as const },
+                  select: {
+                    moduleNumber: true,
+                    title: true,
+                    courseVersion: true,
+                    lessons: {
+                      orderBy: { position: 'asc' as const },
+                      select: {
+                        id: true,
+                        lessonNumber: true,
+                        title: true,
+                        subtitle: true,
+                        kind: true,
+                        durationMinutes: true,
+                        position: true,
+                      },
+                    },
+                  },
+                },
+              }
+            : {}),
         },
       }),
     ]);
+
+    // as on a course's own page: only the live version, and no curriculum of another organization's private course
+    if (query.include === 'curriculum') {
+      for (const course of items as any[]) {
+        const open = course.isPublic || !course.organizationId || course.organizationId === userOrgId;
+        course.modules = open ? course.modules.filter((m: any) => m.courseVersion === course.version) : [];
+      }
+    }
 
     return {
       items,

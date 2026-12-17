@@ -5,10 +5,13 @@ import { WebBridgeController } from './web-bridge.controller';
 import { WebBridgeService } from './web-bridge.service';
 import { WebAccountsController } from './web-accounts.controller';
 import { WebAccountsService } from './web-accounts.service';
+import { WebSyncController } from './web-sync.controller';
+import { WebSyncService } from './web-sync.service';
+import { UserDataModule } from '../user-data/user-data.module';
 
 @Module({
-  imports: [JwtModule.register({})],
-  controllers: [WebBridgeController, WebAccountsController],
-  providers: [WebBridgeService, WebAccountsService, ServiceKeyGuard],
+  imports: [JwtModule.register({}), UserDataModule],
+  controllers: [WebBridgeController, WebAccountsController, WebSyncController],
+  providers: [WebBridgeService, WebAccountsService, WebSyncService, ServiceKeyGuard],
 })
 export class WebBridgeModule {}

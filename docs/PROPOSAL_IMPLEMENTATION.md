@@ -364,13 +364,53 @@ Checks: `backend/test/web-accounts.e2e-spec.ts` (10 tests), and on the running w
 accounts, sign-up on either side then sign-in on the other, change and reset, an HR-made sign-in, a new organization
 with its admin, and the takeover attempts refused. The browser suite (6) and the phone's live test (2) pass.
 
-**What is still separate.** Sharing the account does not share everything a person does:
+## One set of data for the website and the phone app
 
-- Company training (the Sprint 3-5 videos, quizzes, certificates) is the same data on both: it is in the API's tables.
-- The website keeps its own profile (name, phone, location), course catalogue progress, bookmarks, settings and
-  notifications in schema `web`; the phone keeps its own in `user_records`. A change on one does not appear on the other.
+With one account, a change on either side now appears on the other. PostgreSQL holds one copy, behind the API: the
+phone reads it as before, and the website keeps its tables in schema `web` as a working copy of it.
+
+| Shared | Where it is kept | What is not shared |
+|---|---|---|
+| Name, phone, location, bio, date of birth, gender; photo | `users`; `user_records` (`photo`) | The website's education, skills, interests and social links; the phone's job title and employee id; department |
+| Lessons completed and courses enrolled in | `user_records` (`progress`) | Quiz scores and attempts, assignment submissions, notes, certificates |
+| Course bookmarks | `user_records` (`bookmark`) | The website's lesson and playlist bookmarks |
+| Theme, language, e-mail notifications | `user_records` (`settings`) | The website's time zone, visibility, marketing and two-factor switches and notification categories; the phone's learning preferences |
+| Notifications, read and removed | `notifications`, `user_notification_states`, `user_records` (`notification`) | The website's sample notifications on the learner page |
+
+- The website calls `POST /internal/sync` (service key) before it shows any of these, at most once a second per
+  person, and `POST /internal/sync/change` when something changes (`web/src/lib/server/sharedAccount.ts`,
+  `backend/src/modules/web-bridge/web-sync.service.ts`). It names a course by its own id (`courses.external_ref`) and a
+  lesson by its number; all 11 catalogue courses match the API's lesson for lesson.
+- What someone had only on the website (bookmarks, settings, profile fields the API had empty) is handed over once,
+  and never over something the phone app already has. Completed lessons are sent on every sync and only ever added.
+- The website shows a phone change on the next page load. The phone shows a website change when it comes back to the
+  front or is opened.
+- If the API cannot be reached while a page is open, the page shows the website's copy. A lesson or notification
+  raised then is sent later; a profile, setting or bookmark change made then is replaced by the API's copy.
+- **Lessons completed in the phone app are not watch-checked**, and they now count on the website too: the phone app
+  has no watch tracking on its catalogue lessons.
+- **Courses that exist on one side only are not shared:** courses a trainer published only in the website's studio,
+  and the API's own sample courses, which have no website id. Some of those carry the same title as a catalogue course,
+  so the phone lists both.
+- A course finished on the website shows as finished on the phone, but the phone makes its certificate only for a
+  course finished on the phone.
 - A password changed on the phone does not close a website session that is already open; it ends when it expires.
-- Signing in on the website now needs the API to be running; it says "Sign-in is unavailable" when it is not.
+- Signing in on the website needs the API to be running; it says "Sign-in is unavailable" when it is not.
+
+Fixed on the way:
+
+- **The phone's courses had no lessons.** `GET /courses` only counted modules, and the phone had lost its built-in
+  sample lessons. It now asks for `GET /courses?include=curriculum` and reads every page. A quiz lesson, which comes
+  without questions, is shown as reading.
+- **Personal notifications were visible to a whole organization** in `GET /notifications` (a quiz result, a
+  certificate): the broadcast rule did not require "no target person".
+- **Any signed-in learner could send an announcement** to everyone through the website's `POST /api/notifications`;
+  now only administrators can.
+- The end-to-end suites now run one at a time: each removes all test accounts when it finishes, including those
+  another suite was still using.
+
+Checks: `backend/test/web-sync.e2e-spec.ts` (8 tests), a script against the running website and API (29 checks, each
+change made on one side and read on the other), and the browser suite (6). No phone or emulator was used.
 
 ## Where the phone app keeps its data (PostgreSQL through the API)
 
@@ -388,7 +428,7 @@ offline, and everything is loaded from the server when someone signs in on a new
 | Notifications from the server | `notifications`, `user_notification_states` | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id` |
 | Community questions, likes, answered | `community_posts` (row-level security by organization) | `/community/posts` |
 | Organization membership | `organization_memberships` | `POST /me/organization` with the organization's join code |
-| Courses and lessons | `courses`, `modules`, ... | `GET /courses` (public); cached on the phone |
+| Courses and lessons | `courses`, `modules`, ... | `GET /courses?include=curriculum` (public); cached on the phone |
 | Company training (videos, quizzes, offline watching) | the Sprint 3-5 tables | `/learner/*` directly with the app's own token; no second sign-in |
 
 ### `user_records` (migration `0005_phone_app_data`)

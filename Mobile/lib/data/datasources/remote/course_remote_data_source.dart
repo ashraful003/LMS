@@ -47,22 +47,33 @@ class CourseRemoteDataSource {
     return [];
   }
 
+  static const _pageSize = 100;
+
   Future<({List<CourseModel> courses, List<LessonModel> lessons})> getCourses() async {
-    final response = await _client.get('/courses');
     final coursesList = <CourseModel>[];
     final lessonsList = <LessonModel>[];
 
-    List items = [];
-    if (response is List) {
-      items = response;
-    } else if (response is Map<String, dynamic>) {
-      if (response['data'] is List) {
-        items = response['data'];
-      } else if (response['courses'] is List) {
-        items = response['courses'];
-      } else if (response['items'] is List) {
-        items = response['items'];
+    final items = <dynamic>[];
+    for (var page = 1; ; page++) {
+      // without include=curriculum the list only counts the modules, and every course has no lessons
+      final response = await _client.get(
+        '/courses',
+        queryParams: {'include': 'curriculum', 'limit': '$_pageSize', 'page': '$page'},
+      );
+      List batch = [];
+      if (response is List) {
+        batch = response;
+      } else if (response is Map<String, dynamic>) {
+        if (response['data'] is List) {
+          batch = response['data'];
+        } else if (response['courses'] is List) {
+          batch = response['courses'];
+        } else if (response['items'] is List) {
+          batch = response['items'];
+        }
       }
+      items.addAll(batch);
+      if (batch.length < _pageSize) break;
     }
 
     for (final raw in items) {
@@ -90,11 +101,10 @@ class CourseRemoteDataSource {
           lessonIds.add(lId);
 
           final kindStr = (l['kind'] ?? 'VIDEO').toString().toUpperCase();
-          final type = kindStr == 'READING'
-              ? LessonType.reading
-              : kindStr == 'QUIZ'
-                  ? LessonType.quiz
-                  : LessonType.video;
+          // no quiz questions come with the list, so a quiz lesson is one to read, not an empty quiz
+          final type = kindStr == 'VIDEO' || kindStr == 'AUDIO'
+              ? LessonType.video
+              : LessonType.reading;
 
           lessonsList.add(
             LessonModel(
