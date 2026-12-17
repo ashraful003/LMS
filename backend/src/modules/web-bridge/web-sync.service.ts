@@ -11,9 +11,15 @@ import { SharedChangeDto, SharedSyncDto } from './web-sync.dto';
 interface SharedCourse {
   ref: string;
   slug: string;
+  title: string;
+  subtitle: string;
+  instructor: string;
+  hours: number;
   /** lesson number -> lesson id, for the live version */
   byNumber: Map<string, string>;
   byId: Map<string, string>;
+  /** lesson id -> how long it is */
+  seconds: Map<string, number>;
 }
 
 type Data = Record<string, any>;
@@ -69,12 +75,17 @@ export class WebSyncService {
       select: {
         externalRef: true,
         slug: true,
+        title: true,
+        subtitle: true,
+        hours: true,
+        instructorName: true,
+        instructor: { select: { fullName: true } },
         version: true,
         modules: {
           orderBy: { moduleNumber: 'asc' },
           select: {
             courseVersion: true,
-            lessons: { orderBy: { position: 'asc' }, select: { id: true, lessonNumber: true } },
+            lessons: { orderBy: { position: 'asc' }, select: { id: true, lessonNumber: true, durationMinutes: true } },
           },
         },
       },
@@ -84,8 +95,13 @@ export class WebSyncService {
       return {
         ref: course.externalRef!,
         slug: course.slug,
+        title: course.title,
+        subtitle: course.subtitle ?? '',
+        instructor: course.instructorName || course.instructor?.fullName || '',
+        hours: course.hours,
         byNumber: new Map(lessons.map((l) => [l.lessonNumber, l.id])),
         byId: new Map(lessons.map((l) => [l.id, l.lessonNumber])),
+        seconds: new Map(lessons.map((l) => [l.id, l.durationMinutes * 60])),
       };
     });
   }
@@ -93,7 +109,7 @@ export class WebSyncService {
   private async stored(userId: string) {
     const rows = await this.db.asUser(userId, (tx) =>
       tx.userRecord.findMany({
-        where: { userId, collection: { in: ['progress', 'bookmark', 'settings', 'photo', 'notification'] } },
+        where: { userId, collection: { in: ['progress', 'bookmark', 'settings', 'photo', 'notification', 'certificate', 'activity'] } },
       }),
     );
     return new Map<string, UserRecord>(rows.map((r) => [`${r.collection}/${r.recordId}`, r]));
@@ -112,6 +128,20 @@ export class WebSyncService {
     return record && !record.deleted ? (record.data as Data) : null;
   }
 
+  /** Total learning time as the phone app counts it: the length of the lessons finished. */
+  private studied(course: SharedCourse, done: Iterable<string>) {
+    let total = 0;
+    for (const id of done) total += course.seconds.get(id) ?? 0;
+    return total;
+  }
+
+  /** Time learned today on the website, added to the day the phone app's weekly chart reads. */
+  private activity(current: Data | null, seconds: number): Write {
+    const now = new Date();
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    return { collection: 'activity', id: day, data: { seconds: (current?.seconds ?? 0) + seconds } };
+  }
+
   /** A progress record in the shape the phone app reads, with lessons added or taken away. */
   private progress(course: SharedCourse, current: Data | null, add: string[], remove: string[] = []): Data {
     const now = new Date().toISOString();
@@ -119,11 +149,12 @@ export class WebSyncService {
     add.forEach((id) => done.add(id));
     remove.forEach((id) => done.delete(id));
     const all = course.byId.size > 0 && [...course.byId.keys()].every((id) => done.has(id));
+    const studied = this.studied(course, done);
     return {
       quizScores: {},
-      learningSeconds: 0,
       enrolledAt: now,
       ...current,
+      learningSeconds: remove.length ? studied : Math.max(current?.learningSeconds ?? 0, studied),
       totalLessons: course.byId.size,
       completedLessonIds: [...done],
       lastLessonId: add[add.length - 1] ?? current?.lastLessonId ?? null,
@@ -188,6 +219,43 @@ export class WebSyncService {
     return fill;
   }
 
+  /**
+   * A finished course has one certificate, in the list both sides show. The phone app makes its own when the last
+   * lesson is finished there; this makes it for a course finished on the website.
+   */
+  private async certify(user: User, courses: SharedCourse[]) {
+    const have = await this.stored(user.id);
+    const certified = new Set([...have.values()].filter((r) => r.collection === 'certificate' && !r.deleted).map((r) => (r.data as Data).courseId));
+    const writes: Write[] = [];
+    for (const course of courses) {
+      const progress = this.live(have.get(`progress/${course.slug}`));
+      if (!progress || certified.has(course.slug) || !course.byId.size) continue;
+      const done = new Set<string>(progress.completedLessonIds ?? []);
+      if (![...course.byId.keys()].every((id) => done.has(id))) continue;
+
+      const issuedAt = new Date(progress.completedAt ?? Date.now());
+      const initials = course.title.split(/[\s&]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+      writes.push({
+        collection: 'certificate',
+        id: `cert-web-${course.slug}`.slice(0, 120),
+        data: {
+          courseId: course.slug,
+          courseTitle: course.title,
+          courseSubtitle: course.subtitle,
+          recipientName: user.fullName,
+          instructor: course.instructor,
+          credentialId: `PR-${initials}-${issuedAt.getFullYear()}-${String(issuedAt.getTime() % 10000).padStart(4, '0')}`,
+          issuedAt: issuedAt.toISOString(),
+          durationMinutes: Math.round(course.hours * 60),
+          score: null,
+          downloadedAt: null,
+          sharedAt: null,
+        },
+      });
+    }
+    await this.write(user.id, writes);
+  }
+
   /** Takes what only the website has, then answers with everything both sides share. */
   async sync(dto: SharedSyncDto) {
     const { user, role, orgId } = await this.person(dto.email);
@@ -204,6 +272,9 @@ export class WebSyncService {
       const fresh = this.lessonIds(course, mine.lessons).filter((id) => !done.has(id));
       if (fresh.length || (!current && mine.enrolled)) {
         writes.push({ collection: 'progress', id: course.slug, data: this.progress(course, current, fresh) });
+      } else if (current && (current.learningSeconds ?? 0) < this.studied(course, done)) {
+        // only the time is missing: leave when it was last opened alone
+        writes.push({ collection: 'progress', id: course.slug, data: { ...current, learningSeconds: this.studied(course, done) } });
       }
     }
 
@@ -227,6 +298,7 @@ export class WebSyncService {
 
     await this.write(user.id, writes);
     for (const notice of dto.notices) await this.keepNotice(user.id, notice);
+    await this.certify(user, courses);
     return this.state(user.id, role, orgId, courses);
   }
 
@@ -237,9 +309,21 @@ export class WebSyncService {
     const progress: { ref: string; lessons: string[] }[] = [];
     const bookmarks: { ref: string; on: boolean }[] = [];
     const appNotices: Data[] = [];
+    const certificates: Data[] = [];
 
     for (const record of have.values()) {
       const course = bySlug.get(record.recordId);
+      if (record.collection === 'certificate' && !record.deleted) {
+        const data = record.data as Data;
+        certificates.push({
+          id: record.recordId,
+          ref: bySlug.get(data.courseId)?.ref ?? '',
+          title: data.courseTitle ?? '',
+          instructor: data.instructor ?? '',
+          credentialId: data.credentialId ?? record.recordId,
+          issuedAt: data.issuedAt ?? record.clientAt.toISOString(),
+        });
+      }
       if (record.collection === 'progress' && course && !record.deleted) {
         const ids: string[] = (record.data as Data).completedLessonIds ?? [];
         progress.push({
@@ -308,6 +392,7 @@ export class WebSyncService {
           }
         : null,
       courses: progress,
+      certificates: certificates.sort((a, b) => String(b.issuedAt).localeCompare(String(a.issuedAt))),
       bookmarks,
       notifications,
     };
@@ -330,6 +415,12 @@ export class WebSyncService {
       const current = this.live(have.get(`progress/${course.slug}`));
       if (!adding && !current) continue;
       const ids = this.lessonIds(course, change.lessons);
+      if (adding) {
+        const before = new Set<string>(current?.completedLessonIds ?? []);
+        const seconds = this.studied(course, ids.filter((id) => !before.has(id)));
+        const today = this.activity(null, 0).id;
+        if (seconds) writes.push(this.activity(this.live(have.get(`activity/${today}`)), seconds));
+      }
       writes.push({
         collection: 'progress',
         id: course.slug,
@@ -396,6 +487,7 @@ export class WebSyncService {
     if (dto.notice) await this.keepNotice(user.id, dto.notice);
 
     await this.write(user.id, writes);
+    if (dto.completed) await this.certify(user, [...byRef.values()]);
     return { saved: true };
   }
 }

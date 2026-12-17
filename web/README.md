@@ -58,7 +58,7 @@ Passwords are kept by the API in `../backend` (one account for the website and t
 
 After pulling this change, run `npx prisma db push` in `backend` to add the tables. Without the API or the key, nobody can sign in.
 
-The local `lesson_progress` table is only a copy for rendering screens. Enrollments, quiz results, assignments and certificates are still stored locally.
+The local `lesson_progress` table is only a copy for rendering screens. Quiz results and assignments are still stored locally. Course-completion certificates are kept by the API, and the courses listed here are sent to it, so the phone app lists the same ones.
 
 ## Project structure
 

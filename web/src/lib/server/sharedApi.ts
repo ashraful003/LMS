@@ -7,24 +7,24 @@ import "server-only";
  */
 const base = () => (process.env.BACKEND_API_URL || "http://localhost:4000/api/v1").replace(/\/$/, "");
 
-async function call<T>(path: string, body: object): Promise<T | null> {
+async function call<T>(path: string, body: object, timeoutMs = 5_000): Promise<T | null> {
   const key = process.env.LEARNING_SERVICE_KEY;
   if (!key) {
     console.error("[shared] LEARNING_SERVICE_KEY is not set; see web/README.md");
     return null;
   }
   try {
-    const res = await fetch(`${base()}/internal/sync${path}`, {
+    const res = await fetch(`${base()}/internal/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-service-key": key },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const json = await res.json().catch(() => null);
     if (res.ok && json) return json.data as T;
     // no account in the API: a demo visitor who never signed in, nothing to share
-    if (json?.error?.code !== "ACCOUNT_NOT_FOUND") console.error(`[shared] ${path || "sync"}: the API answered ${res.status} ${json?.error?.code ?? ""}`);
+    if (json?.error?.code !== "ACCOUNT_NOT_FOUND") console.error(`[shared] ${path}: the API answered ${res.status} ${json?.error?.code ?? ""}`);
   } catch (e) {
     console.error(`[shared] the API can't be reached at ${base()} (${e instanceof Error ? e.message : e})`);
   }
@@ -51,8 +51,19 @@ export interface SharedState {
   photo: { base64: string | null } | null;
   settings: { theme: string | null; language: string | null; emailNotifications: boolean | null } | null;
   courses: { ref: string; lessons: string[] }[];
+  certificates: SharedCertificate[];
   bookmarks: { ref: string; on: boolean }[];
   notifications: SharedNotice[];
+}
+
+export interface SharedCertificate {
+  id: string;
+  /** the course's id here, or "" for a course the website doesn't have */
+  ref: string;
+  title: string;
+  instructor: string;
+  credentialId: string;
+  issuedAt: string;
 }
 
 export interface OutgoingNotice {
@@ -66,8 +77,10 @@ export interface OutgoingNotice {
 }
 
 export const sharedApi = {
-  sync: (body: object) => call<SharedState>("", body),
-  change: async (email: string, change: object) => !!(await call<{ saved: boolean }>("/change", { email, ...change })),
+  sync: (body: object) => call<SharedState>("sync", body),
+  change: async (email: string, change: object) => !!(await call<{ saved: boolean }>("sync/change", { email, ...change })),
+  /** The courses offered here, which the phone app lists too. */
+  catalogue: async (courses: object[]) => !!(await call<{ listed: number }>("catalogue", { courses }, 30_000)),
 };
 
 export const inboxRef = (id: number, atMs: number) => `inbox-${id}-${atMs}`;

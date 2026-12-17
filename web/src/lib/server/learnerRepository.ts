@@ -783,10 +783,6 @@ export function myCourses(snap: LearnerSnapshot): Course[] {
   const dbCourses = getPublishedDatabaseCourses();
   registerDynamicCourses(dbCourses);
 
-  if (dbCourses.length > 0) {
-    return enrichCoursesWithTrainers(dbCourses);
-  }
-
   const extra = recommendedCourses.filter((c) => snap.enrolled.includes(c.id));
   const baseList = [...allCourses.filter((c) => enrolledCourseIds.includes(c.id)), ...extra];
 
@@ -1050,8 +1046,11 @@ export function totalLessonsCompleted(snap: LearnerSnapshot) {
 
 export function learningMinutes(snap: LearnerSnapshot) {
   let minutes = 0;
-  for (const course of allCourses) {
-    const done = new Set(snap.completed[course.id] ?? []);
+  // every course with something finished, the ones published from the studio included
+  for (const [courseId, lessonIds] of Object.entries(snap.completed)) {
+    const course = getEnrichedCourse(courseId) ?? getCourse(courseId);
+    if (!course) continue;
+    const done = new Set(lessonIds);
     for (const { lesson } of allLessons(course)) if (done.has(lesson.id)) minutes += lesson.minutes;
   }
   return minutes;

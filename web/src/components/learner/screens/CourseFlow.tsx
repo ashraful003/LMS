@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, FileText, List, Lock, MessageSquare, Play, Search, Users, Layers, ClipboardCheck } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { getCourse, getModule, learnerHref, registerDynamicCourses, type Course, type Module } from "@/lib/learner/catalog";
-import { learnerCertificates } from "@/lib/learner/content";
+import type { LearnerCertificate } from "@/lib/learner/content";
 import {
   bestAttempt,
   courseProgress,
@@ -25,7 +25,7 @@ import { Thread } from "../thread";
 
 /* ------------------------------------------------------------------ Module completed (Screen 12) */
 
-export function ModuleCompleted({ courseId, moduleId, snap }: { courseId: string; moduleId: string; snap: LearnerSnapshot }) {
+export function ModuleCompleted({ courseId, moduleId, snap, cert }: { courseId: string; moduleId: string; snap: LearnerSnapshot; cert?: LearnerCertificate }) {
   const course = getCourse(courseId)!;
   const mod = getModule(course, moduleId)!;
   const toast = useToast();
@@ -42,7 +42,6 @@ export function ModuleCompleted({ courseId, moduleId, snap }: { courseId: string
   const subs = mod.assignment ? submissionsFor(snap, course.id, mod.assignment.id) : [];
   const parts = ["lessons", ...(mod.quiz || lessonQuizzes.length ? ["quizzes"] : []), ...(mod.assignment ? ["assignments"] : [])];
   const finishedParts = parts.length > 2 ? `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}` : parts.join(" and ");
-  const cert = learnerCertificates.find((c) => c.courseId === course.id && c.typeLabel === "Course Completion Certificate");
 
   return (
     <SharedShell>

@@ -87,17 +87,6 @@ export interface LearnerCertificate {
   theme: "blue" | "teal" | "purple" | "gold";
 }
 
-export const learnerCertificates: LearnerCertificate[] = [
-  { id: "PC-COURSE-20250923-7843", title: "Web Development Fundamentals", kind: "course", typeLabel: "Course Completion Certificate", description: "Awarded for successfully completing the Web Development Fundamentals course.", issued: "Sep 23, 2025", status: "Completed", courseId: web, theme: "blue" },
-  { id: "PC-MODULE-20250915-2210", title: "HTML & CSS", kind: "course", typeLabel: "Module Certificate", description: "Awarded for successfully completing Module 2: HTML & CSS.", issued: "Sep 15, 2025", status: "Completed", courseId: web, theme: "teal" },
-  { id: "PC-COURSE-20250810-5521", title: "Introduction to Web Design", kind: "course", typeLabel: "Course Completion Certificate", description: "Awarded for successfully completing the Introduction to Web Design course.", issued: "Aug 10, 2025", status: "Completed", courseId: "introduction-to-web-design", theme: "purple" },
-  { id: "PC-EXAM-20250923-9102", title: "Final Assessment", kind: "exam", typeLabel: "Exam Certificate", description: "Awarded for passing the final assessment of Web Development Fundamentals.", issued: "Sep 23, 2025", status: "Passed", courseId: web, theme: "gold" },
-];
-
-export function getCertificate(id: string) {
-  return learnerCertificates.find((c) => c.id === id);
-}
-
 export const courseReviews = [
   { author: "Sadia Khan", rating: 5, time: "2 weeks ago", text: "Clear explanations and great practice exercises. The projects really helped me understand the concepts." },
   { author: "Tanvir Hasan", rating: 5, time: "1 month ago", text: "The instructor explains everything step by step. Highly recommended for beginners." },

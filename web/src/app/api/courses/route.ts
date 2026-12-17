@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/server/authSession";
 import { lookupAccount } from "@/lib/server/authRepository";
 import { getCourses, saveCourse, type CourseRecord } from "@/lib/server/entityRepository";
+import { shareCatalogue } from "@/lib/server/catalogueShare";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Course id and title are required." }, { status: 400 });
     }
     const saved = saveCourse(caller, body);
+    void shareCatalogue(true); // the phone app lists the courses published here
     return NextResponse.json({ ok: true, course: saved });
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Failed to save course";

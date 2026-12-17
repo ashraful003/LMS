@@ -14,7 +14,8 @@ Source: `Proshikhon_Developer_Technical_Proposal.docx`. This file maps its secti
 | API (port 4000) | `backend`: `npm run start:dev` |
 | Web (port 3000) | `web`: `npm run dev` |
 
-On other ports, set `PORT`, `APP_URL` and `CORS_ORIGINS` for the API and `BACKEND_API_URL` for the web app.
+On other ports, set `PORT`, `APP_URL` and `CORS_ORIGINS` for the API and `BACKEND_API_URL` for the web app. The studio's
+uploads go from the browser to the API at `APP_URL`, so the website's address has to be in `CORS_ORIGINS`.
 Browser tests: `web`: `npx playwright test` (`E2E_BASE_URL` if the site is not on port 3000).
 
 ## Sprint 1: tenancy, roles, dashboard (§4.1, §9)
@@ -372,7 +373,9 @@ phone reads it as before, and the website keeps its tables in schema `web` as a 
 | Shared | Where it is kept | What is not shared |
 |---|---|---|
 | Name, phone, location, bio, date of birth, gender; photo | `users`; `user_records` (`photo`) | The website's education, skills, interests and social links; the phone's job title and employee id; department |
-| Lessons completed and courses enrolled in | `user_records` (`progress`) | Quiz scores and attempts, assignment submissions, notes, certificates |
+| Which courses are listed, with their outline, text and instructor | `courses` (`web_listed`), `modules`, `lessons` | Quizzes and their answers, resources, reviews |
+| Lessons completed, courses enrolled in, learning time | `user_records` (`progress`, `activity`) | Quiz scores and attempts, assignment submissions, notes |
+| Course-completion certificates | `user_records` (`certificate`) | The certificates of organisation training (Sprint 5), which have their own table |
 | Course bookmarks | `user_records` (`bookmark`) | The website's lesson and playlist bookmarks |
 | Theme, language, e-mail notifications | `user_records` (`settings`) | The website's time zone, visibility, marketing and two-factor switches and notification categories; the phone's learning preferences |
 | Notifications, read and removed | `notifications`, `user_notification_states`, `user_records` (`notification`) | The website's sample notifications on the learner page |
@@ -380,7 +383,19 @@ phone reads it as before, and the website keeps its tables in schema `web` as a 
 - The website calls `POST /internal/sync` (service key) before it shows any of these, at most once a second per
   person, and `POST /internal/sync/change` when something changes (`web/src/lib/server/sharedAccount.ts`,
   `backend/src/modules/web-bridge/web-sync.service.ts`). It names a course by its own id (`courses.external_ref`) and a
-  lesson by its number; all 11 catalogue courses match the API's lesson for lesson.
+  lesson by its number.
+- **One catalogue.** The website sends its courses (the built-in ones and every course published in the studio) to
+  `POST /internal/catalogue` when they change, and at least every 5 minutes while it is being used
+  (`web/src/lib/server/catalogueShare.ts`, `backend/src/modules/web-bridge/web-catalogue.service.ts`). The phone asks
+  `GET /courses?catalogue=web`, so it lists what the website lists. A course unpublished on the website leaves the
+  list; it and anyone's progress in it are kept. The API's own sample courses stay in the database but are not listed
+  in the phone app. Migrations `0006_web_catalogue` and `0007_web_instructor_name`.
+- **One certificate per finished course.** The API makes it when a course is finished on the website, the phone app
+  when it is finished there, and both show the same list. It replaces four sample certificates the website showed to
+  everyone.
+- **Learning time** is the length of the lessons finished, on both sides. The phone's Progress screen shows it under
+  "All Time"; "This Week" and "This Month" count the days, which have what was learned on the phone and, from now on,
+  on the website. Lessons finished on the website before this have no day in the phone's chart.
 - What someone had only on the website (bookmarks, settings, profile fields the API had empty) is handed over once,
   and never over something the phone app already has. Completed lessons are sent on every sync and only ever added.
 - The website shows a phone change on the next page load. The phone shows a website change when it comes back to the
@@ -389,11 +404,9 @@ phone reads it as before, and the website keeps its tables in schema `web` as a 
   raised then is sent later; a profile, setting or bookmark change made then is replaced by the API's copy.
 - **Lessons completed in the phone app are not watch-checked**, and they now count on the website too: the phone app
   has no watch tracking on its catalogue lessons.
-- **Courses that exist on one side only are not shared:** courses a trainer published only in the website's studio,
-  and the API's own sample courses, which have no website id. Some of those carry the same title as a catalogue course,
-  so the phone lists both.
-- A course finished on the website shows as finished on the phone, but the phone makes its certificate only for a
-  course finished on the phone.
+- **The phone app does not have the website's module quizzes or the videos a trainer uploaded**, so those courses can
+  be read and ticked off there, not tested or watched.
+- The website's tasks, exams and messages on the learner pages are still sample data.
 - A password changed on the phone does not close a website session that is already open; it ends when it expires.
 - Signing in on the website needs the API to be running; it says "Sign-in is unavailable" when it is not.
 
@@ -409,8 +422,14 @@ Fixed on the way:
 - The end-to-end suites now run one at a time: each removes all test accounts when it finishes, including those
   another suite was still using.
 
-Checks: `backend/test/web-sync.e2e-spec.ts` (8 tests), a script against the running website and API (29 checks, each
-change made on one side and read on the other), and the browser suite (6). No phone or emulator was used.
+Also fixed: the phone's course pictures were blank (they named image files that do not exist; it now draws the
+artwork the app already had), and it showed made-up lesson text, outcomes and ratings; the website's My Courses left out
+courses with progress once any course had been published from the studio; a learner who had not enrolled got "page not
+found" from a lesson link and is now sent to the course.
+
+Checks: `backend/test/web-sync.e2e-spec.ts` (8 tests) and `web-catalogue.e2e-spec.ts` (6), scripts against the running
+website and API (each change made on one side and read on the other), the browser suite (6), and the phone app built
+for a browser. No phone or emulator was used.
 
 ## Where the phone app keeps its data (PostgreSQL through the API)
 

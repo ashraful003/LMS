@@ -54,6 +54,22 @@ class CourseLocalDataSource {
     await _db.categories.clear();
   }
 
+  /// The server's list, whole: what it no longer offers leaves the phone too.
+  Future<void> replaceAll({
+    required List<CategoryModel> categories,
+    required List<CourseModel> courses,
+    required List<LessonModel> lessons,
+  }) async {
+    await putAll(categories: categories, courses: courses, lessons: lessons);
+    Set<String> ids(Iterable<String> kept) => kept.toSet();
+    final keptCategories = ids(categories.map((c) => c.id));
+    final keptCourses = ids(courses.map((c) => c.id));
+    final keptLessons = ids(lessons.map((l) => l.id));
+    await _db.categories.deleteAll(_db.categories.keys.where((k) => !keptCategories.contains(k)).toList());
+    await _db.courses.deleteAll(_db.courses.keys.where((k) => !keptCourses.contains(k)).toList());
+    await _db.lessons.deleteAll(_db.lessons.keys.where((k) => !keptLessons.contains(k)).toList());
+  }
+
   Future<void> putAll({
     required List<CategoryModel> categories,
     required List<CourseModel> courses,

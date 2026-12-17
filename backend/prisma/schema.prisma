@@ -319,6 +319,7 @@ model Course {
   reviewsCount        Int            @default(0)
   enrolledLearners    Int            @default(0)
   instructorId        String? @db.Uuid
+  instructorName      String?        @map("instructor_name") @db.VarChar(191) // as the website names them
   coverArt            String         @default("webdev")
   thumbnailFileId     String?
   imageUrl            String?
@@ -344,7 +345,8 @@ model Course {
   version             Int            @default(1)
   draftVersion        Int?           @map("draft_version") // set while a published course has unpublished edits
   validityMonths      Int?           @map("validity_months") // certificates expire and need recertification after this
-  externalRef         String?        @unique @map("external_ref") // id in the web app's built-in catalogue
+  externalRef         String?        @unique @map("external_ref") // id of the course on the website
+  webListed           Boolean        @default(false) @map("web_listed") // the website offers it now, so the phone app lists it
   roleAssignments     RoleModuleAssignment[]
 
   @@index([organizationId, status])
@@ -405,6 +407,7 @@ model Lesson {
   mediaFileId     String?
   position        Int                @default(0)
   isPreview       Boolean            @default(false)
+  externalRef     String?            @map("external_ref") @db.VarChar(160) // id of the lesson on the website
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { allCourses, getCourse, getLesson, getModule, type Course, type Lesson, type Module, type Resource } from "@/lib/learner/catalog";
-import { getCertificate, learnerCertificates } from "@/lib/learner/content";
+import { certificateFor, certificatesFor } from "@/lib/server/certificates";
 import { bad, requireLearner } from "@/lib/server/learnerApi";
 import { buildCertificatePdf, buildDocumentPdf, buildDocx, buildWav, buildZip, type PdfPage } from "@/lib/server/learnerFiles";
 
@@ -144,12 +144,12 @@ export function GET(_request: Request, { params }: { params: { fileId: string } 
   }
 
   if (fileId === "certificates-all") {
-    const entries = learnerCertificates.map((c) => ({ name: `${c.title} - ${c.typeLabel}.pdf`, data: buildCertificatePdf({ name: learner.name, title: c.title, typeLabel: c.typeLabel, issued: c.issued, id: c.id }) }));
+    const entries = certificatesFor(learner.email).map((c) => ({ name: `${c.title} - ${c.typeLabel}.pdf`, data: buildCertificatePdf({ name: learner.name, title: c.title, typeLabel: c.typeLabel, issued: c.issued, id: c.id }) }));
     return file(buildZip(entries), "My Certificates.zip", "application/zip");
   }
 
   if (fileId.startsWith("certificate-")) {
-    const cert = getCertificate(fileId.slice(12));
+    const cert = certificateFor(learner.email, fileId.slice(12));
     if (!cert) return bad("Certificate not found.", 404);
     return file(buildCertificatePdf({ name: learner.name, title: cert.title, typeLabel: cert.typeLabel, issued: cert.issued, id: cert.id }), `${cert.title} Certificate.pdf`, "application/pdf");
   }

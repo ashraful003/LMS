@@ -12,7 +12,7 @@ export default async function ModuleQuizResultPage({ params }: { params: { cours
   const mod = course && getModule(course, params.moduleId);
   if (!course || !mod?.quiz) notFound();
   const { snap } = await loadLearner(learnerHref.moduleQuizResult(course.id, mod.id));
-  if (!isEnrolled(snap, course.id)) notFound();
+  if (!isEnrolled(snap, course.id)) redirect(learnerHref.course(course.id));
   if (!latestAttempt(snap, course.id, mod.quiz.id)) redirect(learnerHref.moduleQuiz(course.id, mod.id));
   return <ModuleQuizResult courseId={course.id} moduleId={mod.id} snap={snap} initialCourse={course} />;
 }

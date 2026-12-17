@@ -6,22 +6,22 @@ import { BarChart3, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, Copy, Dow
 import { SharedShell } from "@/components/layout/SharedShell";
 import { useSession } from "@/components/providers/SessionProvider";
 import { learnerHref } from "@/lib/learner/catalog";
-import { getCertificate, learnerCertificates, type LearnerCertificate } from "@/lib/learner/content";
+import type { LearnerCertificate } from "@/lib/learner/content";
 import { cn } from "@/lib/utils";
 import { CertificateDocument, CertificateThumb, Confetti, MiniMountains, Seal } from "../art";
 import { BTN_OUTLINE, BTN_PRIMARY, CARD, Crumbs, Modal, NAVY, NeedHelp, fileHref, useToast } from "../kit";
 
 type Tab = "all" | "course" | "exam";
 
-export function MyCertificates() {
+export function MyCertificates({ certificates }: { certificates: LearnerCertificate[] }) {
   const { user } = useSession();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
   const [verify, setVerify] = useState(false);
-  const course = learnerCertificates.filter((c) => c.kind === "course");
-  const exam = learnerCertificates.filter((c) => c.kind === "exam");
+  const course = certificates.filter((c) => c.kind === "course");
+  const exam = certificates.filter((c) => c.kind === "exam");
   const q = query.trim().toLowerCase();
-  const visible = learnerCertificates.filter((c) => (tab === "all" ? true : c.kind === tab)).filter((c) => !q || `${c.title} ${c.typeLabel} ${c.description}`.toLowerCase().includes(q));
+  const visible = certificates.filter((c) => (tab === "all" ? true : c.kind === tab)).filter((c) => !q || `${c.title} ${c.typeLabel} ${c.description}`.toLowerCase().includes(q));
 
   return (
     <SharedShell>
@@ -49,7 +49,7 @@ export function MyCertificates() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="flex flex-wrap gap-2 lg:flex-nowrap" role="tablist">
               {[
-                { id: "all" as Tab, label: `All Certificates (${learnerCertificates.length})` },
+                { id: "all" as Tab, label: `All Certificates (${certificates.length})` },
                 { id: "course" as Tab, label: `Course Certificates (${course.length})` },
                 { id: "exam" as Tab, label: `Exam Certificates (${exam.length})` },
               ].map((t) => (
@@ -65,7 +65,7 @@ export function MyCertificates() {
           </div>
 
           <ul className="space-y-3">
-            {visible.length === 0 && <li className={cn(CARD, "p-10 text-center text-sm text-[#4b5a7a]")}>No certificates match your search.</li>}
+            {visible.length === 0 && <li className={cn(CARD, "p-10 text-center text-sm text-[#4b5a7a]")}>{certificates.length ? "No certificates match your search." : "No certificates yet. Finish a course to earn one."}</li>}
             {visible.map((c) => (
               <li key={c.id} className={cn(CARD, "flex flex-col gap-5 px-4 py-3 md:flex-row md:items-center")}>
                 <Link href={`/learn/certificates/${c.id}`} className="flex-none">
@@ -105,7 +105,7 @@ export function MyCertificates() {
                 <Seal className="h-16 w-16" />
               </span>
               <span>
-                <span className={cn("block text-[44px] font-bold leading-none", NAVY)}>{learnerCertificates.length}</span>
+                <span className={cn("block text-[44px] font-bold leading-none", NAVY)}>{certificates.length}</span>
                 <span className="block text-[17px] text-[#1f2f5c]">Certificates Earned</span>
               </span>
             </div>
@@ -157,22 +157,22 @@ export function MyCertificates() {
           </section>
         </aside>
       </div>
-      {verify && <VerifyModal onClose={() => setVerify(false)} />}
+      {verify && <VerifyModal certificates={certificates} onClose={() => setVerify(false)} />}
     </SharedShell>
   );
 }
 
-function VerifyModal({ onClose }: { onClose: () => void }) {
+function VerifyModal({ certificates, onClose }: { certificates: LearnerCertificate[]; onClose: () => void }) {
   const [id, setId] = useState("");
   const [result, setResult] = useState<LearnerCertificate | null | undefined>(undefined);
   return (
     <Modal title="Verify a Certificate" onClose={onClose}>
-      <p className="text-[15px] text-[#3d4b6b]">Enter a certificate ID (for example PC-COURSE-20250923-7843) to confirm it was issued by Proshikhon.</p>
+      <p className="text-[15px] text-[#3d4b6b]">Enter a certificate ID (for example {certificates[0]?.id ?? "PR-WD-2026-0001"}) to confirm it was issued by Proshikhon.</p>
       <form
         className="mt-4 flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setResult(getCertificate(id.trim().toUpperCase()) ?? null);
+          setResult(certificates.find((c) => c.id.toUpperCase() === id.trim().toUpperCase()) ?? null);
         }}
       >
         <input value={id} onChange={(e) => setId(e.target.value)} placeholder="Certificate ID" aria-label="Certificate ID" className="h-11 flex-1 rounded-md border border-[#cfd8e8] px-3 text-[15px] focus:border-[#1a5cff] focus:outline-none focus:ring-2 focus:ring-[#1a5cff]/20" />
@@ -198,8 +198,7 @@ function VerifyModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function CertificateDetails({ certId }: { certId: string }) {
-  const cert = getCertificate(certId)!;
+export function CertificateDetails({ cert }: { cert: LearnerCertificate }) {
   const { user } = useSession();
   const toast = useToast();
   const frame = useRef<HTMLDivElement>(null);

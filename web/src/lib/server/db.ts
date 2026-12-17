@@ -118,6 +118,18 @@ function migrate(db: DatabaseSync) {
       api_user_id TEXT NOT NULL
     );
 
+    -- certificates for finished courses, issued by the API or the phone app
+    CREATE TABLE IF NOT EXISTS shared_certificates (
+      email         TEXT NOT NULL,
+      id            TEXT NOT NULL,
+      course_id     TEXT NOT NULL DEFAULT '',
+      title         TEXT NOT NULL,
+      instructor    TEXT NOT NULL DEFAULT '',
+      credential_id TEXT NOT NULL,
+      issued_at     TEXT NOT NULL,
+      PRIMARY KEY (email, id)
+    );
+
     -- the API's copy of a person's notifications, which the phone app reads too
     CREATE TABLE IF NOT EXISTS shared_notifications (
       email       TEXT NOT NULL,

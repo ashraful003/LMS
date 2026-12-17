@@ -24,7 +24,7 @@ class CourseRepositoryImpl implements CourseRepository {
             final remoteData = await remote.getCourses();
             if (remoteData.courses.isNotEmpty) {
               final remoteCats = await remote.getCategories();
-              await _local.putAll(
+              await _local.replaceAll(
                 categories: remoteCats.isNotEmpty ? remoteCats : _local.getCategories(),
                 courses: remoteData.courses,
                 lessons: remoteData.lessons,

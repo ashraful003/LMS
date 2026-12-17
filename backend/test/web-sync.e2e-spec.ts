@@ -143,6 +143,7 @@ describe('One set of data for the website and the phone', () => {
     expect(record.data.completedLessonIds).toEqual([lesson.get('1.1')]);
     expect(record.data.totalLessons).toBe(4);
     expect(record.data.completedAt).toBeNull();
+    expect(record.data.learningSeconds).toBe(15 * 60);
 
     await phoneSaves(person, 'progress', slug, {
       ...record.data,
@@ -151,14 +152,24 @@ describe('One set of data for the website and the phone', () => {
     const state = await sync(person);
     expect(state.courses.find((c: any) => c.ref === ref).lessons.sort()).toEqual(['1.1', '2.1']);
 
+    // a record that has the lesson but not its time gets the time when the website next asks
+    await sync(person, { courses: [{ ref, lessons: ['1.1', '2.1'], enrolled: true }] });
+    expect((await phoneRecords(person)).get(`progress/${slug}`).data.learningSeconds).toBe(30 * 60);
+
     await change(person, { completed: { ref, lessons: ['1.2', '2.2'] } });
     record = (await phoneRecords(person)).get(`progress/${slug}`);
+    expect(record.data.learningSeconds).toBe(60 * 60);
+    // and today in the phone's weekly chart has what was learned on the website, once
+    await change(person, { completed: { ref, lessons: ['1.2'] } });
+    const days = [...(await phoneRecords(person)).values()].filter((r) => r.collection === 'activity');
+    expect(days.map((r) => r.data.seconds)).toEqual([30 * 60]);
     expect(record.data.completedLessonIds).toHaveLength(4);
     expect(record.data.completedAt).toBeTruthy();
 
     await change(person, { uncompleted: { ref, lessons: ['2.2'] } });
     record = (await phoneRecords(person)).get(`progress/${slug}`);
     expect(record.data.completedLessonIds).not.toContain(lesson.get('2.2'));
+    expect(record.data.learningSeconds).toBe(45 * 60);
     expect(record.data.completedAt).toBeNull();
   });
 

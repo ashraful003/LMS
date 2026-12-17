@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { applyChanges, isPlatformCollection, listRecords, resetCollection, type StoredRecord } from "@/lib/server/platformStore";
 import { requireSession } from "@/lib/server/currentUser";
 import { lookupAccount } from "@/lib/server/authRepository";
+import { shareCatalogue } from "@/lib/server/catalogueShare";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,9 @@ export async function POST(req: Request, { params }: { params: { collection: str
     const body = (await req.json()) as { upserts?: StoredRecord[]; deletes?: string[] };
     const upserts = Array.isArray(body.upserts) ? body.upserts.filter((u) => u && u.id !== undefined) : [];
     const deletes = Array.isArray(body.deletes) ? body.deletes : [];
-    return NextResponse.json({ ok: true, ...applyChanges(collection, upserts, deletes, scope) });
+    const result = applyChanges(collection, upserts, deletes, scope);
+    if (collection === "org.courses") void shareCatalogue(true); // may publish or withdraw a course
+    return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     console.error(`Failed to write platform collection ${collection}:`, error);
     return NextResponse.json({ ok: false, error: "Failed to save data" }, { status: 500 });

@@ -4,7 +4,8 @@ import { inboxRef, outgoingNotice, sharedApi, type SharedNotice, type SharedStat
 import { getAccountSettings, updateAccountSettings } from "./accountRepository";
 import { getProfile, updateProfile } from "./profileRepository";
 import { updateUserNotificationState } from "./notificationsRepository";
-import { enroll, ensureSeed, getSnapshot, isEnrolled, setLessonDone, toggleBookmark } from "./learnerRepository";
+import { enroll, ensureSeed, getEnrichedCourse, getSnapshot, isEnrolled, setLessonDone, toggleBookmark } from "./learnerRepository";
+import { shareCatalogue } from "./catalogueShare";
 import { allLessons, getCourse } from "@/lib/learner/catalog";
 import type { Language, SettingsUpdate, Theme } from "@/lib/accountSettings";
 import { AVATAR_MAX_CHARS, type ProfileUpdate } from "@/lib/profile";
@@ -59,8 +60,11 @@ function localCourses(email: string) {
   }));
 }
 
+/** A built-in course or one published in the studio. */
+const courseById = (id: string) => getCourse(id) ?? getEnrichedCourse(id);
+
 function lessonNumbers(courseId: string, lessonIds: string[]) {
-  const course = getCourse(courseId);
+  const course = courseById(courseId);
   if (!course) return [];
   const numbers = new Map(allLessons(course).map(({ lesson }) => [lesson.id, lesson.number]));
   return lessonIds.map((id) => numbers.get(id)).filter((n): n is string => !!n);
@@ -113,6 +117,7 @@ async function pull(email: string) {
   if (!user) return;
   const learner = user.role === "learner";
   if (learner) ensureSeed(email); // the demo learner's starting progress, before it is read
+  await shareCatalogue(); // the API has to know these courses before it can match progress to them
 
   const known = db.prepare("SELECT api_user_id FROM shared_sync WHERE email = ?").get(email) as { api_user_id: string } | undefined;
   const state = await sharedApi.sync({
@@ -130,6 +135,7 @@ async function pull(email: string) {
   }
 
   applyProfile(email, state);
+  applyCertificates(email, state);
   applySettings(email, state);
   if (learner) await applyLearning(email, state);
   applyNotifications(email, state.notifications);
@@ -162,11 +168,18 @@ function applySettings(email: string, { settings }: SharedState) {
   if (Object.keys(update).length) updateAccountSettings(email, update);
 }
 
+function applyCertificates(email: string, { certificates }: SharedState) {
+  const db = getDb();
+  db.prepare("DELETE FROM shared_certificates WHERE email = ?").run(email);
+  const insert = db.prepare("INSERT OR IGNORE INTO shared_certificates (email, id, course_id, title, instructor, credential_id, issued_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  for (const c of certificates ?? []) insert.run(email, c.id, c.ref, c.title, c.instructor, c.credentialId, c.issuedAt);
+}
+
 /** Lessons finished and courses bookmarked in the phone app. */
 async function applyLearning(email: string, state: SharedState) {
   const records: { courseRef: string; moduleRef: string; lessonRef: string }[] = [];
   for (const { ref, lessons } of state.courses) {
-    const course = getCourse(ref);
+    const course = courseById(ref);
     if (!course) continue;
     const snap = getSnapshot(email);
     if (!isEnrolled(snap, course.id)) enroll(email, course.id);

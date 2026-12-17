@@ -21,11 +21,13 @@ export class CoursesService {
   constructor(private prisma: PrismaService,
     private platform: PlatformPrismaService,) {}
 
-  async listCategories() {
+  async listCategories(catalogue?: string) {
+    const listed = catalogue === 'web' ? { webListed: true, status: CourseStatus.PUBLISHED, isPublic: true } : undefined;
     return this.prisma.courseCategory.findMany({
+      where: listed ? { courses: { some: listed } } : undefined,
       orderBy: { position: 'asc' },
       include: {
-        _count: { select: { courses: true } },
+        _count: { select: { courses: listed ? { where: listed } : true } },
       },
     });
   }
@@ -40,7 +42,7 @@ export class CoursesService {
     return this.prisma.courseCategory.create({ data: dto as any });
   }
 
-  async listCourses(query: QueryCoursesDto, userOrgId?: string | null, isStaff = false) {
+  async listCourses(query: QueryCoursesDto, userOrgId?: string | null, isStaff = false, signedIn = false) {
     const page = query.page || 1;
     const limit = query.limit || 20;
     const skip = (page - 1) * limit;
@@ -63,6 +65,10 @@ export class CoursesService {
       ];
     } else if (!isStaff) {
       where.isPublic = true;
+    }
+
+    if (query.catalogue === 'web') {
+      where.webListed = true;
     }
 
     if (query.category) {
@@ -128,6 +134,10 @@ export class CoursesService {
                         kind: true,
                         durationMinutes: true,
                         position: true,
+                        about: true,
+                        objectivesJson: true,
+                        topicsJson: true,
+                        articleJson: true,
                       },
                     },
                   },
@@ -143,6 +153,17 @@ export class CoursesService {
       for (const course of items as any[]) {
         const open = course.isPublic || !course.organizationId || course.organizationId === userOrgId;
         course.modules = open ? course.modules.filter((m: any) => m.courseVersion === course.version) : [];
+        // what a lesson says is for people who are signed in, as on the website; anyone else sees the outline
+        if (!signedIn) {
+          for (const module of course.modules) {
+            for (const lesson of module.lessons) {
+              delete lesson.about;
+              delete lesson.objectivesJson;
+              delete lesson.topicsJson;
+              delete lesson.articleJson;
+            }
+          }
+        }
       }
     }
 

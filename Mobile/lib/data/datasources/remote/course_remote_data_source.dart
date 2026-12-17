@@ -11,7 +11,10 @@ class CourseRemoteDataSource {
   final ApiClient _client;
 
   Future<List<CategoryModel>> getCategories() async {
-    final response = await _client.get('/courses/categories');
+    final response = await _client.get(
+      '/courses/categories',
+      queryParams: _website,
+    );
     List rawList = [];
     if (response is List) {
       rawList = response;
@@ -49,6 +52,39 @@ class CourseRemoteDataSource {
 
   static const _pageSize = 100;
 
+  /// The phone lists the courses the website offers.
+  static const _website = {'catalogue': 'web'};
+
+  static List<String> _strings(Object? list) =>
+      list is List ? [for (final e in list) if (e != null && '$e'.isNotEmpty) '$e'] : const [];
+
+  static String _text(Object? value) => value is String ? value.trim() : '';
+
+  /// A lesson's article (paragraphs, headings, take-aways, code and tables) as readable text.
+  static String _article(Object? blocks) {
+    if (blocks is! List) return '';
+    final parts = <String>[];
+    for (final block in blocks) {
+      if (block is! Map) continue;
+      final text = _text(block['text']);
+      switch (block['type']) {
+        case 'takeaway':
+          parts.add([_text(block['title']), text].where((s) => s.isNotEmpty).join('\n'));
+        case 'code':
+          parts.add(_strings(block['lines']).join('\n'));
+        case 'table':
+          parts.add([
+            _strings(block['head']).join(' | '),
+            for (final row in block['rows'] is List ? block['rows'] as List : const [])
+              _strings(row).join(' | '),
+          ].join('\n'));
+        default:
+          parts.add(text);
+      }
+    }
+    return parts.where((s) => s.isNotEmpty).join('\n\n');
+  }
+
   Future<({List<CourseModel> courses, List<LessonModel> lessons})> getCourses() async {
     final coursesList = <CourseModel>[];
     final lessonsList = <LessonModel>[];
@@ -58,7 +94,7 @@ class CourseRemoteDataSource {
       // without include=curriculum the list only counts the modules, and every course has no lessons
       final response = await _client.get(
         '/courses',
-        queryParams: {'include': 'curriculum', 'limit': '$_pageSize', 'page': '$page'},
+        queryParams: {..._website, 'include': 'curriculum', 'limit': '$_pageSize', 'page': '$page'},
       );
       List batch = [];
       if (response is List) {
@@ -83,7 +119,9 @@ class CourseRemoteDataSource {
       final category = raw['category'];
       final categoryId = category is Map ? (category['slug'] ?? category['id'] ?? 'tech') : 'tech';
       final instructor = raw['instructor'];
-      final instructorName = instructor is Map ? (instructor['fullName'] ?? 'Ahmad Rahman') : 'Ahmad Rahman';
+      final instructorName = _text(raw['instructorName']).isNotEmpty
+          ? _text(raw['instructorName'])
+          : (instructor is Map ? _text(instructor['fullName']) : '');
 
       final modules = raw['modules'] as List? ?? [];
       final lessonIds = <String>[];
@@ -106,6 +144,10 @@ class CourseRemoteDataSource {
               ? LessonType.video
               : LessonType.reading;
 
+          final subtitle = _text(l['subtitle']);
+          final about = _text(l['about']);
+          final article = _article(l['articleJson']);
+          final objectives = _strings(l['objectivesJson']);
           lessonsList.add(
             LessonModel(
               id: lId,
@@ -113,15 +155,11 @@ class CourseRemoteDataSource {
               section: sectionTitle,
               order: order,
               title: l['title'] ?? 'Lesson $order',
-              description: l['subtitle'] ?? l['about'] ?? '',
-              content: l['about'] ?? 'Course lecture material covering core architectural principles and implementations.',
+              description: subtitle.isNotEmpty ? subtitle : about,
+              content: article.isNotEmpty ? article : about,
               type: type,
               durationSeconds: ((l['durationMinutes'] ?? 15) as num).toInt() * 60,
-              keyPoints: [
-                'Production-grade implementation standards',
-                'Scalable design and error resilience',
-                'Enterprise compliance and best practices',
-              ],
+              keyPoints: objectives.isNotEmpty ? objectives : _strings(l['topicsJson']),
             ),
           );
         }
@@ -141,26 +179,21 @@ class CourseRemoteDataSource {
           subtitle: raw['subtitle'] ?? '',
           description: raw['about'] ?? raw['summary'] ?? '',
           instructor: instructorName,
-          instructorTitle: 'Senior Enterprise Lead Instructor',
+          instructorTitle: '',
           categoryId: categoryId,
-          image: _coverToAsset(raw['coverArt'] ?? raw['slug'] ?? ''),
+          image: _artFor(_text(raw['coverArt']), category is Map ? _text(category['name']) : ''),
           durationMinutes: (((raw['hours'] ?? 6) as num) * 60).round(),
           difficulty: difficulty,
-          rating: ((raw['rating'] ?? 4.8) as num).toDouble(),
-          ratingCount: ((raw['reviewsCount'] ?? 40) as num).toInt(),
-          learnersCount: ((raw['enrolledLearners'] ?? 100) as num).toInt(),
+          rating: ((raw['rating'] ?? 0) as num).toDouble(),
+          ratingCount: ((raw['reviewsCount'] ?? 0) as num).toInt(),
+          learnersCount: ((raw['enrolledLearners'] ?? 0) as num).toInt(),
           lessonIds: lessonIds,
-          learningOutcomes: (raw['learnObjectives'] as List?)?.map((e) => e.toString()).toList() ?? [
-            'Master end-to-end industry workflows',
-            'Develop secure, production-ready systems',
-          ],
-          targetAudience: [
-            'Enterprise software engineers',
-            'Corporate professionals & technical leads',
-          ],
-          createdAt: DateTime.now().subtract(const Duration(days: 30)),
-          tags: [categoryId, 'enterprise', 'certification'],
-          isFeatured: true,
+          learningOutcomes: _strings(raw['learnObjectivesJson']),
+          targetAudience: _strings(raw['requirementsJson']),
+          createdAt: DateTime.tryParse(_text(raw['createdAt'])) ?? DateTime.now(),
+          tags: [categoryId],
+          // the ones the website recommends
+          isFeatured: raw['isRecommended'] == true,
           isPopular: true,
           hasCertificate: true,
         ),
@@ -182,14 +215,25 @@ class CourseRemoteDataSource {
     return 0xFF2563EB;
   }
 
-  static String _coverToAsset(String art) {
-    if (art.contains('python')) return 'assets/images/courses/python.png';
-    if (art.contains('web')) return 'assets/images/courses/web_dev.png';
-    if (art.contains('ai')) return 'assets/images/courses/ai_ml.png';
-    if (art.contains('cloud') || art.contains('devops')) return 'assets/images/courses/cloud.png';
-    if (art.contains('ui') || art.contains('design')) return 'assets/images/courses/uiux.png';
-    if (art.contains('sec') || art.contains('cyber')) return 'assets/images/courses/security.png';
-    if (art.contains('lead') || art.contains('agile') || art.contains('project')) return 'assets/images/courses/leadership.png';
-    return 'assets/images/courses/flutter.png';
+  /// Which of the app's drawn course artworks to use (see CourseVisuals), from the website's cover and
+  /// category; anything else gets the general one.
+  static String _artFor(String cover, String category) {
+    final byCover = {
+      'python': 'python',
+      'database': 'sql',
+      'uiux': 'figma',
+      'dsa': 'dsa',
+      'webdesign': 'html',
+    }[cover];
+    if (byCover != null) return byCover;
+    final name = category.toLowerCase();
+    // 'webdev' is also the website's cover when none was chosen, so the category decides then
+    if (cover == 'webdev' && (name.contains('web') || name.contains('tech') || name.contains('program'))) {
+      return 'html';
+    }
+    if (name.contains('design')) return 'figma';
+    if (name.contains('data')) return 'sql';
+    if (name.contains('business') || name.contains('personal')) return 'communication';
+    return '';
   }
 }

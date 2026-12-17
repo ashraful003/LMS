@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, CheckCircle2, ChevronDown, Clock, Filter, Headphones, Play, Search } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { Avatar } from "@/components/common/Avatar";
-import { categories, learnerHref, registerDynamicCourses, type Course } from "@/lib/learner/catalog";
+import { learnerHref, registerDynamicCourses, type Course } from "@/lib/learner/catalog";
 import { courseProgress, nextStep, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
 import { BookSolid } from "@/components/layout/learner/LearnerIcons";
@@ -42,6 +42,8 @@ export function MyCourses({ snap, courses }: { snap: LearnerSnapshot; courses: C
     return () => document.removeEventListener("mousedown", close);
   }, [catOpen]);
 
+  // the categories these courses are really in
+  const categories = useMemo(() => [...new Set(courses.map((c) => c.category))].sort(), [courses]);
   const rows = useMemo(() => courses.map((c) => ({ course: c, p: courseProgress(snap, c), next: nextStep(snap, c) })), [snap, courses]);
   const count = (s: Tab) => (s === "all" ? rows.length : rows.filter((r) => r.p.status === s).length);
   const q = query.trim().toLowerCase();

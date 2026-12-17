@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { CertificateDetails } from "@/components/learner/screens/Certificates";
-import { getCertificate } from "@/lib/learner/content";
+import { certificateFor } from "@/lib/server/certificates";
 import { loadLearner } from "@/lib/server/learnerPage";
 
 export const dynamic = "force-dynamic";
 
 export default async function CertificateDetailsPage({ params }: { params: { certId: string } }) {
-  const cert = getCertificate(params.certId);
+  const { learner } = await loadLearner(`/learn/certificates/${params.certId}`);
+  const cert = certificateFor(learner.email, params.certId);
   if (!cert) notFound();
-  await loadLearner(`/learn/certificates/${cert.id}`);
-  return <CertificateDetails certId={cert.id} />;
+  return <CertificateDetails cert={cert} />;
 }

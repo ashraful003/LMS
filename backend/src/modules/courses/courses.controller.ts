@@ -36,8 +36,8 @@ export class CoursesController {
   @Public()
   @Get('categories')
   @ApiOperation({ summary: 'List all course categories' })
-  async listCategories() {
-    const categories = await this.coursesService.listCategories();
+  async listCategories(@Query('catalogue') catalogue?: string) {
+    const categories = await this.coursesService.listCategories(catalogue);
     return { _message: 'Categories retrieved successfully', items: categories };
   }
 
@@ -64,7 +64,7 @@ export class CoursesController {
       user?.role === PlatformRole.ORG_ADMIN ||
       user?.role === PlatformRole.PLATFORM_ADMIN;
 
-    return this.coursesService.listCourses(query, user?.organizationId, isStaff);
+    return this.coursesService.listCourses(query, user?.organizationId, isStaff, !!user);
   }
 
   @Public()

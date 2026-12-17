@@ -38,6 +38,8 @@ export const queryCoursesSchema = z.object({
   status: z.nativeEnum(CourseStatus).optional(),
   // 'curriculum' adds each course's modules and lesson titles, for apps that keep the whole catalogue
   include: z.enum(['curriculum']).optional(),
+  // 'web' lists only what the website offers now (the phone app's catalogue)
+  catalogue: z.enum(['web']).optional(),
 });
 
 export type QueryCoursesDto = z.infer<typeof queryCoursesSchema>;

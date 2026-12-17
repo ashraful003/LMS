@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronRight, Clock, FileText, Flame, Loader2, Lock, Star, Video } from "lucide-react";
 import { SharedShell } from "@/components/layout/SharedShell";
 import { recommendedCourses, registerDynamicCourses, type Course } from "@/lib/learner/catalog";
-import { learnerCertificates, learnerTasks, type LearnerNotification } from "@/lib/learner/content";
+import { learnerTasks, type LearnerCertificate, type LearnerNotification } from "@/lib/learner/content";
 import { courseProgress, firstName, formatMinutes, learningStreak, nextStep, quizPassed, type LearnerSnapshot } from "@/lib/learner/progress";
 import { cn } from "@/lib/utils";
 import { CourseCover, MiniMountains } from "../art";
@@ -17,6 +17,7 @@ import { NotificationGlyph } from "./notificationGlyphs";
 interface Props {
   snap: LearnerSnapshot;
   courses: Course[];
+  certificates: LearnerCertificate[];
   name: string;
   notifications: (LearnerNotification & { read: boolean })[];
   learningMinutes: number;
@@ -25,7 +26,7 @@ interface Props {
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function Dashboard({ snap, courses, name, notifications, learningMinutes, lessonsCompleted }: Props) {
+export function Dashboard({ snap, courses, certificates, name, notifications, learningMinutes, lessonsCompleted }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [enrolling, setEnrolling] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function Dashboard({ snap, courses, name, notifications, learningMinutes,
     { value: inProgress.length, label: "Active Courses", hint: "Keep learning!", href: "/learn/courses?tab=in-progress", tone: "bg-[#eef4fd]", iconBg: "bg-[#dbe8fb] text-[#1a5cff]", icon: <BookOpen className="h-7 w-7" /> },
     { value: pendingTasks.length, label: "Pending Tasks", hint: "Due this week", href: "/learn/tasks?tab=todo", tone: "bg-[#fdf2ea]", iconBg: "bg-[#fde3cf] text-[#ea580c]", icon: <FileText className="h-7 w-7" /> },
     { value: upcomingExams.length, label: "Upcoming Exams", hint: "Be prepared", href: "/learn/tasks?type=Exam", tone: "bg-[#f1eefd]", iconBg: "bg-[#e3dcfb] text-[#6d28d9]", icon: <CalendarDays className="h-7 w-7" /> },
-    { value: learnerCertificates.length, label: "Certificates Earned", hint: "Great progress!", href: "/learn/certificates", tone: "bg-[#eaf7ef]", iconBg: "bg-[#d3f0de] text-[#16a34a]", icon: <BadgeIcon /> },
+    { value: certificates.length, label: "Certificates Earned", hint: "Great progress!", href: "/learn/certificates", tone: "bg-[#eaf7ef]", iconBg: "bg-[#d3f0de] text-[#16a34a]", icon: <BadgeIcon /> },
   ];
 
   return (

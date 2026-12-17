@@ -26,7 +26,7 @@ export default async function LessonPage({ params }: { params: { courseId: strin
     console.error("[learning] lesson page: could not sync", e instanceof Error ? e.message : e);
   }
   const { snap } = await loadLearner(path);
-  if (!isEnrolled(snap, course.id)) notFound();
+  if (!isEnrolled(snap, course.id)) redirect(learnerHref.course(course.id));
   showModuleCompletedFirst(learner.email, snap, course, mod);
   showModuleOverviewFirst(learner.email, snap, course, mod);
   // Locked lessons can't be opened by typing the URL — back to the module to finish the earlier lessons.
