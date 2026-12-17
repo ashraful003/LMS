@@ -151,9 +151,17 @@ export class AuthController {
   async changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.changePassword(user.id, dto);
-    return { _message: result.message };
+    const { message, ...tokens } = await this.authService.changePassword(
+      user.id,
+      dto,
+      req.ip || '',
+      req.get('user-agent') || '',
+    );
+    this.setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
+    return { _message: message, ...tokens };
   }
 
   @Public()

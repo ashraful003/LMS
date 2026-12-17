@@ -272,10 +272,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required String currentPassword,
     required String newPassword,
   }) => guardApi(() async {
-    await _api.post(
+    final data = await _api.post(
       '/auth/change-password',
       body: {'currentPassword': currentPassword, 'newPassword': newPassword},
     );
+    // the server ends every sign-in, this one included, and hands this phone its new tokens
+    if (data is Map &&
+        data['accessToken'] is String &&
+        data['refreshToken'] is String) {
+      await _api.session.save(
+        access: data['accessToken'] as String,
+        refresh: data['refreshToken'] as String,
+      );
+    }
   });
 
   @override

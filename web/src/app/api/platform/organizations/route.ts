@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/currentUser";
-import { accountExists } from "@/lib/server/authRepository";
+import { createAdminSignIn, findableAccount } from "@/lib/server/authRepository";
+import { AccountsUnavailable } from "@/lib/server/accountsApi";
 import { passwordProblem } from "@/lib/passwordPolicy";
 import {
   listOrganizations,
@@ -104,16 +105,21 @@ export async function POST(request: Request) {
       const adminEmail = String(adminUser.email).trim().toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(adminEmail)) return NextResponse.json({ ok: false, error: "Enter a valid admin email." }, { status: 400 });
       // never touch an existing account (that would let anyone with this form take it over)
-      if (accountExists(adminEmail)) return NextResponse.json({ ok: false, error: "An account with this admin email already exists. Use a different email." }, { status: 409 });
+      if (await findableAccount(adminEmail)) return NextResponse.json({ ok: false, error: "An account with this admin email already exists. Use a different email." }, { status: 409 });
       // the admin signs in with this email and password, so a password is required
       if (!adminUser.password) return NextResponse.json({ ok: false, error: "Set a sign-in password for the organization admin." }, { status: 400 });
       const weak = passwordProblem(adminUser.password, adminEmail);
       if (weak) return NextResponse.json({ ok: false, error: `Admin password: ${weak}` }, { status: 400 });
     }
 
+    // the sign-in comes first: if the API cannot make it, no organization is left half-created
+    if (adminUser?.email && adminUser.password) {
+      await createAdminSignIn(adminUser.email, adminUser.password, adminUser.name?.trim() || organization.name, organization.name);
+    }
     const created = createOrganization(organization, adminUser);
     return NextResponse.json({ ok: true, organization: created });
   } catch (error) {
+    if (error instanceof AccountsUnavailable) return NextResponse.json({ ok: false, error: error.message }, { status: 503 });
     console.error("Failed to create platform organization:", error);
     return NextResponse.json(
       { ok: false, error: "Failed to create organization" },

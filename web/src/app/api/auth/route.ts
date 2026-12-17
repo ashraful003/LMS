@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { accountExists, authenticate, hasOwnPassword, lookupAccount, registerAccount, setPassword, type RegistrationInput } from "@/lib/server/authRepository";
+import { authenticate, findableAccount, lookupAccount, registerAccount, setPassword, type RegistrationInput } from "@/lib/server/authRepository";
+import { AccountsUnavailable } from "@/lib/server/accountsApi";
 import {
   clearFailures,
   clearSessionCookies,
@@ -45,6 +46,15 @@ export function GET() {
 
 /** Server-side accounts: sign-in, sign-out, sign-up, password reset and change. */
 export async function POST(request: Request) {
+  try {
+    return await handle(request);
+  } catch (e) {
+    if (e instanceof AccountsUnavailable) return bad(e.message, 503);
+    throw e;
+  }
+}
+
+async function handle(request: Request) {
   let body: Body;
   try {
     body = (await request.json()) as Body;
@@ -62,16 +72,17 @@ export async function POST(request: Request) {
         const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60_000));
         return bad(`Too many failed sign-in attempts. Try again in ${minutes} minute${minutes > 1 ? "s" : ""}.`, 429);
       }
-      const user = authenticate(email, text(body.password, 200));
-      if (!user) {
+      const signIn = await authenticate(email, text(body.password, 200));
+      if (!signIn) {
         recordFailure(email, ip);
         return bad(GENERIC_LOGIN_ERROR, 401);
       }
+      const { user, mustChangePassword } = signIn;
       clearFailures(email);
       if (user.role === "learner") {
         await syncLearningRecords(user).catch((e) => console.error("[learning] sign-in: could not sync", e instanceof Error ? e.message : e));
       }
-      return signedIn(user, !hasOwnPassword(email));
+      return signedIn(user, mustChangePassword);
     }
 
     case "logout": {
@@ -83,14 +94,14 @@ export async function POST(request: Request) {
     }
 
     case "register": {
-      const result = registerAccount(body as unknown as RegistrationInput);
+      const result = await registerAccount(body as unknown as RegistrationInput);
       return result.ok ? signedIn(result.user, false, 201) : NextResponse.json(result, { status: 400 });
     }
 
     // Step 1 of "forgot password": always the same answer, so the form can't be used to discover accounts.
     case "reset-request": {
       const response: Record<string, unknown> = { ok: true, message: "If an account exists for that email, a password reset link has been sent. It expires in 30 minutes." };
-      if (/^\S+@\S+\.\S+$/.test(email) && accountExists(email)) {
+      if (/^\S+@\S+\.\S+$/.test(email) && (await findableAccount(email))) {
         const token = createResetToken(email);
         const link = `/reset-password?token=${token}`;
         // There is no mail server yet. Development builds hand the link back so the flow can be tested;
@@ -117,7 +128,7 @@ export async function POST(request: Request) {
       const weak = passwordProblem(password, owner);
       if (weak) return bad(weak);
       if (!consumeResetToken(token)) return bad("This reset link is invalid or has expired. Request a new one.", 410);
-      setPassword(owner, password);
+      await setPassword(owner, password);
       revokeAllSessions(owner);
       clearFailures(owner);
       return NextResponse.json({ ok: true });
@@ -127,7 +138,7 @@ export async function POST(request: Request) {
       const session = getSession();
       if (!session) return bad("Please sign in again.", 401);
       if (email && email !== session.email) return bad("Please sign in again.", 401);
-      if (!authenticate(session.email, text(body.current, 200))) {
+      if (!(await authenticate(session.email, text(body.current, 200)))) {
         recordFailure(session.email, clientIp());
         return bad("Your current password is incorrect.", 403);
       }
@@ -135,7 +146,7 @@ export async function POST(request: Request) {
       const weak = passwordProblem(password, session.email);
       if (weak) return bad(weak);
       if (password === text(body.current, 200)) return bad("Choose a password different from your current one.");
-      setPassword(session.email, password);
+      await setPassword(session.email, password);
       // every other device is signed out; this one gets a fresh session without the "must change" flag
       revokeAllSessions(session.email);
       const user = lookupAccount(session.email);

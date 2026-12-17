@@ -306,7 +306,7 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS learner_inbox_by_user ON learner_inbox (email, at_ms);
 
-    -- Sign-in passwords (scrypt). Demo accounts without a row use the shared demo password.
+    -- Which accounts have a sign-in. Passwords are in the API; salt and hash are only filled in rows older than that.
     CREATE TABLE IF NOT EXISTS auth_credentials (
       email       TEXT PRIMARY KEY,
       salt        TEXT NOT NULL,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/server/currentUser";
 import { loginStatus, lookupAccount, PROVISION_ROLES, provisionAccount, type ProvisionRole } from "@/lib/server/authRepository";
+import { AccountsUnavailable } from "@/lib/server/accountsApi";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   const email = text(body.email).trim().toLowerCase();
   if (email === scope.me.email) return NextResponse.json({ error: "Change your own password from your profile instead.", field: "email" }, { status: 400 });
 
-  const result = provisionAccount(
+  const result = await provisionAccount(
     {
       name: text(body.name, 80),
       email,
@@ -53,7 +54,10 @@ export async function POST(request: Request) {
       mustChange: body.mustChange !== false,
     },
     { allowExisting: action === "set-password" },
-  );
+  ).catch((e) => {
+    if (!(e instanceof AccountsUnavailable)) throw e;
+    return { ok: false as const, status: 503, field: undefined, message: e.message };
+  });
   if (!result.ok) return NextResponse.json({ error: result.message, field: result.field }, { status: result.status });
   return NextResponse.json({ ok: true, created: result.created, user: { email: result.user.email, role: result.user.role, tenant: result.user.tenant, name: result.user.name } }, { status: result.created ? 201 : 200 });
 }

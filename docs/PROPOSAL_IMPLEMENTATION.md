@@ -303,6 +303,8 @@ so no player switches to it by itself.
 
 ## Where the website keeps its data (PostgreSQL, schema `web`)
 
+Passwords are no longer among the website's data: see "One account for the website and the phone app" below.
+
 Until now the website had a second, hidden database: a SQLite file (`web/data/proshikhon.db`) that held accounts,
 sign-in credentials and sessions, settings, notifications, the platform-admin and organization-admin records, the
 trainer studio documents (courses, modules, lessons, activity), support tickets and messages. Only the training
@@ -331,6 +333,45 @@ their bytes are on this computer's disk. The tables of schema `web` are keyed by
 API's row-level security (the role split keeps the two schemas apart instead). No backup job exists: use
 `pg_dump` on port 5433.
 
+## One account for the website and the phone app
+
+The proposal has one backend (the NestJS API) with the website and the phone app as its two clients. The website
+still had its own accounts and password hashes in schema `web`: signing up or changing a password on one side did
+not exist on the other. Passwords are now only in the API.
+
+| Action on the website | What the website calls (with `LEARNING_SERVICE_KEY`) |
+|---|---|
+| Sign in | `POST /internal/accounts/verify`; the website then makes its own session cookie as before |
+| Sign up | `POST /internal/accounts` |
+| Forgot password, reset | `POST /internal/accounts/exists`, then `POST /internal/accounts/password` |
+| Change password | `verify` with the old one, then `password` |
+| An administrator creates a sign-in or resets one | `POST /internal/accounts/provision` |
+
+- The website keeps who may ask for what (roles, organizations, its 5-tries lock). The API refuses an administrator
+  who reaches for a platform admin, another organization's member or somebody's personal account.
+- Someone who registered on the phone gets a website record at the first website sign-in, with the name, role and
+  organization the API knows.
+- **A new password ends the other sign-ins.** The API now deletes the refresh tokens as well as ending the sessions;
+  before, a phone stayed signed in after a password change or reset. The phone that changes its own password is
+  given new tokens in the same answer.
+- The website's `auth_credentials` table only records that an account has a password. Accounts that had a password
+  only on the website get one in the API through "Forgot password" (on this machine there were none besides the demo
+  accounts, whose passwords are the same on both sides).
+- The demo accounts are not asked to change the demo password any more. An administrator's temporary password still
+  is. **Remove the demo accounts before going live.**
+
+Checks: `backend/test/web-accounts.e2e-spec.ts` (10 tests), and on the running website and API: the four demo
+accounts, sign-up on either side then sign-in on the other, change and reset, an HR-made sign-in, a new organization
+with its admin, and the takeover attempts refused. The browser suite (6) and the phone's live test (2) pass.
+
+**What is still separate.** Sharing the account does not share everything a person does:
+
+- Company training (the Sprint 3-5 videos, quizzes, certificates) is the same data on both: it is in the API's tables.
+- The website keeps its own profile (name, phone, location), course catalogue progress, bookmarks, settings and
+  notifications in schema `web`; the phone keeps its own in `user_records`. A change on one does not appear on the other.
+- A password changed on the phone does not close a website session that is already open; it ends when it expires.
+- Signing in on the website now needs the API to be running; it says "Sign-in is unavailable" when it is not.
+
 ## Where the phone app keeps its data (PostgreSQL through the API)
 
 The Flutter app used to keep everything on the phone (Hive and SharedPreferences): its own accounts, passwords,
@@ -340,7 +381,7 @@ offline, and everything is loaded from the server when someone signs in on a new
 
 | What | Where it is stored | How |
 |---|---|---|
-| Account, password, sessions | `users`, `sessions`, `refresh_tokens` (the website's own tables) | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`. The phone keeps only the access and refresh token, in secure storage. The access token is renewed automatically (one renewal at a time) |
+| Account, password, sessions | `users`, `sessions`, `refresh_tokens` in schema `public`; the same account and password as on the website (see "One account for the website and the phone app") | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`. The phone keeps only the access and refresh token, in secure storage. The access token is renewed automatically (one renewal at a time) |
 | Profile (name, phone, location, bio) | `users` | `PATCH /users/profile` |
 | Department, job title, employee id, avatar colour, photo | `user_records` (`profile`, `photo`) | `/me/records` |
 | Progress, bookmarks, learning time, downloads, certificates, settings (theme, language, learning preferences), notifications the app makes itself | `user_records`, one row per item, per person | `GET/PUT /me/records` |
@@ -395,7 +436,7 @@ and refuses a full organization (`NO_SEATS_LEFT`) or a person who is already in 
 - **Social sign-in** (Google, Facebook, Apple) fakes accounts locally, so it is switched off with a clear message until
   it is built on the server.
 - **Forgot password:** the server creates a long reset code. It is shown on screen while `NODE_ENV=development`; no email
-  is sent (the website works the same way), so in production this step needs an email service.
+  is sent (the website's reset link works the same way), so in production this step needs an email service.
 - **Community** needs a connection to ask or like; the list shows the last copy when offline.
 - The built-in demo account button now fills a real server account (`niloy.debnath@example.com`).
 - The made-up course catalogue, demo notifications and demo user are gone from the app (`test/fixtures/` keeps the

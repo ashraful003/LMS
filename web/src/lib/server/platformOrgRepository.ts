@@ -5,7 +5,6 @@ import type {
   TenantActivityItem,
   TenantRequestItem,
 } from "@/components/platform-admin/PlatformOrganizationsScreen";
-import { setPassword } from "./authRepository";
 
 export const SCOPE = "platform";
 export const COL_ORGS = "organizations";
@@ -648,12 +647,13 @@ export function createOrganization(
      VALUES (?, ?, ?, ?, 0, ?)`,
   ).run(SCOPE, COL_ORGS, org.id, JSON.stringify(org), now);
 
-  // A new org admin account is created only for an unused email. An existing account is never
-  // modified here (no name/tenant/password change), so creating an organization can't take over an account.
+  // A new org admin record is added only for an unused email. An existing account is never modified here
+  // (no name/tenant change), so creating an organization can't take over an account. The sign-in itself is
+  // made in the API by the caller (createAdminSignIn).
   if (adminUser?.email) {
     const email = adminUser.email.trim().toLowerCase();
     try {
-      const inserted = db.prepare(
+      db.prepare(
         `INSERT INTO users (email, role, full_name, phone, tenant, member_since)
          VALUES (?, 'org_admin', ?, '', ?, ?)
          ON CONFLICT(email) DO NOTHING`,
@@ -663,11 +663,6 @@ export function createOrganization(
         org.name,
         new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       );
-
-      // without a password the admin signs in with the temporary password and must change it first
-      if (inserted.changes > 0 && adminUser.password) {
-        setPassword(email, adminUser.password, true);
-      }
     } catch {
       // ignore
     }

@@ -1,15 +1,14 @@
 import "server-only";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { getDb } from "./db";
+import { AccountRefused, accountsApi, type ApiAccount } from "./accountsApi";
 import { ensureAccount } from "./accountRepository";
 import { demoUsers, isRole, type SessionUser } from "@/lib/session";
 import { passwordProblem } from "@/lib/passwordPolicy";
 
 /**
- * Built-in demo accounts and admin-invited users start with this temporary password.
- * Signing in with it only allows changing the password (see the session's mustChangePassword).
+ * Who people are on the website. Their passwords are in the API (see accountsApi.ts): one account for the website
+ * and the phone app.
  */
-export const DEMO_PASSWORD = "Demo@1234";
 
 const normalize = (email: string) => email.trim().toLowerCase();
 
@@ -46,23 +45,26 @@ function userRow(email: string) {
   return getDb().prepare("SELECT email, role, full_name, phone, location, tenant, department, member_since, avatar FROM users WHERE email = ?").get(email) as UserRow | undefined;
 }
 
-function hashPassword(password: string, salt = randomBytes(16).toString("hex")) {
-  return { salt, hash: scryptSync(password, salt, 32).toString("hex") };
-}
-
-function credentials(email: string) {
-  return getDb().prepare("SELECT salt, hash, temporary FROM auth_credentials WHERE email = ?").get(email) as { salt: string; hash: string; temporary: number } | undefined;
-}
-
-/** `temporary`: set by an admin for someone else — the owner must replace it at first sign-in. */
-export function setPassword(email: string, password: string, temporary = false) {
-  const { salt, hash } = hashPassword(password);
+/**
+ * The website keeps no passwords, only the fact that this person has one (the admin screens show it). A row
+ * from before passwords moved to the API is blanked here when its password changes.
+ */
+function markPassword(email: string, changed = false) {
   getDb()
     .prepare(
-      `INSERT INTO auth_credentials (email, salt, hash, temporary) VALUES (?, ?, ?, ?)
-       ON CONFLICT(email) DO UPDATE SET salt = excluded.salt, hash = excluded.hash, temporary = excluded.temporary, updated_at = datetime('now')`,
+      changed
+        ? `INSERT INTO auth_credentials (email, salt, hash) VALUES (?, '', '')
+           ON CONFLICT(email) DO UPDATE SET salt = '', hash = '', temporary = 0, updated_at = datetime('now')`
+        : "INSERT OR IGNORE INTO auth_credentials (email, salt, hash) VALUES (?, '', '')",
     )
-    .run(normalize(email), salt, hash, temporary ? 1 : 0);
+    .run(normalize(email));
+}
+
+/** A new password for an account, already authorised by the caller (a reset link, or the old password). */
+export async function setPassword(email: string, password: string) {
+  const row = userRow(normalize(email));
+  await accountsApi.setPassword(normalize(email), password, row ? { fullName: row.full_name, role: row.role, tenant: row.tenant ?? undefined } : undefined);
+  markPassword(email, true);
 }
 
 export function accountExists(email: string) {
@@ -74,31 +76,54 @@ export function lookupAccount(email: string): SessionUser | null {
   return row ? toSessionUser(row) : null;
 }
 
-/** Has the owner chosen their own password (not the demo password or an admin-set temporary one)? */
-export function hasOwnPassword(email: string) {
-  const cred = credentials(normalize(email));
-  return !!cred && !cred.temporary;
-}
-
 const isBuiltInDemo = (email: string) => Object.values(demoUsers).some((u) => u.email === email);
 
-const DUMMY_SALT = randomBytes(16).toString("hex");
+const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 
-export function authenticate(email: string, password: string): SessionUser | null {
-  const normalized = normalize(email);
-  const row = userRow(normalized);
-  const cred = row ? credentials(normalized) : undefined;
-  if (!row || !cred) {
-    // same hashing cost whether or not the account exists (no timing hint about valid emails)
-    hashPassword(password, DUMMY_SALT);
-    if (!row) return null;
-    // Only the built-in demo accounts start with the shared demo password (and must change it).
-    // Any other account without a password sets one through a one-time reset link.
-    return isBuiltInDemo(normalized) && password === DEMO_PASSWORD ? toSessionUser(row) : null;
+/** The website's record of a person who has just signed in; someone who registered on the phone gets one now. */
+function linkedRow(account: ApiAccount): UserRow {
+  const row = userRow(account.email);
+  if (!row) {
+    ensureAccount({
+      role: account.role,
+      name: account.fullName,
+      email: account.email,
+      phone: account.phone || "—",
+      tenant: account.organization,
+      department: account.department,
+      location: account.location || "Bangladesh",
+      memberSince: today(),
+    });
+  } else if (!row.tenant && account.organization) {
+    // joined an organization on the phone since the last visit
+    getDb().prepare("UPDATE users SET tenant = ?, department = ? WHERE email = ?").run(account.organization, account.department, account.email);
   }
-  const attempt = Buffer.from(hashPassword(password, cred.salt).hash, "hex");
-  const stored = Buffer.from(cred.hash, "hex");
-  return attempt.length === stored.length && timingSafeEqual(attempt, stored) ? toSessionUser(row) : null;
+  markPassword(account.email);
+  return userRow(account.email)!;
+}
+
+export interface SignIn {
+  user: SessionUser;
+  mustChangePassword: boolean;
+}
+
+/** null = wrong email or password. Throws AccountsUnavailable when the API cannot be asked. */
+export async function authenticate(email: string, password: string): Promise<SignIn | null> {
+  const normalized = normalize(email);
+  if (!/^\S+@\S+\.\S+$/.test(normalized) || !password) return null;
+  try {
+    const account = await accountsApi.verify(normalized, password);
+    return { user: toSessionUser(linkedRow(account)), mustChangePassword: account.mustChangePassword };
+  } catch (e) {
+    if (e instanceof AccountRefused) return null;
+    throw e;
+  }
+}
+
+/** Is there an account with this email, on the website or made in the phone app? */
+export async function findableAccount(email: string) {
+  const normalized = normalize(email);
+  return accountExists(normalized) || accountsApi.exists(normalized);
 }
 
 export interface RegistrationInput {
@@ -111,14 +136,21 @@ export interface RegistrationInput {
 export type RegistrationResult = { ok: true; user: SessionUser } | { ok: false; field: keyof RegistrationInput; message: string };
 
 /** Self-registration — always a learner. Trainers and organization admins are created by an admin. */
-export function registerAccount(input: RegistrationInput): RegistrationResult {
+export async function registerAccount(input: RegistrationInput): Promise<RegistrationResult> {
   const email = normalize(input.email ?? "");
   const name = (input.fullName ?? "").trim();
   if (!name) return { ok: false, field: "fullName", message: "Please enter your full name." };
   if (!/^\S+@\S+\.\S+$/.test(email)) return { ok: false, field: "email", message: "Please enter a valid email address." };
   const weak = passwordProblem(input.password ?? "", email);
   if (weak) return { ok: false, field: "password", message: weak };
-  if (accountExists(email)) return { ok: false, field: "email", message: "An account with this email already exists. Try logging in." };
+  const taken = { ok: false as const, field: "email" as const, message: "An account with this email already exists. Try logging in." };
+  if (accountExists(email)) return taken;
+  try {
+    await accountsApi.create({ email, password: input.password, fullName: name, phone: (input.phone ?? "").trim().slice(0, 30) });
+  } catch (e) {
+    if (e instanceof AccountRefused && e.code === "EMAIL_ALREADY_EXISTS") return taken;
+    throw e;
+  }
   const user: SessionUser = {
     role: "learner",
     name,
@@ -128,10 +160,10 @@ export function registerAccount(input: RegistrationInput): RegistrationResult {
     tenant: null,
     department: null,
     location: "Bangladesh",
-    memberSince: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+    memberSince: today(),
   };
   ensureAccount(user);
-  setPassword(email, input.password);
+  markPassword(email, true);
   return { ok: true, user };
 }
 
@@ -161,7 +193,7 @@ export type ProvisionResult =
  * Callers decide which organization the admin may act in; this never touches platform admins
  * or accounts in another organization.
  */
-export function provisionAccount(input: ProvisionInput, opts: { allowExisting: boolean }): ProvisionResult {
+export async function provisionAccount(input: ProvisionInput, opts: { allowExisting: boolean }): Promise<ProvisionResult> {
   const email = normalize(input.email ?? "");
   const name = (input.name ?? "").trim();
   const tenant = (input.tenant ?? "").trim();
@@ -171,29 +203,62 @@ export function provisionAccount(input: ProvisionInput, opts: { allowExisting: b
   const weak = passwordProblem(input.password ?? "", email);
   if (weak) return { ok: false, status: 400, field: "password", message: weak };
 
+  const alreadyExists = { ok: false as const, status: 409, field: "email" as const, message: "An account with this email already exists. Use “Reset password” on that person instead." };
+  const outsider = { ok: false as const, status: 403, field: "email" as const, message: "This email belongs to an account outside your organization." };
+
   const existing = userRow(email);
   if (existing) {
-    if (!opts.allowExisting) return { ok: false, status: 409, field: "email", message: "An account with this email already exists. Use “Reset password” on that person instead." };
+    if (!opts.allowExisting) return alreadyExists;
     // never reach into another organization or a platform admin account
-    if (existing.role === "platform_admin" || existing.tenant !== tenant) return { ok: false, status: 403, field: "email", message: "This email belongs to an account outside your organization." };
-    setPassword(email, input.password, input.mustChange);
-    return { ok: true, user: toSessionUser(existing), created: false };
+    if (existing.role === "platform_admin" || existing.tenant !== tenant) return outsider;
+  } else if (name.length < 2) {
+    return { ok: false, status: 400, field: "name", message: "Enter the person's full name." };
   }
 
-  if (name.length < 2) return { ok: false, status: 400, field: "name", message: "Enter the person's full name." };
+  const department = (input.department ?? "").trim();
+  try {
+    await accountsApi.provision({
+      email,
+      password: input.password,
+      fullName: existing?.full_name || name,
+      role: existing?.role || input.role,
+      tenant,
+      department: department || undefined,
+      phone: (input.phone ?? "").trim().slice(0, 30) || undefined,
+      mustChange: input.mustChange,
+      allowExisting: opts.allowExisting,
+      knownMember: !!existing,
+    });
+  } catch (e) {
+    if (!(e instanceof AccountRefused)) throw e;
+    if (e.code === "EMAIL_ALREADY_EXISTS") return alreadyExists;
+    if (e.code === "OUTSIDE_ORGANIZATION") return outsider;
+    throw e;
+  }
+
+  if (existing) {
+    markPassword(email, true);
+    return { ok: true, user: toSessionUser(existing), created: false };
+  }
   const user: SessionUser = {
     role: input.role,
     name,
     email,
     phone: (input.phone ?? "").trim() || "—",
     tenant,
-    department: (input.department ?? "").trim() || null,
+    department: department || null,
     location: "Bangladesh",
-    memberSince: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+    memberSince: today(),
   };
   ensureAccount(user);
-  setPassword(email, input.password, input.mustChange);
+  markPassword(email, true);
   return { ok: true, user, created: true };
+}
+
+/** The sign-in of a new organization's first admin, who must replace this password at first sign-in. */
+export async function createAdminSignIn(email: string, password: string, fullName: string, tenant: string) {
+  await accountsApi.provision({ email: normalize(email), password, fullName, role: "org_admin", tenant, mustChange: true, allowExisting: false, knownMember: false });
+  markPassword(email, true);
 }
 
 /** Which of these emails already have a login in the organization (email → role). */

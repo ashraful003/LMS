@@ -10,6 +10,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../database/prisma.service';
 import { PasswordUtil } from '../../common/utils/password.util';
+import { endAllSignIns } from '../../common/utils/sign-ins.util';
 import {
   RegisterDto,
   LoginDto,
@@ -233,9 +234,10 @@ export class AuthService {
     return { message: 'All active sessions have been terminated' };
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto) {
+  async changePassword(userId: string, dto: ChangePasswordDto, ip = '', userAgent = '') {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      include: { userRoles: { include: { role: true } }, memberships: true },
     });
 
     if (!user) {
@@ -261,13 +263,18 @@ export class AuthService {
       },
     });
 
-    // Revoke all other sessions for security
-    await this.prisma.session.updateMany({
-      where: { userId },
-      data: { isRevoked: true },
-    });
+    // every device signs in again with the new password; this one is given its new tokens right away
+    await endAllSignIns(this.prisma, userId);
+    const role = user.userRoles[0]?.role?.name || (user.isSuperAdmin ? 'platform_admin' : 'learner');
+    const tokens = await this.generateAuthResult(
+      { ...user, mustChangePassword: false },
+      role,
+      user.memberships[0]?.organizationId || null,
+      ip,
+      userAgent,
+    );
 
-    return { message: 'Password changed successfully' };
+    return { message: 'Password changed successfully', ...tokens };
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
@@ -326,6 +333,8 @@ export class AuthService {
         data: { isUsed: true },
       }),
     ]);
+    const owner = await this.prisma.user.findUnique({ where: { email: resetRecord.email } });
+    if (owner) await endAllSignIns(this.prisma, owner.id);
 
     return { message: 'Password has been reset successfully. You can now log in.' };
   }

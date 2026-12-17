@@ -15,8 +15,9 @@ export interface WebIdentity {
 export const TOKEN_TTL_SEC = 600;
 
 /**
- * The web app signs people in itself. It asks here for a short-lived access token for whoever is
- * signed in, so that every endpoint keeps its normal role and tenant checks.
+ * The website keeps its own session cookie (passwords are checked by WebAccountsService). It asks here for a
+ * short-lived access token for whoever is signed in, so that every endpoint keeps its normal role and tenant
+ * checks.
  */
 @Injectable()
 export class WebBridgeService {

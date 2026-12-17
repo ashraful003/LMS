@@ -37,7 +37,7 @@ Common screens used by all four roles (Learner, Trainer, Org Admin, Platform Adm
 | `/learn/courses/[courseId]/quizzes/[quizId]` | 12 — Quiz |
 | `/403`, any unknown URL, `/maintenance` | Access Denied, Not Found, System Maintenance |
 
-**Demo accounts** (password `Demo@1234`): `niloy.debnath@example.com` (Learner), `ahmad.rahman@example.com` (Trainer), `hr.manager@acmecorp.com` (Org Admin), `admin@proshikhon.com` (Platform Admin). Accounts created on `/signup` are stored in the browser (localStorage, hashed password) and can log in the same way.
+**Demo accounts** (password `Demo@1234`): `niloy.debnath@example.com` (Learner), `ahmad.rahman@example.com` (Trainer), `hr.manager@acmecorp.com` (Org Admin), `admin@proshikhon.com` (Platform Admin). The same accounts and passwords work in the phone app.
 
 **Demo session & RBAC.** Signing in stores the role in a `proshikhon_role` cookie. `src/middleware.ts` then renders the 403 screen for another role's area (e.g. a Learner opening `/employees`). With nobody signed in, every screen stays browsable. The "Demo — viewing as" bar on shared screens switches roles. Set `MAINTENANCE_MODE=true` to serve the Maintenance screen (HTTP 503) for every route. This is a front-end demo only: real authorization belongs in the backend (RBAC + PostgreSQL RLS).
 
@@ -52,11 +52,11 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
-### Learning records (needs the API)
+### The API is required
 
-Lesson completion and watch time are decided and stored by the API in `../backend`, so it must be running. The web server calls it with a shared key: put the same random value (32 characters or more) in `LEARNING_SERVICE_KEY` in both `backend/.env` and `web/.env.local`. `BACKEND_API_URL` in `web/.env.local` defaults to `http://localhost:4000/api/v1`.
+Passwords are kept by the API in `../backend` (one account for the website and the phone app), and so are lesson completion and watch time, so it must be running: without it nobody can sign in. The web server calls it with a shared key: put the same random value (32 characters or more) in `LEARNING_SERVICE_KEY` in both `backend/.env` and `web/.env.local`. `BACKEND_API_URL` in `web/.env.local` defaults to `http://localhost:4000/api/v1`.
 
-After pulling this change, run `npx prisma db push` in `backend` to add the tables. Without the API or the key, courses still open but lessons can't be completed.
+After pulling this change, run `npx prisma db push` in `backend` to add the tables. Without the API or the key, nobody can sign in.
 
 The local `lesson_progress` table is only a copy for rendering screens. Enrollments, quiz results, assignments and certificates are still stored locally.
 

@@ -377,6 +377,22 @@ void main() {
       expect(await three.bookmarks.isBookmarked(user.id, course), isFalse);
       expect(await three.progress.getProgress(user.id, course), isNull);
       expect((await three.certificates.getCertificates(user.id)).length, 1);
+
+      // changing the password ends every sign-in; this phone is handed new tokens and stays in
+      final before = three.api.session.refreshToken;
+      await three.auth.changePassword(
+        userId: user.id,
+        currentPassword: password,
+        newPassword: 'Phone@5678',
+      );
+      expect(three.api.session.refreshToken, isNot(before));
+      await three.bookmarks.addBookmark(user.id, 'after-password-change');
+      expect(await three.sync.flush(), isTrue);
+      await three.auth.changePassword(
+        userId: user.id,
+        currentPassword: 'Phone@5678',
+        newPassword: password,
+      );
       await three.auth.logout();
       await three.close();
     },
