@@ -54,11 +54,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503 });
   }
 
-  // Cross-site request forgery: state-changing API calls must come from this site.
+  // CSRF: Vercel proxies the production website to Render, so the browser's Origin
+  // can be the public Vercel domain while Next sees the Render upstream hostname.
+  // Trust only the exact deployed HTTPS origins, not arbitrary forwarded host headers.
   if (isApi(pathname) && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const origin = request.headers.get("origin");
     const site = request.headers.get("sec-fetch-site");
-    if ((origin && new URL(origin).host !== request.nextUrl.host) || site === "cross-site") {
+    const trustedOrigins = new Set([
+      request.nextUrl.origin,
+      "https://multi-tenant-enterprice-lms.vercel.app",
+      "https://proshikhon-web.onrender.com",
+    ]);
+    if (site === "cross-site" || (origin !== null && !trustedOrigins.has(origin))) {
       return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
     }
   }
