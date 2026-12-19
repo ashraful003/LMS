@@ -132,5 +132,6 @@ the API and sign in with the same account.
 | An error naming `WEB_DATABASE_URL` | the setting is missing for Production |
 | Sign-in does nothing, or you are signed out at once | `SESSION_SECRET` missing or shorter than 32 characters; `BACKEND_API_URL` wrong; `LEARNING_SERVICE_KEY` differs from the API's |
 | `unsupported startup parameter: options` | `WEB_DATABASE_URL` is a pooled connection |
+| "Cross-site requests are not allowed." on sign-in or sign-up | the address in the browser is not one the website knows as its own (it sits behind another host that does not pass `X-Forwarded-Host`). Put that address, with `https://`, into `TRUSTED_ORIGINS` and redeploy |
 | `EROFS` or "read-only file system" on an upload | see "What does not work on Vercel" |
 | The browser blocks a request to the API | the website's address is missing from `CORS_ORIGINS` |

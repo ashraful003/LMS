@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { canAccess } from "@/lib/access";
 import { ROLE_COOKIE, USER_COOKIE, type Role } from "@/lib/session";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/sessionToken";
+import { configuredOrigins, originAllowed } from "@/lib/originCheck";
 
 /**
  * Gatekeeper for every page and API. Identity comes only from the signed, httpOnly session
@@ -60,12 +61,15 @@ export async function middleware(request: NextRequest) {
   if (isApi(pathname) && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const origin = request.headers.get("origin");
     const site = request.headers.get("sec-fetch-site");
-    const trustedOrigins = new Set([
-      request.nextUrl.origin,
-      "https://multi-tenant-enterprice-lms.vercel.app",
-      "https://proshikhon-web.onrender.com",
-    ]);
-    if (site === "cross-site" || (origin !== null && !trustedOrigins.has(origin))) {
+    // Any address the site is served on works (see lib/originCheck.ts); the two below were set up by hand earlier,
+    // and TRUSTED_ORIGINS plus Vercel's own host names add more.
+    const allowed = originAllowed(origin, {
+      urlHost: request.nextUrl.host,
+      host: request.headers.get("host"),
+      forwardedHost: request.headers.get("x-forwarded-host"),
+      extraOrigins: `https://multi-tenant-enterprice-lms.vercel.app https://proshikhon-web.onrender.com ${configuredOrigins(process.env)}`,
+    });
+    if (site === "cross-site" || !allowed) {
       return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });
     }
   }
