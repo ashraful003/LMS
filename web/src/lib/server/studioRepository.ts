@@ -6,9 +6,9 @@ import { demoUsers } from "@/lib/session";
 import { getSession } from "./authSession";
 import { buildSeed } from "@/lib/studio/seed";
 import type { ActivityEntry, StudioData, StudioKind } from "@/lib/studio/types";
+import { UPLOAD_ROOT } from "./uploadRoot";
 
 const kinds: StudioKind[] = ["courses", "assignments", "submissions", "questions", "exams", "attempts", "sessions", "certificates", "templates", "requests", "media", "activity", "learners", "reviews", "conversations", "notifications"];
-const UPLOAD_ROOT = path.join(process.cwd(), "data", "uploads");
 
 /** The signed-in trainer, or null when the visitor isn't signed in as a Trainer. */
 export function currentTrainer(): { email: string; name: string } | null {

@@ -5,8 +5,8 @@ import { getDb } from "./db";
 import { messageContacts, publicContact, seedMessages, seedUnread, type ChatMessage, type ConversationSummary, type MessageContact } from "@/lib/learner/messages";
 import { fileHref } from "@/lib/learner/fileHref";
 import { onLearnerMessage } from "./bridge";
+import { UPLOAD_ROOT } from "./uploadRoot";
 
-const UPLOAD_ROOT = path.join(process.cwd(), "data", "uploads");
 /** How long the simulated other side "types" before its reply appears. */
 const REPLY_DELAY_MS = 4000;
 

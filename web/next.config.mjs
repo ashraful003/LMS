@@ -1,4 +1,20 @@
+import { existsSync, readFileSync } from "node:fs";
+
 const isDev = process.env.NODE_ENV !== "production";
+
+// The data layer's worker thread loads "pg" by name. The file tracer lists files it was told to include but does not
+// follow what they require, so the packages (pg and everything pg needs) are listed here too.
+function packageClosure(names, seen = new Set()) {
+  for (const name of names) {
+    const manifest = `./node_modules/${name}/package.json`;
+    if (seen.has(name) || !existsSync(manifest)) continue;
+    seen.add(name);
+    const pkg = JSON.parse(readFileSync(manifest, "utf8"));
+    packageClosure(Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies }), seen);
+  }
+  return seen;
+}
+const workerFiles = ["./pg-worker/*.cjs", ...[...packageClosure(["pg"])].map((name) => `./node_modules/${name}/**/*`)];
 
 // Course media (video, slides, narration) is served and uploaded through signed links on the API.
 // MEDIA_ORIGINS adds further hosts, such as the S3 or MinIO endpoint in production.
@@ -46,6 +62,9 @@ const nextConfig = {
     // Always re-render dynamic pages on navigation, so progress and the module steps
     // (completed screen → module overview → lesson) are never served from a stale client cache.
     staleTimes: { dynamic: 0 },
+    // The data layer starts pg-worker/pg-sync-worker.cjs by file path, which the file tracer cannot follow.
+    // Without this a serverless host such as Vercel leaves the worker and "pg" out of the deployed function.
+    outputFileTracingIncludes: { "/": workerFiles, "/**/*": workerFiles },
   },
   async headers() {
     return [

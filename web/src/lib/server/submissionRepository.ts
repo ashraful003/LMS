@@ -4,8 +4,7 @@ import path from "node:path";
 import { getDb } from "./db";
 import { onSubmission } from "./bridge";
 import type { AssignmentSubmission } from "@/lib/assignmentSubmission";
-
-const UPLOAD_ROOT = path.join(process.cwd(), "data", "uploads");
+import { UPLOAD_ROOT } from "./uploadRoot";
 
 interface SubmissionRow {
   id: number;
