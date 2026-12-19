@@ -99,7 +99,7 @@ Check: `https://<api>/api/v1/health` answers 200.
 |---|---|
 | `BACKEND_API_URL` | `https://<api>/api/v1` |
 | `LEARNING_SERVICE_KEY` | the same value as in the API |
-| `WEB_DATABASE_URL` | role `proshikhon_web`, a **direct** connection (a pooled one, such as PgBouncer, refuses the `search_path` start-up option), with `sslmode=require` when the host wants SSL |
+| `WEB_DATABASE_URL` | role `proshikhon_web`. A direct connection, or a pooler in **session** mode (never transaction mode: the website keeps one connection and one `search_path`). For a host that signs its certificate itself (Supabase) end it with `?sslmode=require&uselibpqcompat=true`; plain `sslmode=require` makes the website check the certificate, and Node does not know that authority |
 | `SESSION_SECRET` | 32 characters or more. **Required**: without it every visitor counts as signed out |
 | `MEDIA_ORIGINS` | the bucket's address, when media is served from it directly |
 
@@ -131,7 +131,10 @@ the API and sign in with the same account.
 | 404 NOT_FOUND on every address | Root Directory is not `web` |
 | An error naming `WEB_DATABASE_URL` | the setting is missing for Production |
 | Sign-in does nothing, or you are signed out at once | `SESSION_SECRET` missing or shorter than 32 characters; `BACKEND_API_URL` wrong; `LEARNING_SERVICE_KEY` differs from the API's |
-| `unsupported startup parameter: options` | `WEB_DATABASE_URL` is a pooled connection |
+| `self-signed certificate` in the log, from the database | `WEB_DATABASE_URL` ends in plain `sslmode=require`: use `sslmode=require&uselibpqcompat=true` |
+| `ENETUNREACH` / host cannot be reached (Supabase) | the direct host `db.<project>.supabase.co` is IPv6 only. Use the pooler host in session mode (port 5432); its user name is `proshikhon_web.<project reference>` |
+| `Tenant or user not found` (Supabase) | the pooler user name is missing `.<project reference>` |
+| The website gets empty lists (no courses) and sign-in says the password is wrong | the database holds the schema but no data: restore the dump (see "The database") or run the seed, then run `set-password.mjs --demo` |
 | "Cross-site requests are not allowed." on sign-in or sign-up | the address in the browser is not one the website knows as its own (it sits behind another host that does not pass `X-Forwarded-Host`). Put that address, with `https://`, into `TRUSTED_ORIGINS` and redeploy |
 | `EROFS` or "read-only file system" on an upload | see "What does not work on Vercel" |
 | The browser blocks a request to the API | the website's address is missing from `CORS_ORIGINS` |

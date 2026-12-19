@@ -43,11 +43,42 @@ async function refreshCatalog() {
   for (const { t } of identities.rows) identityTables.add(t);
 }
 
+/** Says in plain words what a failed connection to a hosted database usually means (the message never holds the URL). */
+function explain(error) {
+  const code = error && error.code;
+  const message = String((error && error.message) || error);
+  let hint = '';
+  if (['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'CERT_HAS_EXPIRED'].includes(code)) {
+    hint = 'the database server\'s TLS certificate is not trusted by Node (Supabase and other hosts sign it with their own authority). In WEB_DATABASE_URL use "?sslmode=require&uselibpqcompat=true" (encrypts without checking the certificate) or give the host\'s root certificate with sslrootcert.';
+  } else if (code === 'ENETUNREACH' || code === 'EAFNOSUPPORT') {
+    hint = 'the host cannot be reached over the network this server has. Supabase\'s direct host (db.<project>.supabase.co) answers on IPv6 only; use the connection pooler host in session mode (port 5432) instead.';
+  } else if (code === 'ENOTFOUND') {
+    hint = 'the host name in WEB_DATABASE_URL does not exist.';
+  } else if (code === 'ECONNREFUSED' || code === 'ETIMEDOUT') {
+    hint = 'nothing answered at the host and port in WEB_DATABASE_URL (wrong port, the database is paused, or its network rules do not let this server in).';
+  } else if (code === '28P01' || /password authentication failed/i.test(message)) {
+    hint = 'the user name or password in WEB_DATABASE_URL is wrong. Through the Supabase pooler the user name is "<role>.<project reference>".';
+  } else if (/tenant or user not found/i.test(message)) {
+    hint = 'the pooler does not know this user: through the Supabase pooler the user name is "<role>.<project reference>".';
+  }
+  if (!hint) return error;
+  const explained = new Error(`${message} (${hint})`);
+  explained.code = code;
+  return explained;
+}
+
 async function connect() {
-  client = new Client({ connectionString: url, options: `-c search_path=${schema}` });
+  // No start-up "options": a connection pooler (Supabase, PgBouncer) refuses them. The schema is picked with SET below.
+  // Use a session-mode connection: the one connection here carries BEGIN ... COMMIT and the search_path across calls.
+  client = new Client({ connectionString: url });
   // PostgreSQL restarted or dropped us while idle: end this worker; the website then opens a new one on its next request
   client.on('error', () => process.exit(1));
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    throw explain(error);
+  }
+  await client.query(`SET search_path TO ${schema}`);
   const schemaExists = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
   if (!schemaExists.rowCount) await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
   // SQLite's datetime('now') as the website's tables store it: 'YYYY-MM-DD HH:MM:SS' in UTC, as text
