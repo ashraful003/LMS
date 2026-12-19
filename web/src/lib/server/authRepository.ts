@@ -94,9 +94,10 @@ function linkedRow(account: ApiAccount): UserRow {
       location: account.location || "Bangladesh",
       memberSince: today(),
     });
-  } else if (!row.tenant && account.organization) {
-    // joined an organization on the phone since the last visit
-    getDb().prepare("UPDATE users SET tenant = ?, department = ? WHERE email = ?").run(account.organization, account.department, account.email);
+  } else {
+    // A stale or demo website row must never grant more access than verified backend identity.
+    getDb().prepare("UPDATE users SET role = ?, tenant = ?, department = ? WHERE email = ?")
+      .run(account.role, account.organization, account.department, account.email);
   }
   markPassword(account.email);
   return userRow(account.email)!;
