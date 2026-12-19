@@ -21,7 +21,14 @@ flutter run --dart-define=API_URL=http://10.0.2.2:4100/api/v1      # Android emu
 flutter run --dart-define=API_URL=http://<computer-address>:4100/api/v1   # a real phone on the same network
 ```
 
-Without `API_URL` the app uses port 4000 (`localhost`, or `10.0.2.2` on the emulator).
+Without `API_URL` a **debug** build (`flutter run`) uses port 4000 (`localhost`, or `10.0.2.2` on the emulator), and a **release** build uses the hosted API, `https://proshikhon-backend.onrender.com/api/v1` (`ApiClient.hostedBaseUrl`). To install the app on a phone so that it works anywhere:
+
+```bash
+flutter build apk --release        # Mobile/build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --dart-define=API_URL=https://<another-api>/api/v1   # a different hosted API
+```
+
+A hosted API on a free plan sleeps when idle and takes up to a minute to start. The app knocks on `/health` when it opens, and asks again (up to 6 times, 5 seconds apart) when the front door answers 502 or 503, so the first sign-in after a quiet spell is slow rather than failing. The APK is signed with the debug key unless `android/key.properties` exists; that is fine for installing it by hand, not for Google Play.
 
 **Sign in** with an account of the server, by email. Demo accounts of the development database use the password `Demo@1234`
 (the login screen's one-tap button uses `niloy.debnath@example.com`). **Register** creates the account on the server; to join an

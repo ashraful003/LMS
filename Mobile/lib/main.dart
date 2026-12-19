@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +24,9 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Failed to initialise local data: $e');
   }
+
+  // a hosted API on a free plan sleeps when idle: knock now, so it is awake when the person signs in
+  unawaited(container.read(apiClientProvider).wakeUp());
 
   runApp(
     UncontrolledProviderScope(

@@ -28,6 +28,107 @@ Future<AuthSession> signedIn({
 }
 
 void main() {
+  group('the address of the API', () {
+    test('a release build talks to the hosted API, a debug build to this computer', () {
+      expect(
+        ApiClient.defaultBaseUrl(release: true),
+        'https://proshikhon-backend.onrender.com/api/v1',
+      );
+      expect(
+        ApiClient.defaultBaseUrl(release: false),
+        contains(RegExp('^http://(localhost|10\\.0\\.2\\.2):4000/api/v1\$')),
+      );
+    });
+  });
+
+  group('a hosted API that is asleep', () {
+    test('is asked again when its front door says 502 or 503, then answers', () async {
+      var calls = 0;
+      final client = ApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        wakeDelay: Duration.zero,
+        client: MockClient((req) async {
+          calls++;
+          if (calls == 1) return http.Response('Bad Gateway', 502);
+          if (calls == 2) return http.Response('Service Unavailable', 503);
+          return json(200, ok({'status': 'ok'}));
+        }),
+      );
+      expect(await client.get('/health', auth: false), {'status': 'ok'});
+      expect(calls, 3);
+    });
+
+    test('gives up after the allowed number of tries and says what the server said', () async {
+      var calls = 0;
+      final client = ApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        wakeRetries: 2,
+        wakeDelay: Duration.zero,
+        client: MockClient((req) async {
+          calls++;
+          return http.Response('Bad Gateway', 502);
+        }),
+      );
+      await expectLater(
+        client.get('/health', auth: false),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 502)),
+      );
+      expect(calls, 3); // the first try and two more
+    });
+
+    test('a server on this computer or network is not asked twice', () async {
+      var calls = 0;
+      final client = ApiClient(
+        baseUrl: 'http://192.168.0.10:4100/api/v1',
+        wakeDelay: Duration.zero,
+        client: MockClient((req) async {
+          calls++;
+          return http.Response('Bad Gateway', 502);
+        }),
+      );
+      await expectLater(client.get('/health', auth: false), throwsA(isA<ApiException>()));
+      expect(calls, 1);
+    });
+
+    test('an answer from the API itself is never repeated', () async {
+      var calls = 0;
+      final client = ApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        wakeDelay: Duration.zero,
+        client: MockClient((req) async {
+          calls++;
+          return json(401, {'success': false, 'message': 'Invalid email or password'});
+        }),
+      );
+      await expectLater(
+        client.post('/auth/login', body: {'email': 'a'}, auth: false),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)),
+      );
+      expect(calls, 1);
+    });
+
+    test('wakeUp knocks once on /health, only for a hosted server, and never throws', () async {
+      final seen = <String>[];
+      final hosted = ApiClient(
+        baseUrl: 'https://api.test/api/v1',
+        client: MockClient((req) async {
+          seen.add(req.url.toString());
+          throw http.ClientException('offline');
+        }),
+      );
+      await hosted.wakeUp();
+      final local = ApiClient(
+        baseUrl: 'http://localhost:4100/api/v1',
+        client: MockClient((req) async {
+          seen.add('local ${req.url}');
+          return http.Response('ok', 200);
+        }),
+      );
+      await local.wakeUp();
+      expect(seen, ['https://api.test/api/v1/health']);
+    });
+  });
+
   group('the API client', () {
     test('sends the access token and unwraps the data', () async {
       String? seen;

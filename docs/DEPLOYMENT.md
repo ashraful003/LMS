@@ -191,6 +191,16 @@ API and through the website, the website's own tables go into the same database 
 changes nothing. The courses, quizzes and the rest of the demo data are not created by it: restore them with the
 `pg_dump`/`pg_restore` of step 1, aimed at this database.
 
+### The phone app
+
+The phone app needs no server setting of its own: it signs in to the API and uses the same accounts and data as the
+website. A release build (`flutter build apk --release` in `Mobile`) talks to `ApiClient.hostedBaseUrl`, the Render API
+(`https://proshikhon-backend.onrender.com/api/v1`); another API is chosen at build time with
+`--dart-define=API_URL=https://<api>/api/v1`. A debug build (`flutter run`) still uses the computer it is developed on.
+Nothing has to be allowed in CORS for it. On a free Render plan the API sleeps when idle: the app knocks on `/health`
+when it opens and asks again when the front door answers 502 or 503, so the first sign-in after a quiet spell is slow,
+not failed. Details and the install steps are in `Mobile/README.md`.
+
 ## When something fails
 
 | What you see | Cause |

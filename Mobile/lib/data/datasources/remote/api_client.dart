@@ -17,6 +17,8 @@ class ApiClient {
     http.Client? client,
     AuthSession? session,
     this.timeout = const Duration(seconds: 20),
+    this.wakeRetries = 6,
+    this.wakeDelay = const Duration(seconds: 5),
   }) : baseUrl = (baseUrl ?? defaultBaseUrl()).replaceFirst(RegExp(r'/+$'), ''),
        _client = client ?? http.Client(),
        session = session ?? AuthSession(MemoryTokenStore());
@@ -26,21 +28,48 @@ class ApiClient {
   final AuthSession session;
   final Duration timeout;
 
+  /// A free hosting plan puts the API to sleep when nobody uses it, and its front door answers 502 or 503 for the
+  /// first half minute or so while it starts again. Such an answer never reached the API, so the request is simply
+  /// sent again, up to [wakeRetries] times, [wakeDelay] apart.
+  final int wakeRetries;
+  final Duration wakeDelay;
+
   /// Called once when the server no longer accepts the saved sign-in (for example after a password change on
   /// another device), so the app can send the person back to the sign-in screen.
   Future<void> Function()? onSessionExpired;
 
   Future<bool>? _refreshing;
 
-  /// `--dart-define=API_URL=http://192.168.0.10:4100/api/v1` points a build at another computer.
-  static String defaultBaseUrl() {
+  /// The hosted API. A build made for people to install (release) talks to it unless told otherwise.
+  static const hostedBaseUrl = 'https://proshikhon-backend.onrender.com/api/v1';
+
+  /// `--dart-define=API_URL=http://192.168.0.10:4100/api/v1` points a build at another computer or server. Without
+  /// it, a release build uses [hostedBaseUrl]; a debug build (`flutter run`) uses the computer it is developed on.
+  static String defaultBaseUrl({bool release = kReleaseMode}) {
     const configured = String.fromEnvironment('API_URL');
     if (configured.isNotEmpty) return configured;
+    if (release) return hostedBaseUrl;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       // the Android emulator reaches the computer it runs on as 10.0.2.2
       return 'http://10.0.2.2:4000/api/v1';
     }
     return 'http://localhost:4000/api/v1';
+  }
+
+  /// True for a server on the internet (an address that starts with https), not one on this computer or network.
+  bool get isHosted => baseUrl.startsWith('https://');
+
+  /// Wakes a sleeping hosted API as soon as the app opens, so that it is ready by the time someone signs in.
+  /// Never throws and never blocks the screen; does nothing for a server on this computer.
+  Future<void> wakeUp() async {
+    if (!isHosted) return;
+    try {
+      await _client
+          .get(Uri.parse('$baseUrl/health'))
+          .timeout(const Duration(seconds: 90));
+    } on Exception {
+      // nothing to do: the first real request tries again
+    }
   }
 
   Future<dynamic> get(
@@ -110,22 +139,28 @@ class ApiClient {
       headers['Authorization'] = 'Bearer $token';
     }
 
-    final http.Response response;
-    try {
-      final request = http.Request(method, uri)..headers.addAll(headers);
-      if (body != null) request.body = jsonEncode(body);
-      response = await http.Response.fromStream(
-        await _client.send(request).timeout(timeout),
-      );
-    } on TimeoutException {
-      throw const ApiException(
-        0,
-        'The server did not answer in time. Check your connection.',
-      );
-    } on http.ClientException catch (e) {
-      throw ApiException(0, 'Could not reach the server. ${e.message}');
-    } on Exception catch (e) {
-      throw ApiException(0, 'Could not reach the server. $e');
+    late http.Response response;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final request = http.Request(method, uri)..headers.addAll(headers);
+        if (body != null) request.body = jsonEncode(body);
+        response = await http.Response.fromStream(
+          await _client.send(request).timeout(timeout),
+        );
+      } on TimeoutException {
+        throw const ApiException(
+          0,
+          'The server did not answer in time. Check your connection.',
+        );
+      } on http.ClientException catch (e) {
+        throw ApiException(0, 'Could not reach the server. ${e.message}');
+      } on Exception catch (e) {
+        throw ApiException(0, 'Could not reach the server. $e');
+      }
+      // 502 / 503 from the front door of a sleeping hosted API: it is starting, so ask again shortly
+      final starting = response.statusCode == 502 || response.statusCode == 503;
+      if (!starting || !isHosted || attempt >= wakeRetries) break;
+      await Future<void>.delayed(wakeDelay);
     }
 
     if (response.statusCode == 401 && auth && retry && session.isSignedIn) {
