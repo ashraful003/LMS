@@ -1,140 +1,173 @@
-# Putting the system online
+# Putting the system online: Vercel and Supabase
 
-The site on Vercel shows **404 NOT_FOUND** when Vercel builds from the top of the repository: the website is in `web/`,
-and the top has no Next.js app. Set **Root Directory = `web`** (Project → Settings → General) and redeploy. That alone
-gives a site with nowhere to store data, so this page lists everything else.
+Three pieces, on two services:
 
-**What was checked, and what was not.** The website builds the way Vercel builds it (no database or API settings
-present), and its database worker and the `pg` library are listed in every route's file trace. The hosted-database
-steps below were run on a throwaway PostgreSQL 18 server with a non-superuser admin, as a managed host gives one:
-99 tables and every row came across, forced row-level security still applies, the four roles sign in, and Prisma
-reports the schema up to date. **Not checked:** a real Vercel deployment, a real managed PostgreSQL host, and the API
-container (there is no Docker on the development computer, so `backend/Dockerfile` has never been built here).
-
-## The parts
-
-| Part | Where | Notes |
+| Piece | Where | Root Directory |
 |---|---|---|
-| Website (`web/`) | Vercel, Root Directory `web` | Next.js 14 |
-| API (`backend/`) | a host that runs a container or Node 20 and gives a public HTTPS address (Render, Railway, Fly.io, a VPS) | NestJS keeps running; it does not belong in Vercel functions |
-| Database | PostgreSQL **18 or newer**, one database `proshikhon` | The dump is made by PostgreSQL 18 tools, and an older server may refuse it. The host must let you create a role with `BYPASSRLS` (check this before choosing) |
-| Course media | an S3-compatible bucket (S3, Cloudflare R2, MinIO) | API setting `MEDIA_STORAGE=s3`. A container's disk is wiped on every deploy |
-| Phone app | `--dart-define=API_URL=https://<api-host>/api/v1` | the same API as the website |
+| Website | a Vercel project | `web` |
+| API (NestJS) | a second Vercel project, as one serverless function | `backend` |
+| Database and course files | one Supabase project | |
+
+Supabase gives PostgreSQL and file storage; it cannot run the NestJS API (a Supabase "Edge Function" is a different
+runtime), which is why the API is the second Vercel project. Nothing else is involved: no Render, no proxy between the
+two Vercel projects. The website talks to the API by its Vercel address (`BACKEND_API_URL`) and to Supabase directly
+(`WEB_DATABASE_URL`).
+
+**What was checked, and what was not.** Checked on the development computer: the API loads through the same entry
+file Vercel uses (`backend/api/index.js`) and answers health, courses, sign-in and CORS; the traced function is 45 MB
+(Vercel allows 250 MB) and holds the compiled app, Prisma, Nest and the S3 client; `backend/scripts/supabase-setup.mjs`
+ran against a local PostgreSQL that imitates a Supabase admin user (not a superuser, with Supabase's open grants for
+`anon` and `authenticated`) and the lock-down removed those grants; the website's database worker connects with
+`sslmode=require&uselibpqcompat=true` to a server with a self-signed certificate and fails with plain `sslmode=require`.
+**Not checked:** a real Supabase project (pooler behaviour, whether it lets the admin create a `BYPASSRLS` role,
+Storage through its S3 endpoint), a real Vercel deployment of either project.
+
+## What the API cannot do on Vercel
+
+The API was written as a server that keeps running. As a function it answers requests and nothing more:
+
+- **Video, audio and slide processing, and narration (text to speech)** need FFmpeg, Poppler, LibreOffice and Python,
+  which a function does not have. Uploading such media works up to the size limit below, but it is not processed.
+- **Background work after a response** (the media and certificate queues) and the **daily jobs** do not run reliably;
+  set `DAILY_JOBS=off`. Certificates that are issued inside a request still work.
+- **Uploads through the API are limited to about 4.5 MB** (Vercel's request limit). Files that go straight from the
+  browser to the bucket with a signed URL are not limited by it.
+- **First request after a quiet time** takes a second or two longer.
+
+If these matter, the API has to run on a host that keeps a Node server running (`backend/Dockerfile` is for that) and
+only the database and files stay on Supabase; the steps for the database and the website below do not change.
+
+The website itself has one more limit: files it stores itself (assignment file submissions, message attachments,
+studio uploads made through the website) need a disk, and Vercel's is read-only. Text submissions work. `WEB_UPLOAD_DIR`
+moves the folder, but `/tmp` is erased between runs.
 
 ## Order of work
 
-### 1. The database
+### 1. Supabase
 
-Passwords: make a new one for each role (`node -e "console.log(require('crypto').randomBytes(18).toString('hex'))"`),
-not the local ones. Run as the host's admin user (a managed host's admin is not a superuser; this works for that):
-
-```sql
-CREATE ROLE proshikhon_owner    LOGIN CREATEDB NOSUPERUSER NOBYPASSRLS PASSWORD '<owner password>';
-CREATE ROLE proshikhon_app      LOGIN NOSUPERUSER NOBYPASSRLS          PASSWORD '<app password>';
-CREATE ROLE proshikhon_platform LOGIN NOSUPERUSER BYPASSRLS            PASSWORD '<platform password>';
-CREATE ROLE proshikhon_web      LOGIN NOSUPERUSER NOBYPASSRLS          PASSWORD '<web password>';
-GRANT proshikhon_owner, proshikhon_web TO <admin user>;   -- lets the restore hand the tables to these roles
-CREATE DATABASE proshikhon OWNER proshikhon_owner TEMPLATE template0 ENCODING 'UTF8';
-GRANT CONNECT, CREATE ON DATABASE proshikhon TO proshikhon_web;
-ALTER ROLE proshikhon_web SET search_path = web;
-```
-
-Then copy the data from this computer (`pg_dump` only reads the local database):
-
-```powershell
-& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -Fc -h 127.0.0.1 -p 5432 -U postgres -f proshikhon.dump proshikhon
-& "C:\Program Files\PostgreSQL\18\bin\pg_restore.exe" -h <host> -p <port> -U <admin user> -d proshikhon --exit-on-error --single-transaction proshikhon.dump
-```
-
-Add `sslmode=require` to the host's connection when it asks for SSL. The dump holds real data and password hashes:
-delete it afterwards and do not commit it.
-
-### 2. The demo passwords (before the API can be reached)
-
-The seed data has four accounts (learner, trainer, HR, platform admin) that share a password written in the public
-source code. On a site anyone can open, that is an open door to the platform admin. Change them first:
+1. Create a project. Pick the region closest to where the Vercel functions run (Vercel → Settings → Functions; each
+   page makes many small queries and every one pays the distance). Keep the database password.
+2. Project → **Connect**: copy the **Session pooler** connection string (host `aws-0-<region>.pooler.supabase.com`,
+   port 5432, user `postgres.<project reference>`). The *Direct connection* host answers on IPv6 only and Vercel may
+   not reach it.
+3. On your own computer, in PowerShell (the connection string is the password-bearing secret: type it only there):
 
 ```powershell
 cd backend
-$env:PLATFORM_DATABASE_URL = 'postgresql://proshikhon_platform:<platform password>@<host>:<port>/proshikhon?schema=public&sslmode=require'
+$env:SUPABASE_ADMIN_URL = 'postgresql://postgres.<ref>:<database password>@aws-0-<region>.pooler.supabase.com:5432/postgres'
+node scripts/supabase-setup.mjs
+```
+
+It creates the four roles with new random passwords, the schema `web` for the website, and closes the public REST
+rights Supabase hands out by default (without that, the user table would be readable through
+`https://<ref>.supabase.co/rest/v1/`). It then prints the settings for both Vercel projects **once**: copy them at
+once (`--reset-passwords` makes new ones). If the project refuses `BYPASSRLS` for `proshikhon_platform`, it says so;
+platform-wide reports are then limited to one organization at a time.
+
+4. Copy the data from this computer (`pg_dump` only reads the local database), then restore it with the same session
+   pooler connection (`<ref>` and the password as above; the dump holds real data and password hashes, so delete it
+   afterwards and do not commit it):
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -Fc -h 127.0.0.1 -p 5432 -U postgres -f proshikhon.dump proshikhon
+$env:PGPASSWORD = '<database password>'
+& "C:\Program Files\PostgreSQL\18\bin\pg_restore.exe" -h aws-0-<region>.pooler.supabase.com -p 5432 -U postgres.<ref> -d postgres --exit-on-error --single-transaction proshikhon.dump
+```
+
+5. Check it: `node scripts/supabase-setup.mjs --check` (same `SUPABASE_ADMIN_URL`). It closes the public REST rights
+   again (the restore creates tables as the admin user) and lists any problem: missing tables, wrong owners, row-level
+   security not forced, no user accounts.
+
+### 2. The demo passwords (before anyone can reach the API)
+
+The seed data has four accounts (learner, trainer, HR, platform admin) that share a password written in the public
+source code. On a site anyone can open, that is an open door to the platform admin. Change them now:
+
+```powershell
+$env:PLATFORM_DATABASE_URL = 'postgresql://proshikhon_platform.<ref>:<platform password>@aws-0-<region>.pooler.supabase.com:5432/postgres'
 node scripts/set-password.mjs --demo
 ```
 
 It asks for each password twice (not shown; 12 or more characters with upper case, lower case and a digit), signs the
 account out everywhere and keeps nothing but the hash. Accounts you do not want can be removed instead.
 
-### 3. The API
+### 3. Course files (Supabase Storage)
 
-Build `backend/Dockerfile` (or run `npm run build` and `node dist/src/main.js` with Node 20). Settings (names as in
-`backend/.env.example`; secrets must be new values, never the local ones):
+Storage → create a **private** bucket (for example `proshikhon-media`). Storage → Settings → **S3 Connection**: note the
+endpoint (`https://<ref>.supabase.co/storage/v1/s3`) and the region, and create an access key. The API already speaks
+this protocol with path-style addresses (what Supabase requires). If the browser cannot upload straight to the bucket
+because of cross-origin rules, use an S3 or R2 bucket instead; only the five `STORAGE_*` settings change.
+
+### 4. The API project on Vercel
+
+New Project → import the repository → **Root Directory: `backend`** (the settings in `backend/vercel.json` are read from
+there: build `prisma generate` + `npm run build`, one function, every path rewritten to it). Settings → Environment
+Variables, Production, **before the first deploy** (names as in `backend/.env.example`; secrets must be new values):
 
 | Setting | Value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `APP_URL` | the API's public address, for example `https://api.example.com` |
-| `WEB_APP_URL`, `CORS_ORIGINS` | the website's address. Studio uploads go from the browser straight to the API, so the website must be in `CORS_ORIGINS` |
-| `DATABASE_URL` | role `proshikhon_app` |
-| `PLATFORM_DATABASE_URL` | role `proshikhon_platform` (reports across organizations) |
-| `MIGRATION_DATABASE_URL` | role `proshikhon_owner`; only for running `npm run db:migrate` from your computer later (the image has no Prisma CLI) |
+| `DAILY_JOBS` | `off` |
+| `APP_URL` | this project's own address, for example `https://proshikhon-api.vercel.app` |
+| `WEB_APP_URL`, `CORS_ORIGINS` | the website's address (add it after step 5, then redeploy) |
+| `DATABASE_URL`, `PLATFORM_DATABASE_URL`, `MIGRATION_DATABASE_URL` | the three lines `supabase-setup.mjs` printed |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 32 characters or more, different from each other |
 | `LEARNING_SERVICE_KEY` | 32 characters or more; **the same value** goes into the website |
 | `CERTIFICATE_SECRET` | set once and keep it: changing it makes every issued certificate fail the public check |
-| `MEDIA_STORAGE=s3`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | the bucket; its CORS rule must allow `PUT` from the website's address |
+| `MEDIA_STORAGE=s3`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | step 3 |
 | `SMTP_*` | mail for invitations and password resets |
 
-Redis is not used today. The image does **not** contain FFmpeg, Poppler, LibreOffice, Python with PyMuPDF or fonts for
-Bengali certificate names, so processing uploaded videos and slides and certificates with Bengali names need those
-added to the image (paths: `FFMPEG_PATH`, `PDFTOPPM_PATH`, `SOFFICE_PATH`, `PYTHON_PATH`, `CERTIFICATE_FONT`).
-Narration needs a cloud voice (`TTS_PROVIDER` with its key): the Windows voices used locally do not exist on Linux.
+Generate secrets with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Deploy, then open
+`https://<api>/api/v1/health`: 200 means the function runs and reaches the database.
 
-Check: `https://<api>/api/v1/health` answers 200.
+### 5. The website project on Vercel
 
-### 4. The website on Vercel
-
-1. Import the repository. Framework: Next.js. **Root Directory: `web`.** Region of the functions: the same region as the
-   database (Settings → Functions): each page makes many small queries, and every one pays the distance.
-2. Settings → Environment Variables, for Production, **before the first deploy** (names as in `web/.env.example`):
+New Project → import the repository again → **Root Directory: `web`**, region as above. Environment Variables,
+Production, before the first deploy (names as in `web/.env.example`):
 
 | Setting | Value |
 |---|---|
-| `BACKEND_API_URL` | `https://<api>/api/v1` |
+| `BACKEND_API_URL` | `https://<api>/api/v1` (the API project's address) |
 | `LEARNING_SERVICE_KEY` | the same value as in the API |
-| `WEB_DATABASE_URL` | role `proshikhon_web`. A direct connection, or a pooler in **session** mode (never transaction mode: the website keeps one connection and one `search_path`). For a host that signs its certificate itself (Supabase) end it with `?sslmode=require&uselibpqcompat=true`; plain `sslmode=require` makes the website check the certificate, and Node does not know that authority |
+| `WEB_DATABASE_URL` | the `WEB_DATABASE_URL` line `supabase-setup.mjs` printed (session pooler, `proshikhon_web.<ref>`, ends `?sslmode=require&uselibpqcompat=true`) |
 | `SESSION_SECRET` | 32 characters or more. **Required**: without it every visitor counts as signed out |
 | `MEDIA_ORIGINS` | the bucket's address, when media is served from it directly |
 
-3. Deploy. `BACKEND_API_URL` and `MEDIA_ORIGINS` are part of the page security headers, which are fixed at build time:
-   after changing either, redeploy.
-4. Put the Vercel address into the API's `WEB_APP_URL` and `CORS_ORIGINS` and restart the API.
+`BACKEND_API_URL` and `MEDIA_ORIGINS` are part of the page security headers, which are fixed at build time: after
+changing either, redeploy. Put the website's address into the API's `WEB_APP_URL` and `CORS_ORIGINS` and redeploy the API.
 
-### 5. Check
+### 6. Make both projects public
 
-Open the website, sign in with a changed demo account, and look at a learner's courses. Then point the phone app at
-the API and sign in with the same account.
+Each project: Settings → **Deployment Protection** → turn **Vercel Authentication** off for Production. While it is on,
+only people signed in to your Vercel account can open the address, and the website's own calls to the API get Vercel's
+sign-in page instead of an answer.
 
-## What does not work on Vercel
+### 7. Take the old links away
 
-- **Files the website stores itself**: assignment file submissions, message attachments and studio uploads made
-  through the website. Vercel's files are read-only, so these fail with an error (text submissions work). The folder
-  can be moved with `WEB_UPLOAD_DIR`, but on Vercel the only writable place, `/tmp`, is erased between runs, so do not
-  point it there for real use. Course video, slides and narration are not affected: they go to the API and the bucket.
-  To keep these files, run the website on a server with a disk (`npm run build` then `npm start` in `web/`, with
-  `WEB_UPLOAD_DIR` on a mounted volume) or add object storage to the website's code, which has not been done.
-- **Many visitors at once**: every running function instance opens its own database connection. Keep the
-  database's `max_connections` above the number of instances you expect.
-- **First request after a quiet time** is slower (a new instance starts its worker thread).
+In the website project: Settings → Domains / the rewrites of any earlier `vercel.json` / Environment Variables: remove
+anything that points to a `onrender.com` address, and delete the Render services themselves in Render (the repository no
+longer has a Render file). The website needs no proxy: Vercel serves it and it finds its own address.
+
+### 8. Check
+
+Open the website and sign in with a demo account whose password you changed in step 2. Then point the phone app at the
+API (`--dart-define=API_URL=https://<api>/api/v1`) and sign in with the same account.
 
 ## When something fails
 
 | What you see | Cause |
 |---|---|
-| 404 NOT_FOUND on every address | Root Directory is not `web` |
+| 404 NOT_FOUND on every address | Root Directory is not `web` (website) or `backend` (API) |
+| The address asks you to sign in to Vercel | Vercel Authentication is on (step 6) |
 | An error naming `WEB_DATABASE_URL` | the setting is missing for Production |
 | Sign-in does nothing, or you are signed out at once | `SESSION_SECRET` missing or shorter than 32 characters; `BACKEND_API_URL` wrong; `LEARNING_SERVICE_KEY` differs from the API's |
+| "Sign-in is unavailable right now" | the website cannot reach the API or the API answered with an error: open `https://<api>/api/v1/health` |
 | `self-signed certificate` in the log, from the database | `WEB_DATABASE_URL` ends in plain `sslmode=require`: use `sslmode=require&uselibpqcompat=true` |
-| `ENETUNREACH` / host cannot be reached (Supabase) | the direct host `db.<project>.supabase.co` is IPv6 only. Use the pooler host in session mode (port 5432); its user name is `proshikhon_web.<project reference>` |
-| `Tenant or user not found` (Supabase) | the pooler user name is missing `.<project reference>` |
-| The website gets empty lists (no courses) and sign-in says the password is wrong | the database holds the schema but no data: restore the dump (see "The database") or run the seed, then run `set-password.mjs --demo` |
-| "Cross-site requests are not allowed." on sign-in or sign-up | the address in the browser is not one the website knows as its own (it sits behind another host that does not pass `X-Forwarded-Host`). Put that address, with `https://`, into `TRUSTED_ORIGINS` and redeploy |
-| `EROFS` or "read-only file system" on an upload | see "What does not work on Vercel" |
+| `ENETUNREACH` / host cannot be reached | the direct host `db.<ref>.supabase.co` is IPv6 only: use the pooler host in session mode (port 5432) |
+| `Tenant or user not found` | a pooler user name is missing `.<project reference>` |
+| `prepared statement ... already exists` from the API | `DATABASE_URL` uses the transaction pooler (port 6543) but lacks `?pgbouncer=true` |
+| The website gets empty lists and sign-in says the password is wrong | the database holds the schema but no data: restore the dump (step 1.4), then step 2 |
+| "Cross-site requests are not allowed." on sign-in | the address in the browser is not one the website knows as its own: put it, with `https://`, into `TRUSTED_ORIGINS` and redeploy |
+| `EROFS` or "read-only file system" on an upload through the website | see the limit under "What the API cannot do on Vercel" |
 | The browser blocks a request to the API | the website's address is missing from `CORS_ORIGINS` |
+| A function times out | a function stops after 30 s (`backend/vercel.json`); a slow query or a cold database is the usual reason |

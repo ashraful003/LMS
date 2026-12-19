@@ -1,8 +1,8 @@
 /**
  * Cross-site request forgery guard: a state-changing API call must come from this site's own pages.
  *
- * The browser sets Origin to the address the visitor used. Behind a proxy (Vercel in front of another host, a load
- * balancer) the server sees its own upstream host instead, and the proxy says which host the visitor used in
+ * The browser sets Origin to the address the visitor used. Behind a proxy (a load balancer, a CDN in front of
+ * another host) the server sees its own upstream host instead, and the proxy says which host the visitor used in
  * X-Forwarded-Host. A page on another site can set neither Host nor X-Forwarded-Host (the browser forbids the first,
  * and a custom header makes it ask permission first), so accepting those two cannot be used to forge a request.
  * TRUSTED_ORIGINS adds addresses by hand, for a setup where no proxy header arrives.

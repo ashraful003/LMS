@@ -55,19 +55,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503 });
   }
 
-  // CSRF: Vercel proxies the production website to Render, so the browser's Origin
-  // can be the public Vercel domain while Next sees the Render upstream hostname.
-  // Trust only the exact deployed HTTPS origins, not arbitrary forwarded host headers.
+  // CSRF: a state-changing call must come from this site's own address (see lib/originCheck.ts).
   if (isApi(pathname) && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const origin = request.headers.get("origin");
     const site = request.headers.get("sec-fetch-site");
-    // Any address the site is served on works (see lib/originCheck.ts); the two below were set up by hand earlier,
-    // and TRUSTED_ORIGINS plus Vercel's own host names add more.
+    // The address the site is served on works by itself; TRUSTED_ORIGINS and Vercel's own host names add more.
     const allowed = originAllowed(origin, {
       urlHost: request.nextUrl.host,
       host: request.headers.get("host"),
       forwardedHost: request.headers.get("x-forwarded-host"),
-      extraOrigins: `https://multi-tenant-enterprice-lms.vercel.app https://proshikhon-web.onrender.com ${configuredOrigins(process.env)}`,
+      extraOrigins: configuredOrigins(process.env),
     });
     if (site === "cross-site" || !allowed) {
       return NextResponse.json({ error: "Cross-site requests are not allowed." }, { status: 403 });

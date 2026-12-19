@@ -17,9 +17,9 @@ test("another site is refused, whatever it claims", () => {
 });
 
 test("behind a proxy the host the visitor used comes in X-Forwarded-Host", () => {
-  const proxied = { urlHost: "proshikhon-web.onrender.com", host: "proshikhon-web.onrender.com", forwardedHost: "lms-web-ashraful003.vercel.app" };
-  assert.equal(originAllowed("https://lms-web-ashraful003.vercel.app", proxied), true);
-  assert.equal(originAllowed("https://proshikhon-web.onrender.com", proxied), true);
+  const proxied = { urlHost: "upstream.internal.example", host: "upstream.internal.example", forwardedHost: "www.example.org" };
+  assert.equal(originAllowed("https://www.example.org", proxied), true);
+  assert.equal(originAllowed("https://upstream.internal.example", proxied), true);
   assert.equal(originAllowed("https://evil.example", proxied), false);
   // the proxy chain's list: any of its hosts counts
   assert.equal(originAllowed("https://a.example", { ...proxied, forwardedHost: "a.example, b.example" }), true);

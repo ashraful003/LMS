@@ -19,7 +19,7 @@ Source: `Proshikhon_Developer_Technical_Proposal.docx`. This file maps its secti
 On other ports, set `PORT`, `APP_URL` and `CORS_ORIGINS` for the API and `BACKEND_API_URL` for the web app. The studio's
 uploads go from the browser to the API at `APP_URL`, so the website's address has to be in `CORS_ORIGINS`.
 Browser tests: `web`: `npx playwright test` (`E2E_BASE_URL` if the site is not on port 3000).
-Putting the website on Vercel and the API and database online: `docs/DEPLOYMENT.md`.
+Putting the website and the API on Vercel and the database on Supabase: `docs/DEPLOYMENT.md`.
 
 ## Sprint 1: tenancy, roles, dashboard (§4.1, §9)
 
