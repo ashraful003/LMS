@@ -52,6 +52,34 @@ async function main() {
         }
       } finally { await db.$disconnect(); }
     }
+    // The separate Next.js service may only create/use its own web schema.
+    // No grants, memberships, ownership or RLS settings for public backend tables are changed.
+    const webPassword = process.env.RENDER_WEB_DB_PASSWORD;
+    if (webPassword) {
+      stage = 'prepare isolated website database role';
+      if (!/^[0-9a-f]{64}$/.test(webPassword)) throw new Error('Invalid web role password');
+      const existing = await owner.$queryRaw`SELECT 1 FROM pg_roles WHERE rolname='proshikhon_web'`;
+      if (!existing.length) {
+        await owner.$executeRawUnsafe("CREATE ROLE proshikhon_web LOGIN NOINHERIT NOCREATEROLE NOCREATEDB NOBYPASSRLS PASSWORD '" + webPassword + "'");
+      }
+      const flags = await owner.$queryRaw`SELECT rolcanlogin, rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolreplication, rolinherit FROM pg_roles WHERE rolname='proshikhon_web'`;
+      const w = flags[0];
+      if (!w?.rolcanlogin || w.rolsuper || w.rolcreaterole || w.rolcreatedb || w.rolbypassrls || w.rolreplication || w.rolinherit) throw new Error('Unexpected web role privileges');
+      const memberships = await owner.$queryRaw`SELECT count(*)::int AS n FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.member WHERE r.rolname='proshikhon_web'`;
+      if (memberships[0].n) throw new Error('Unexpected web role membership');
+      const forbidden = await owner.$queryRaw`SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND has_table_privilege('proshikhon_web',c.oid,'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')`;
+      if (forbidden[0].n) throw new Error('Website role must not access backend tables');
+      const publicCreate = await owner.$queryRaw`SELECT has_schema_privilege('proshikhon_web','public','CREATE') AS allowed`;
+      if (publicCreate[0].allowed) throw new Error('Website role must not create backend objects');
+      await owner.$executeRawUnsafe('CREATE SCHEMA IF NOT EXISTS web');
+      await owner.$executeRawUnsafe('GRANT USAGE, CREATE ON SCHEMA web TO proshikhon_web');
+      const web = new PrismaClient({ datasourceUrl: urlFor('proshikhon_web', webPassword) });
+      try {
+        const identity = await web.$queryRaw`SELECT current_user::text AS role, has_schema_privilege(current_user,'web','CREATE') AS allowed`;
+        if (identity[0].role !== 'proshikhon_web' || !identity[0].allowed) throw new Error('Website role verification failed');
+      } finally { await web.$disconnect(); }
+      console.log('Website role verified: isolated web schema access only.');
+    }
     console.log('Existing migrations applied; both runtime roles are subject to FORCE RLS.');
   } finally { await owner.$disconnect(); }
   stage = 'start API';
@@ -59,6 +87,7 @@ async function main() {
   env.APP_URL = process.env.RENDER_EXTERNAL_URL || process.env.APP_URL;
   delete env.RENDER_APP_DB_PASSWORD;
   delete env.RENDER_PLATFORM_DB_PASSWORD;
+  delete env.RENDER_WEB_DB_PASSWORD;
   const child = spawn(process.execPath, ['dist/src/main'], { cwd: root, env, stdio: 'inherit' });
   for (const signal of ['SIGTERM','SIGINT']) process.on(signal, () => child.kill(signal));
   child.on('exit', code => process.exit(code ?? 1));
