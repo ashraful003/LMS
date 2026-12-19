@@ -145,13 +145,27 @@ sign-in page instead of an answer.
 ### 7. Take the old links away
 
 In the website project: Settings → Domains / the rewrites of any earlier `vercel.json` / Environment Variables: remove
-anything that points to a `onrender.com` address, and delete the Render services themselves in Render (the repository no
-longer has a Render file). The website needs no proxy: Vercel serves it and it finds its own address.
+anything that points to a `onrender.com` address, and delete the Render services in Render if you no longer use them.
+The website needs no proxy: Vercel serves it and it finds its own address.
 
 ### 8. Check
 
 Open the website and sign in with a demo account whose password you changed in step 2. Then point the phone app at the
 API (`--dart-define=API_URL=https://<api>/api/v1`) and sign in with the same account.
+
+## If the API stays on Render instead
+
+`render.yaml` (a free database and key-value store) and `backend/scripts/render-start.cjs` are kept for this. The API
+runs there as a normal Node server, so everything in "What the API cannot do on Vercel" except the missing media tools
+does not apply. In the API service: Build Command `npm ci && npx prisma generate && npm run build`, Start Command
+`node scripts/render-start.cjs` (Root Directory `backend`). It creates the restricted roles, applies the migrations,
+checks that row-level security is forced, and starts `dist/src/main`. Settings it reads: `MIGRATION_DATABASE_URL`
+(the database's own user), `RENDER_APP_DB_PASSWORD` and `RENDER_PLATFORM_DB_PASSWORD` (64 hexadecimal characters
+each; the roles get these passwords), optionally `RENDER_WEB_DB_PASSWORD` for the website's role, plus the API
+settings of step 4 (not the three database URLs: the script builds them). Set `TRUST_PROXY=1` there too, so that the
+rate limit sees each visitor. It also runs on a throwaway local database: 7 migrations applied, the API answered
+`/api/v1/health` 200. A Render service does not redeploy by itself unless Auto-Deploy is on: Manual Deploy →
+Deploy latest commit.
 
 ## When something fails
 
