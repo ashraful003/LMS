@@ -167,6 +167,30 @@ rate limit sees each visitor. It also runs on a throwaway local database: 7 migr
 `/api/v1/health` 200. A Render service does not redeploy by itself unless Auto-Deploy is on: Manual Deploy →
 Deploy latest commit.
 
+### One account for each role, on the hosted database
+
+A new hosted database has no accounts at all. `backend/scripts/create-role-users.mjs` makes one for each role (platform
+admin, organization admin, trainer, learner) with passwords you type, and puts the admin, trainer and learner in one
+organization. Run it on your own computer, in a terminal, with the address of the platform role, the same one the API
+uses as `PLATFORM_DATABASE_URL`. On Render that is the host of the database's **External Database URL** with the user
+`proshikhon_platform` and the password you gave as `RENDER_PLATFORM_DB_PASSWORD`, plus `?sslmode=require`. (The
+database's own user is not suitable: row-level security is forced, so it cannot write accounts either.)
+
+```powershell
+cd backend
+$env:PLATFORM_DATABASE_URL = 'postgresql://proshikhon_platform:<password>@<external host>/<database>?sslmode=require'
+node scripts/create-role-users.mjs
+```
+
+It shows the database host and asks `yes` before writing anywhere that is not this computer. Each password is asked
+twice and not shown (12 or more characters, upper case, lower case and a digit; `Demo@1234` is refused). Other
+addresses or a different organization name: `--platform-admin=… --org-admin=… --trainer=… --learner=… --organization="…"`.
+An account that exists already is left as it is (use `set-password.mjs` for it), so the script can be run again. It was
+tested on a throwaway database that the API runs on, the way Render starts it: all four accounts sign in through the
+API and through the website, the website's own tables go into the same database (schema `web`), and a second run
+changes nothing. The courses, quizzes and the rest of the demo data are not created by it: restore them with the
+`pg_dump`/`pg_restore` of step 1, aimed at this database.
+
 ## When something fails
 
 | What you see | Cause |
