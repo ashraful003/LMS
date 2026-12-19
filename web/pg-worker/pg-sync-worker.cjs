@@ -48,7 +48,8 @@ async function connect() {
   // PostgreSQL restarted or dropped us while idle: end this worker; the website then opens a new one on its next request
   client.on('error', () => process.exit(1));
   await client.connect();
-  await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
+  const schemaExists = await client.query('SELECT 1 FROM pg_namespace WHERE nspname = $1', [schema]);
+  if (!schemaExists.rowCount) await client.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
   // SQLite's datetime('now') as the website's tables store it: 'YYYY-MM-DD HH:MM:SS' in UTC, as text
   await client.query(`
     CREATE OR REPLACE FUNCTION datetime(text) RETURNS text LANGUAGE sql STABLE AS
